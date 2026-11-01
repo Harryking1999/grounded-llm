@@ -13,7 +13,8 @@ def build_reader(base, config, *, sequence_mean_loss=False, cache_generation=Fal
         memory = ContextualMapMemoryEncoder(spec['state_dim'], base.config.hidden_size,
             spec['maximum_candidates'], spec['projection_dim'], spec['role_and_id_dim'],
             layers=contextual['layers'], heads=contextual['heads'], hidden=contextual['hidden_dim'],
-            grouping=contextual['grouping'], content_keys=mode == 'joint_feature_kv')
+            grouping=contextual['grouping'], content_keys=mode == 'joint_feature_kv',
+            reference_frame=contextual.get('reference_frame', 'absolute'))
     elif mode == "joint":
         # Deprecated fallback, reached only by configs that predate addressed memory
         # or by a config that omits memory_mode. Current configs set it explicitly.

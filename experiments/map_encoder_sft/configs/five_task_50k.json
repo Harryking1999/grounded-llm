@@ -200,6 +200,82 @@
           "grouping": "paired"
         }
       }
+    },
+    "B4_joint_address_current_relative_full": {
+      "interface": true,
+      "real_map": true,
+      "full_llm": true,
+      "response_order": "ranking_first",
+      "renumber_each_epoch": true,
+      "map": {
+        "memory_mode": "address_key_state_value",
+        "encoder": {
+          "layers": 4,
+          "heads": 4,
+          "hidden_dim": 512,
+          "grouping": "joint",
+          "reference_frame": "current_relative"
+        }
+      }
+    },
+    "B4_joint_address_current_relative_frozen": {
+      "training": {
+        "world_size": 1,
+        "gradient_accumulation_steps": 4
+      },
+      "interface": true,
+      "real_map": true,
+      "full_llm": false,
+      "response_order": "ranking_first",
+      "renumber_each_epoch": true,
+      "map": {
+        "memory_mode": "address_key_state_value",
+        "encoder": {
+          "layers": 4,
+          "heads": 4,
+          "hidden_dim": 512,
+          "grouping": "joint",
+          "reference_frame": "current_relative"
+        }
+      }
+    },
+    "B4_paired_address_current_relative_full": {
+      "interface": true,
+      "real_map": true,
+      "full_llm": true,
+      "response_order": "ranking_first",
+      "renumber_each_epoch": true,
+      "map": {
+        "memory_mode": "address_key_state_value",
+        "encoder": {
+          "layers": 4,
+          "heads": 4,
+          "hidden_dim": 512,
+          "grouping": "paired",
+          "reference_frame": "current_relative"
+        }
+      }
+    },
+    "B4_paired_address_current_relative_frozen": {
+      "training": {
+        "world_size": 1,
+        "gradient_accumulation_steps": 4
+      },
+      "interface": true,
+      "real_map": true,
+      "full_llm": false,
+      "response_order": "ranking_first",
+      "renumber_each_epoch": true,
+      "map": {
+        "memory_mode": "address_key_state_value",
+        "encoder": {
+          "layers": 4,
+          "heads": 4,
+          "hidden_dim": 512,
+          "grouping": "paired",
+          "reference_frame": "current_relative"
+        }
+      }
     }
   },
   "execution": {
@@ -215,7 +291,11 @@
       "B4_joint_content_frozen",
       "B4_joint_address_frozen",
       "B4_paired_content_frozen",
-      "B4_paired_address_frozen"
+      "B4_paired_address_frozen",
+      "B4_joint_address_current_relative_full",
+      "B4_joint_address_current_relative_frozen",
+      "B4_paired_address_current_relative_full",
+      "B4_paired_address_current_relative_frozen"
     ],
     "retired_baselines": [],
     "gpu_pairs": [
@@ -229,13 +309,48 @@
       [
         3
       ],
-      [4],
-      [5]
+      [
+        4
+      ],
+      [
+        5
+      ]
     ],
     "evaluation_gpus": [
-      6, 7
+      6,
+      7
     ],
-    "poll_seconds": 60
+    "poll_seconds": 60,
+    "training_dependencies": {
+      "B4_joint_address_current_relative_full": [
+        "B4_joint_address_full",
+        "B4_joint_content_frozen",
+        "B4_joint_address_frozen",
+        "B4_paired_content_frozen",
+        "B4_paired_address_frozen"
+      ],
+      "B4_joint_address_current_relative_frozen": [
+        "B4_joint_address_full",
+        "B4_joint_content_frozen",
+        "B4_joint_address_frozen",
+        "B4_paired_content_frozen",
+        "B4_paired_address_frozen"
+      ],
+      "B4_paired_address_current_relative_full": [
+        "B4_joint_address_full",
+        "B4_joint_content_frozen",
+        "B4_joint_address_frozen",
+        "B4_paired_content_frozen",
+        "B4_paired_address_frozen"
+      ],
+      "B4_paired_address_current_relative_frozen": [
+        "B4_joint_address_full",
+        "B4_joint_content_frozen",
+        "B4_joint_address_frozen",
+        "B4_paired_content_frozen",
+        "B4_paired_address_frozen"
+      ]
+    }
   },
   "evaluation": {
     "priority_step_interval": 50000,

@@ -41,11 +41,15 @@ class ContextualMapMemoryEncoder(AddressedMapMemoryEncoder):
     Each timeline snapshot is an independent item, as in the existing reader.
     """
     def __init__(self, map_dim, language_dim, max_candidates, projection_dim,
-                 label_dim, *, layers, heads, hidden, grouping, content_keys):
+                 label_dim, *, layers, heads, hidden, grouping, content_keys,
+                 reference_frame='absolute'):
         super().__init__(map_dim, language_dim, max_candidates, projection_dim, label_dim)
         if layers < 1 or grouping not in ('joint', 'paired'):
             raise ValueError('Expected positive encoder depth and joint/paired grouping')
         self.grouping = grouping
+        if reference_frame not in ('absolute', 'current_relative'):
+            raise ValueError('Expected absolute or current_relative map reference frame')
+        self.reference_frame = reference_frame
         self.content_keys = content_keys
         self.key_dim = projection_dim if content_keys else 2 * label_dim
         self.input_projection = nn.Linear(projection_dim + 2 * label_dim, projection_dim)
@@ -64,7 +68,12 @@ class ContextualMapMemoryEncoder(AddressedMapMemoryEncoder):
             raise ValueError('Map vector dimension differs from encoder')
         addresses = torch.cat((self.role_embedding(batch.roles),
                                self.id_embedding(batch.candidate_ids)), dim=-1)
-        features = self.input_projection(torch.cat((self.project(batch.vectors), addresses), dim=-1))
+        vectors = batch.vectors
+        if self.reference_frame == 'current_relative':
+            current = ((batch.roles == CURRENT) & batch.valid).long().argmax(-1)
+            origin = vectors[torch.arange(len(vectors), device=vectors.device), current]
+            vectors = (vectors - origin[:, None]).masked_fill(~batch.valid[..., None], 0)
+        features = self.input_projection(torch.cat((self.project(vectors), addresses), dim=-1))
         features = features.masked_fill(~batch.valid[..., None], 0)
         if self.grouping == 'joint':
             encoded = self.encode_features(features, batch.valid)

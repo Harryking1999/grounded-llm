@@ -8,7 +8,7 @@
 
 | 路径 | 职责 |
 |---|---|
-| `configs/five_task_50k.json` | 4层8组、数据与训练预算、首批GPU分配；2层只登记为备用 |
+| `configs/five_task_50k.json` | 原4层8组及地址K当前原点4组、数据与训练预算、GPU分配和训练依赖；2层只登记为备用 |
 | `src/prepare.py` | 优先保留原起终点，用新地图生成认证路线、统一目标坐标、匹配难度并统计覆盖变化 |
 | [core/reader/contextual.py](../../grounded_llm/core/reader/contextual.py) | 共同／配对特征编码；保持当前、目标与全部候选输出 |
 | [core/reader/build.py](../../grounded_llm/core/reader/build.py) | 根据配置构造encoder与既有cross-attention |
@@ -22,7 +22,9 @@
 
 所有baseline分别从同一基座开始，共用一份按新地图重建的50k数据。原5类来源为028的 `data/flan_generalization_6f2af92/categories5`；原数据与旧结果保持原条件。
 
-正式训练使用源码提交 `80357b7`，对应路径如下；连接与Python入口见[机器手册](../../DEVELOPMENT_MACHINES.md)。
+当前原点条件见[设计](DESIGN.md#以当前状态为参照)：共同／配对各做全参与冻结，输入为零向量current与相对current的目标、候选Q，地址K不变。四组在原D–H五组训练结束后执行，仍使用同一run下各自独立的baseline目录。训练与评测部署的源码版本、进程和接续状态维护在该run的 `current_relative_runtime.json`；原八组源码身份保留。
+
+原八组训练起始源码为 `80357b7`，对应路径如下；连接与Python入口见[机器手册](../../DEVELOPMENT_MACHINES.md)。
 
 | 内容 | 028路径 |
 |---|---|

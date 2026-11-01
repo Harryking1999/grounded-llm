@@ -5,6 +5,18 @@ from grounded_llm.core.files import atomic_json
 from .metrics import summarize
 from .contract import steps_per_epoch,checkpoint_steps,cohort_size,evaluation_modes,checkpoint_priority
 
+
+def training_dependencies_ready(root, config, baseline):
+    for dependency in config['execution'].get('training_dependencies', {}).get(baseline, []):
+        if dependency not in config['baselines'] or dependency == baseline:
+            raise ValueError(f'Invalid training dependency for {baseline}: {dependency}')
+        path = Path(root) / 'training' / dependency / 'finished.json'
+        if not path.exists():
+            return False
+        if json.loads(path.read_text()).get('status') not in ('completed', 'stopped'):
+            return False
+    return True
+
 def evaluation_jobs(root,config,records=None):
     jobs=[]
     if records is None:
@@ -157,7 +169,8 @@ def main():
                     pending=pending,failed=failed));time.sleep(30);continue
             for lane,pair in enumerate(cfg['execution']['gpu_pairs']):
                 if lane in active or not pending or not all(free_gpu(gpu) for gpu in pair):continue
-                compatible=[base for base in pending if len(pair)==dict(cfg['training'],**cfg['baselines'][base].get('training',{}))['world_size']]
+                compatible=[base for base in pending if len(pair)==dict(cfg['training'],**cfg['baselines'][base].get('training',{}))['world_size']
+                            and training_dependencies_ready(a.root,cfg,base)]
                 if not compatible:continue
                 base=compatible[0];pending.remove(base);out=a.root/'training'/base;out.mkdir(parents=True,exist_ok=True)
                 log=(out/'launcher.log').open('a')
@@ -173,7 +186,7 @@ def main():
                             command.append('--allow-topology-change')
                 proc=subprocess.Popen(command,env=dict(os.environ,CUDA_VISIBLE_DEVICES=','.join(map(str,pair))),stdout=log,stderr=subprocess.STDOUT)
                 active[lane]=(proc,base,log)
-            atomic_json(a.root/'training_queue.json',dict(status='running' if active else 'finished',active={str(k):dict(pid=v[0].pid,baseline=v[1],gpus=cfg['execution']['gpu_pairs'][k]) for k,v in active.items()},pending=pending,failed=failed))
+            atomic_json(a.root/'training_queue.json',dict(status='running' if active else ('waiting_for_resources_or_dependencies' if pending else 'finished'),active={str(k):dict(pid=v[0].pid,baseline=v[1],gpus=cfg['execution']['gpu_pairs'][k]) for k,v in active.items()},pending=pending,failed=failed))
             if not active and not pending:break
         time.sleep(cfg['execution']['poll_seconds'])
 

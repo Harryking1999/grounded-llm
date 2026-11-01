@@ -1,0 +1,2471 @@
+{
+  "scope": "Existing checkpoints and logs; CPU encoder analysis and small readout intervention diagnostic. No LLM, Qmap or SAE training. Linear readouts are fitted diagnostic predictors only.",
+  "analysis_date": "2026-11-01",
+  "source_code": "code/map_encoder_cards_2dd61eb",
+  "training_root": "/ssdwork/zhanghanyue/grounded_llm/runs/map_encoder_80357b7/training",
+  "data_root": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7",
+  "loss": {
+    "method": "Logged global updates whose four deterministic shuffled trajectory indices all have the same task; token-weighted within reported windows. No estimated mixture decomposition.",
+    "seed": 20261013,
+    "global_batch": 4,
+    "windows": {
+      "B4_joint_content_full": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.20960945133321138,
+            "median": 0.22136916297088
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.12044456633728323,
+            "median": 0.12041571321794854
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.038005078304306994,
+            "median": 0.029381818089794735
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.12885975557215074,
+            "median": 0.12885975557215074
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.19014235709747943,
+            "median": 0.1939118214031315
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.08271385027427415,
+            "median": 0.08123220512109201
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.018517367458174516,
+            "median": 0.018566101065173826
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.04920582086673612,
+            "median": 0.04809316114631439
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.010195722516812415,
+            "median": 0.009633612015073867
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 4,
+            "tokens": 8747,
+            "mean": 0.1548017704842553,
+            "median": 0.15197053005157227
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 25099,
+            "mean": 0.06575902723554568,
+            "median": 0.06723538912259615
+          },
+          "path": {
+            "updates": 6,
+            "tokens": 10473,
+            "mean": 0.008728124004237623,
+            "median": 0.007716024933860316
+          },
+          "bridge": {
+            "updates": 12,
+            "tokens": 13676,
+            "mean": 0.031004846566739436,
+            "median": 0.030470203815583574
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 26743,
+            "mean": 0.0026974626509827593,
+            "median": 0.0023432434108304977
+          }
+        },
+        "100001-150000": {
+          "blocks": {
+            "updates": 9,
+            "tokens": 17697,
+            "mean": 0.12555677982254232,
+            "median": 0.12429213611712417
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19339,
+            "mean": 0.029389561156500668,
+            "median": 0.0308516235132563
+          },
+          "path": {
+            "updates": 12,
+            "tokens": 20433,
+            "mean": 0.0016992123272370787,
+            "median": 0.0013610302827513692
+          },
+          "bridge": {
+            "updates": 7,
+            "tokens": 7118,
+            "mean": 0.01592292032673239,
+            "median": 0.01611840804951303
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13422,
+            "mean": 0.0007387108933177795,
+            "median": 0.0007920527657660447
+          }
+        },
+        "150001-200000": {
+          "blocks": {
+            "updates": 16,
+            "tokens": 36679,
+            "mean": 0.10288649188539103,
+            "median": 0.10613525614749733
+          },
+          "cube2": {
+            "updates": 10,
+            "tokens": 27458,
+            "mean": 0.004000775477502236,
+            "median": 0.0026720337885638044
+          },
+          "path": {
+            "updates": 10,
+            "tokens": 16846,
+            "mean": 0.0002443756656965592,
+            "median": 9.266207592802263e-05
+          },
+          "bridge": {
+            "updates": 4,
+            "tokens": 3855,
+            "mean": 0.004485691196723671,
+            "median": 0.0030907388542234003
+          },
+          "puzzle8": {
+            "updates": 4,
+            "tokens": 17940,
+            "mean": 6.692315536938449e-06,
+            "median": 4.4494701894310175e-06
+          }
+        },
+        "200001-250000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 11375,
+            "mean": 0.04190789987752726,
+            "median": 0.03844314707295441
+          },
+          "cube2": {
+            "updates": 8,
+            "tokens": 22435,
+            "mean": 3.939920713398992e-05,
+            "median": 1.2217922125768174e-05
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11660,
+            "mean": 2.2677223904595086e-06,
+            "median": 1.788773943470936e-06
+          },
+          "bridge": {
+            "updates": 5,
+            "tokens": 5648,
+            "mean": 0.0003911742291521418,
+            "median": 0.0004578081741210349
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 27032,
+            "mean": 1.2378415314261337e-07,
+            "median": 4.5925724473211865e-08
+          }
+        }
+      },
+      "B4_joint_address_frozen": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.3027244956605041,
+            "median": 0.3080504360774708
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.2805677059410849,
+            "median": 0.28039300785145305
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.17705188039006253,
+            "median": 0.04539758627101234
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.45144525095194327,
+            "median": 0.45144525095194327
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.15431135253747014,
+            "median": 0.14956734272772298
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.03075953814807923,
+            "median": 0.02154835912946539
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.03319943101081594,
+            "median": 0.0329154104471348
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.1440674519959265,
+            "median": 0.14627409975634634
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.003236073714036208,
+            "median": 0.0031004568416183546
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 4,
+            "tokens": 8747,
+            "mean": 0.09538882395001948,
+            "median": 0.09183278042006066
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 25099,
+            "mean": 0.015079887223256063,
+            "median": 0.015359837462896934
+          },
+          "path": {
+            "updates": 6,
+            "tokens": 10473,
+            "mean": 0.029487680526058824,
+            "median": 0.02977703842232531
+          },
+          "bridge": {
+            "updates": 12,
+            "tokens": 13676,
+            "mean": 0.08652880373807217,
+            "median": 0.08735887503449535
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 26743,
+            "mean": 0.0022373093550587604,
+            "median": 0.0023865974578893773
+          }
+        },
+        "100001-150000": {
+          "blocks": {
+            "updates": 9,
+            "tokens": 17697,
+            "mean": 0.08289077628593146,
+            "median": 0.08667948054171157
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19339,
+            "mean": 0.01323187771008213,
+            "median": 0.012589997553774032
+          },
+          "path": {
+            "updates": 12,
+            "tokens": 20433,
+            "mean": 0.028852390425032425,
+            "median": 0.028969461755600945
+          },
+          "bridge": {
+            "updates": 7,
+            "tokens": 7118,
+            "mean": 0.08604986689739864,
+            "median": 0.0931718823813648
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13422,
+            "mean": 0.002243396653590446,
+            "median": 0.002084342090808182
+          }
+        },
+        "150001-200000": {
+          "blocks": {
+            "updates": 8,
+            "tokens": 19017,
+            "mean": 0.09004933002738914,
+            "median": 0.09159485619918956
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11102,
+            "mean": 0.010073301019464135,
+            "median": 0.00962140387971204
+          },
+          "path": {
+            "updates": 2,
+            "tokens": 3410,
+            "mean": 0.02674472394926457,
+            "median": 0.026839934217752603
+          },
+          "bridge": {
+            "updates": 2,
+            "tokens": 2209,
+            "mean": 0.07265828151193449,
+            "median": 0.07280900846540711
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13589,
+            "mean": 0.0021285077349854865,
+            "median": 0.0022396407228835085
+          }
+        }
+      },
+      "B4_paired_content_frozen": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.3026331235499831,
+            "median": 0.30443524710739717
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.2802129657620233,
+            "median": 0.28003795028116124
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.17732617142673252,
+            "median": 0.04627954927351848
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.45894498424369745,
+            "median": 0.45894498424369745
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.2659648374761019,
+            "median": 0.26219275853487883
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.12310795626350454,
+            "median": 0.12554281774541526
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.03280043897724546,
+            "median": 0.03263832314125958
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.14289479772149766,
+            "median": 0.14962719856424533
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.029949623358841958,
+            "median": 0.029415804647611368
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 2,
+            "tokens": 4161,
+            "mean": 0.1514337746405424,
+            "median": 0.15060329127336503
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19576,
+            "mean": 0.08264643462960165,
+            "median": 0.1076397705078125
+          },
+          "path": {
+            "updates": 4,
+            "tokens": 6909,
+            "mean": 0.03129798104024896,
+            "median": 0.03161739411299175
+          },
+          "bridge": {
+            "updates": 4,
+            "tokens": 4472,
+            "mean": 0.09903877579035614,
+            "median": 0.10556304083383236
+          },
+          "puzzle8": {
+            "updates": 2,
+            "tokens": 8910,
+            "mean": 0.02452927577642747,
+            "median": 0.024538484411806928
+          }
+        }
+      },
+      "B4_joint_content_frozen": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.30284563144088955,
+            "median": 0.3051965522208952
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.2801274957569681,
+            "median": 0.27995219785888187
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.17729090722684562,
+            "median": 0.04572863456530449
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.4582733410747111,
+            "median": 0.4582733410747111
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.26269741242466227,
+            "median": 0.2582730252134582
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.12256488874634093,
+            "median": 0.12493835015536005
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.0329281964107723,
+            "median": 0.03298479507002607
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.1449165296194235,
+            "median": 0.14849413755553373
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.02965368256602534,
+            "median": 0.02954999364628568
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 4,
+            "tokens": 8747,
+            "mean": 0.13162745363142364,
+            "median": 0.12154301841631421
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 25099,
+            "mean": 0.0674968913112619,
+            "median": 0.10620808336943761
+          },
+          "path": {
+            "updates": 6,
+            "tokens": 10473,
+            "mean": 0.031226089027337037,
+            "median": 0.03131981179558902
+          },
+          "bridge": {
+            "updates": 12,
+            "tokens": 13676,
+            "mean": 0.08959003023391371,
+            "median": 0.08494212133486881
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 26743,
+            "mean": 0.00749830676681712,
+            "median": 0.0038752261528275907
+          }
+        },
+        "100001-150000": {
+          "blocks": {
+            "updates": 9,
+            "tokens": 17697,
+            "mean": 0.10106667730237977,
+            "median": 0.10279837421987248
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19339,
+            "mean": 0.008378755405835723,
+            "median": 0.008194502934336961
+          },
+          "path": {
+            "updates": 12,
+            "tokens": 20433,
+            "mean": 0.02938073038360606,
+            "median": 0.02901878606107521
+          },
+          "bridge": {
+            "updates": 7,
+            "tokens": 7118,
+            "mean": 0.08638240152880461,
+            "median": 0.08758776398743091
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13422,
+            "mean": 0.0022531314927159256,
+            "median": 0.0021565198793331466
+          }
+        },
+        "150001-200000": {
+          "blocks": {
+            "updates": 10,
+            "tokens": 23628,
+            "mean": 0.09545634179141935,
+            "median": 0.09475698683450307
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11102,
+            "mean": 0.006057734361448238,
+            "median": 0.00627227753356925
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5087,
+            "mean": 0.02816345247838969,
+            "median": 0.028480909662582224
+          },
+          "bridge": {
+            "updates": 2,
+            "tokens": 2209,
+            "mean": 0.07763341348491788,
+            "median": 0.07729101975328877
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13589,
+            "mean": 0.002021482899819035,
+            "median": 0.002367995943583495
+          }
+        }
+      },
+      "B4_paired_address_full": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.21154677959919221,
+            "median": 0.2237849980873352
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.12033485840631442,
+            "median": 0.12030614535993578
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.03902129035775709,
+            "median": 0.03226473028387974
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.12066224683232668,
+            "median": 0.12066224683232668
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.1910730865024693,
+            "median": 0.19560777106974053
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.08325378656641597,
+            "median": 0.08246702039053452
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.016223575121118553,
+            "median": 0.017439388093494233
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.054338063641219056,
+            "median": 0.058424699771220535
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.011143181342871214,
+            "median": 0.011018446674827802
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 4,
+            "tokens": 8747,
+            "mean": 0.10116018397993151,
+            "median": 0.09266796199780485
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 25099,
+            "mean": 0.04322530643945387,
+            "median": 0.06285673356440072
+          },
+          "path": {
+            "updates": 6,
+            "tokens": 10473,
+            "mean": 0.008403554158942424,
+            "median": 0.00780838826152956
+          },
+          "bridge": {
+            "updates": 12,
+            "tokens": 13676,
+            "mean": 0.03393687655194247,
+            "median": 0.03526314385224598
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 26743,
+            "mean": 0.0030673566799051845,
+            "median": 0.003034709803471429
+          }
+        },
+        "100001-150000": {
+          "blocks": {
+            "updates": 9,
+            "tokens": 17697,
+            "mean": 0.07581831763987959,
+            "median": 0.08139154554659103
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19339,
+            "mean": 0.002422309857538157,
+            "median": 0.0020560639135022837
+          },
+          "path": {
+            "updates": 12,
+            "tokens": 20433,
+            "mean": 0.0020402278639009707,
+            "median": 0.0019810776793460026
+          },
+          "bridge": {
+            "updates": 7,
+            "tokens": 7118,
+            "mean": 0.01919968954195096,
+            "median": 0.024573726142012833
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13422,
+            "mean": 0.0007638012402779903,
+            "median": 0.0007354861993928252
+          }
+        },
+        "150001-200000": {
+          "blocks": {
+            "updates": 16,
+            "tokens": 36679,
+            "mean": 0.05875534073841533,
+            "median": 0.0599425180849478
+          },
+          "cube2": {
+            "updates": 10,
+            "tokens": 27458,
+            "mean": 0.0004900038593460027,
+            "median": 0.00035013520443871493
+          },
+          "path": {
+            "updates": 10,
+            "tokens": 16846,
+            "mean": 0.00024869887647652986,
+            "median": 0.00014706858849740983
+          },
+          "bridge": {
+            "updates": 4,
+            "tokens": 3855,
+            "mean": 0.007344862637043618,
+            "median": 0.00782664333423386
+          },
+          "puzzle8": {
+            "updates": 4,
+            "tokens": 17940,
+            "mean": 0.00012269464914283092,
+            "median": 0.00010603276145778927
+          }
+        },
+        "200001-250000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 11375,
+            "mean": 0.027072284656566577,
+            "median": 0.030781159971372315
+          },
+          "cube2": {
+            "updates": 8,
+            "tokens": 22435,
+            "mean": 2.728926664378543e-05,
+            "median": 4.096138249235166e-06
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11660,
+            "mean": 3.230508082197048e-06,
+            "median": 8.447454160044867e-08
+          },
+          "bridge": {
+            "updates": 5,
+            "tokens": 5648,
+            "mean": 0.000550029166148337,
+            "median": 0.00035840603488002646
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 27032,
+            "mean": 4.404964393760527e-07,
+            "median": 1.4918949995033392e-07
+          }
+        }
+      },
+      "B4_joint_address_full": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.20834612490525886,
+            "median": 0.2217796311315619
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.1215064675604107,
+            "median": 0.12147854625442325
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.040312515984274586,
+            "median": 0.030635103266289893
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.12855087408498556,
+            "median": 0.12855087408498556
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.17771051448162187,
+            "median": 0.18229515354846704
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.08215674716638917,
+            "median": 0.08255494150802997
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.01929102128250731,
+            "median": 0.021707587836010712
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.05453253513019091,
+            "median": 0.05369217181789367
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.010306630881782266,
+            "median": 0.01042941349131022
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 4,
+            "tokens": 8747,
+            "mean": 0.09120145426813747,
+            "median": 0.08736148275631214
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 25099,
+            "mean": 0.008078255013710161,
+            "median": 0.007987713857368316
+          },
+          "path": {
+            "updates": 6,
+            "tokens": 10473,
+            "mean": 0.009669389445176384,
+            "median": 0.0108878209604163
+          },
+          "bridge": {
+            "updates": 12,
+            "tokens": 13676,
+            "mean": 0.03594357774215123,
+            "median": 0.03983460025650938
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 26743,
+            "mean": 0.0019544554831884215,
+            "median": 0.001250846806455368
+          }
+        },
+        "100001-150000": {
+          "blocks": {
+            "updates": 9,
+            "tokens": 17697,
+            "mean": 0.0684221755611551,
+            "median": 0.07188776535092642
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19339,
+            "mean": 0.0029736509539606505,
+            "median": 0.0031017685484218665
+          },
+          "path": {
+            "updates": 12,
+            "tokens": 20433,
+            "mean": 0.002220928485199947,
+            "median": 0.0015955255858144549
+          },
+          "bridge": {
+            "updates": 7,
+            "tokens": 7118,
+            "mean": 0.023095239176781,
+            "median": 0.027174281997497118
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13422,
+            "mean": 0.0005366359688169536,
+            "median": 0.00011140616747431612
+          }
+        },
+        "150001-200000": {
+          "blocks": {
+            "updates": 16,
+            "tokens": 36679,
+            "mean": 0.05471325261261553,
+            "median": 0.05144189507103769
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 24724,
+            "mean": 0.000844569835505079,
+            "median": 0.000585935773489946
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11751,
+            "mean": 0.0005570821275118411,
+            "median": 0.00028723722540567717
+          },
+          "bridge": {
+            "updates": 4,
+            "tokens": 3855,
+            "mean": 0.005281905696549768,
+            "median": 0.004959397187057687
+          },
+          "puzzle8": {
+            "updates": 4,
+            "tokens": 17940,
+            "mean": 7.704528231109382e-05,
+            "median": 4.155664988198681e-06
+          }
+        }
+      },
+      "B4_paired_address_frozen": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.30234516200734607,
+            "median": 0.30676106097287303
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.279768975752403,
+            "median": 0.279594395649161
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.17724300011456773,
+            "median": 0.045615421509521616
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.45197846228335087,
+            "median": 0.45197846228335087
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.1618532737614497,
+            "median": 0.16245109145417122
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.06082303813035235,
+            "median": 0.04656108681307214
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.033695362578081325,
+            "median": 0.03298597789946057
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.1400419614777457,
+            "median": 0.14040000548929057
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.01937843053135695,
+            "median": 0.01932703139088056
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 2,
+            "tokens": 4161,
+            "mean": 0.10989413620101462,
+            "median": 0.10938653018148622
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19576,
+            "mean": 0.01603430214832401,
+            "median": 0.016969846066434816
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5125,
+            "mean": 0.030325060588557547,
+            "median": 0.030106472939729397
+          },
+          "bridge": {
+            "updates": 4,
+            "tokens": 4472,
+            "mean": 0.09398207894804653,
+            "median": 0.10087906776454349
+          },
+          "puzzle8": {
+            "updates": 2,
+            "tokens": 8910,
+            "mean": 0.003517002850670606,
+            "median": 0.003521462931617157
+          }
+        }
+      },
+      "B4_paired_content_full": {
+        "1-12500": {
+          "blocks": {
+            "updates": 3,
+            "tokens": 7772,
+            "mean": 0.21348136316791247,
+            "median": 0.2234487412851068
+          },
+          "cube2": {
+            "updates": 2,
+            "tokens": 5579,
+            "mean": 0.12238420758928571,
+            "median": 0.12235759338975523
+          },
+          "path": {
+            "updates": 3,
+            "tokens": 5174,
+            "mean": 0.03980888452223935,
+            "median": 0.03069675859699988
+          },
+          "bridge": {
+            "updates": 1,
+            "tokens": 1190,
+            "mean": 0.1282528660878414,
+            "median": 0.1282528660878414
+          }
+        },
+        "12501-50000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 15332,
+            "mean": 0.1927514816431473,
+            "median": 0.19599194006489384
+          },
+          "cube2": {
+            "updates": 4,
+            "tokens": 11252,
+            "mean": 0.08219294136120592,
+            "median": 0.0809026337547526
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11851,
+            "mean": 0.017292653123152105,
+            "median": 0.016998904503818867
+          },
+          "bridge": {
+            "updates": 3,
+            "tokens": 3176,
+            "mean": 0.05121147482461233,
+            "median": 0.05158521733495828
+          },
+          "puzzle8": {
+            "updates": 8,
+            "tokens": 37154,
+            "mean": 0.010830741938178106,
+            "median": 0.010158293150410867
+          }
+        },
+        "50001-100000": {
+          "blocks": {
+            "updates": 4,
+            "tokens": 8747,
+            "mean": 0.15793525623405705,
+            "median": 0.15469284370093486
+          },
+          "cube2": {
+            "updates": 9,
+            "tokens": 25099,
+            "mean": 0.06543712265639007,
+            "median": 0.06678368529181575
+          },
+          "path": {
+            "updates": 6,
+            "tokens": 10473,
+            "mean": 0.008711402286240698,
+            "median": 0.010108797258775072
+          },
+          "bridge": {
+            "updates": 12,
+            "tokens": 13676,
+            "mean": 0.033351555941710874,
+            "median": 0.03479412578509853
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 26743,
+            "mean": 0.003850557994624999,
+            "median": 0.003529619525558225
+          }
+        },
+        "100001-150000": {
+          "blocks": {
+            "updates": 9,
+            "tokens": 17697,
+            "mean": 0.12814855244143936,
+            "median": 0.12777287080065652
+          },
+          "cube2": {
+            "updates": 7,
+            "tokens": 19339,
+            "mean": 0.02450526471381856,
+            "median": 0.02572408957829203
+          },
+          "path": {
+            "updates": 12,
+            "tokens": 20433,
+            "mean": 0.0012848668497972642,
+            "median": 0.0012647964589554586
+          },
+          "bridge": {
+            "updates": 7,
+            "tokens": 7118,
+            "mean": 0.015369972240794205,
+            "median": 0.016049359120479247
+          },
+          "puzzle8": {
+            "updates": 3,
+            "tokens": 13422,
+            "mean": 0.0005649832975063287,
+            "median": 0.0007405854167955308
+          }
+        },
+        "150001-200000": {
+          "blocks": {
+            "updates": 16,
+            "tokens": 36679,
+            "mean": 0.10032077573918052,
+            "median": 0.09995482783849591
+          },
+          "cube2": {
+            "updates": 10,
+            "tokens": 27458,
+            "mean": 0.0037418500048081466,
+            "median": 0.002222059737633647
+          },
+          "path": {
+            "updates": 10,
+            "tokens": 16846,
+            "mean": 0.00025769495509744443,
+            "median": 0.00015654726622169214
+          },
+          "bridge": {
+            "updates": 4,
+            "tokens": 3855,
+            "mean": 0.003116233571494136,
+            "median": 0.00303776197390075
+          },
+          "puzzle8": {
+            "updates": 4,
+            "tokens": 17940,
+            "mean": 1.2407148591218851e-05,
+            "median": 1.1731127108899605e-05
+          }
+        },
+        "200001-250000": {
+          "blocks": {
+            "updates": 6,
+            "tokens": 11375,
+            "mean": 0.03542549116532881,
+            "median": 0.03201978923303952
+          },
+          "cube2": {
+            "updates": 8,
+            "tokens": 22435,
+            "mean": 7.737620723507891e-05,
+            "median": 1.1474639325055777e-05
+          },
+          "path": {
+            "updates": 7,
+            "tokens": 11660,
+            "mean": 1.9955714076093883e-06,
+            "median": 2.7869473680803447e-06
+          },
+          "bridge": {
+            "updates": 5,
+            "tokens": 5648,
+            "mean": 0.00047728370033500045,
+            "median": 0.0001355748906346338
+          },
+          "puzzle8": {
+            "updates": 6,
+            "tokens": 27032,
+            "mean": 2.097798804926342e-06,
+            "median": 9.748612970203316e-08
+          }
+        }
+      }
+    },
+    "path_token_validation": [
+      {
+        "step": 106700,
+        "logged_tokens": 1627,
+        "prepared_tokens": 1627,
+        "match": true
+      },
+      {
+        "step": 120450,
+        "logged_tokens": 1667,
+        "prepared_tokens": 1667,
+        "match": true
+      },
+      {
+        "step": 120550,
+        "logged_tokens": 1685,
+        "prepared_tokens": 1685,
+        "match": true
+      },
+      {
+        "step": 121410,
+        "logged_tokens": 1732,
+        "prepared_tokens": 1732,
+        "match": true
+      },
+      {
+        "step": 126140,
+        "logged_tokens": 1739,
+        "prepared_tokens": 1739,
+        "match": true
+      },
+      {
+        "step": 127950,
+        "logged_tokens": 1688,
+        "prepared_tokens": 1688,
+        "match": true
+      },
+      {
+        "step": 130980,
+        "logged_tokens": 1781,
+        "prepared_tokens": 1781,
+        "match": true
+      },
+      {
+        "step": 132480,
+        "logged_tokens": 1735,
+        "prepared_tokens": 1735,
+        "match": true
+      },
+      {
+        "step": 133230,
+        "logged_tokens": 1737,
+        "prepared_tokens": 1737,
+        "match": true
+      },
+      {
+        "step": 137420,
+        "logged_tokens": 1691,
+        "prepared_tokens": 1691,
+        "match": true
+      },
+      {
+        "step": 141220,
+        "logged_tokens": 1619,
+        "prepared_tokens": 1619,
+        "match": true
+      },
+      {
+        "step": 147070,
+        "logged_tokens": 1732,
+        "prepared_tokens": 1732,
+        "match": true
+      }
+    ],
+    "raw_results": "runs/remote_status/encoder_task_loss_logs.json; remote training/<baseline>/train.jsonl"
+  },
+  "map_contracts": {
+    "blocks": {
+      "training_trajectories": 10000,
+      "training_physical_goals": 3015,
+      "training_scene_goal_pairs": 3015,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('id', 'qmap.pt', 'goal_xor')": {
+          "metric": "directed_sum",
+          "coordinate_frame": "goal_xor",
+          "vector_dim": 128,
+          "cap": 13,
+          "action_costs": [
+            1
+          ],
+          "input_encoding": null,
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/blocks/qmap.pt"
+        }
+      }
+    },
+    "cube2": {
+      "training_trajectories": 10000,
+      "training_physical_goals": 1,
+      "training_scene_goal_pairs": 1,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('id', 'qmap.pt', 'goal_relative')": {
+          "metric": "linf",
+          "coordinate_frame": "goal_relative",
+          "vector_dim": 128,
+          "cap": 14,
+          "action_costs": [
+            1
+          ],
+          "input_encoding": null,
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/cube2/qmap.pt"
+        }
+      }
+    },
+    "path": {
+      "training_trajectories": 10000,
+      "training_physical_goals": 256,
+      "training_scene_goal_pairs": 256,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('id', 'qmap.pt', None)": {
+          "metric": "directed_sum",
+          "coordinate_frame": "absolute",
+          "vector_dim": 128,
+          "cap": 10,
+          "action_costs": [
+            1
+          ],
+          "input_encoding": null,
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/path/qmap.pt"
+        }
+      }
+    },
+    "bridge": {
+      "training_trajectories": 10000,
+      "training_physical_goals": 61,
+      "training_scene_goal_pairs": 9944,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('id', 'qmap.pt', None)": {
+          "metric": "linf",
+          "coordinate_frame": "absolute",
+          "vector_dim": 128,
+          "cap": 256,
+          "action_costs": [
+            2.0,
+            3.0,
+            4.0,
+            10.0,
+            18.0
+          ],
+          "input_encoding": null,
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/bridge/qmap.pt"
+        }
+      }
+    },
+    "puzzle8": {
+      "training_trajectories": 10000,
+      "training_physical_goals": 1,
+      "training_scene_goal_pairs": 1,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('id', 'qmap.pt', 'goal_normalized')": {
+          "metric": "l1",
+          "coordinate_frame": "goal_normalized",
+          "vector_dim": 128,
+          "cap": 31,
+          "action_costs": [
+            1
+          ],
+          "input_encoding": null,
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/puzzle8/qmap.pt"
+        }
+      }
+    },
+    "token_swapping": {
+      "training_trajectories": 0,
+      "training_physical_goals": 0,
+      "training_scene_goal_pairs": 0,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('big_ood', 'qmap.pt', None)": {
+          "metric": "l1",
+          "coordinate_frame": "absolute",
+          "vector_dim": 128,
+          "cap": 64,
+          "action_costs": [
+            1.0
+          ],
+          "input_encoding": null,
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/final_evaluation/token_swapping/qmap.pt"
+        }
+      }
+    },
+    "rush_hour": {
+      "training_trajectories": 0,
+      "training_physical_goals": 0,
+      "training_scene_goal_pairs": 0,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('big_ood', 'qmap.pt', None)": {
+          "metric": "l1",
+          "coordinate_frame": "absolute",
+          "vector_dim": 128,
+          "cap": 256,
+          "action_costs": [
+            1.0
+          ],
+          "input_encoding": "geometry_order",
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/final_evaluation/rush_hour/qmap.pt"
+        }
+      }
+    },
+    "game24": {
+      "training_trajectories": 0,
+      "training_physical_goals": 0,
+      "training_scene_goal_pairs": 0,
+      "evaluation_rows": 250,
+      "conditions": {
+        "('big_ood', 'qmap.pt', None)": {
+          "metric": "directed_max",
+          "coordinate_frame": "absolute",
+          "vector_dim": 128,
+          "cap": 16,
+          "action_costs": [
+            1.0
+          ],
+          "input_encoding": "rational_bits",
+          "map_checkpoint": "/ssdwork/zhanghanyue/grounded_llm/data/map_encoder_80357b7/final_evaluation/game24/qmap.pt"
+        }
+      }
+    }
+  },
+  "feature_probe": {
+    "method": "CPU frozen encoder; one linear ridge readout of within-query centred candidate map costs, trained on 600 training queries and evaluated on 250 protected ID first states per task. All candidate IDs independently shuffled; probe learns neither LLM nor encoder. Ridge alpha=1 after train-only feature standardization.",
+    "tasks": {
+      "blocks": {
+        "train_queries": 600,
+        "test_queries": 250,
+        "candidate_counts": {
+          "55": 15,
+          "40": 13,
+          "26": 27,
+          "24": 28,
+          "30": 36,
+          "35": 16,
+          "54": 8,
+          "47": 14,
+          "90": 3,
+          "31": 40,
+          "57": 15,
+          "58": 9,
+          "61": 11,
+          "28": 24,
+          "36": 19,
+          "62": 9,
+          "29": 26,
+          "43": 9,
+          "38": 18,
+          "20": 14,
+          "66": 8,
+          "53": 7,
+          "107": 1,
+          "33": 19,
+          "41": 17,
+          "27": 34,
+          "32": 29,
+          "71": 3,
+          "23": 19,
+          "25": 19,
+          "59": 7,
+          "52": 11,
+          "34": 31,
+          "72": 4,
+          "45": 7,
+          "22": 22,
+          "74": 3,
+          "16": 4,
+          "51": 10,
+          "83": 4,
+          "67": 8,
+          "48": 5,
+          "39": 18,
+          "63": 10,
+          "80": 4,
+          "37": 18,
+          "69": 7,
+          "14": 5,
+          "64": 5,
+          "60": 3,
+          "46": 8,
+          "42": 10,
+          "77": 4,
+          "19": 19,
+          "17": 6,
+          "85": 5,
+          "82": 5,
+          "15": 3,
+          "76": 3,
+          "73": 9,
+          "68": 14,
+          "56": 5,
+          "70": 3,
+          "18": 7,
+          "78": 1,
+          "81": 1,
+          "65": 8,
+          "50": 7,
+          "89": 2,
+          "44": 2,
+          "91": 1,
+          "94": 1,
+          "84": 3,
+          "75": 6,
+          "79": 3,
+          "49": 3,
+          "21": 11,
+          "86": 1,
+          "93": 1,
+          "96": 1,
+          "104": 1
+        },
+        "chance": 0.030659374364634638,
+        "goal_vector_distinct": 1,
+        "goal_vector_max_deviation": 0.0,
+        "raw_q_candidate_alone": {
+          "train": {
+            "query_top1": 0.5216666666666666,
+            "centred_r2": 0.9945305664034407
+          },
+          "heldout": {
+            "query_top1": 0.556,
+            "centred_r2": 0.9939246998811728
+          }
+        }
+      },
+      "cube2": {
+        "train_queries": 600,
+        "test_queries": 250,
+        "candidate_counts": {
+          "6": 850
+        },
+        "chance": 0.16666666666666663,
+        "goal_vector_distinct": 1,
+        "goal_vector_max_deviation": 0.0,
+        "raw_q_candidate_alone": {
+          "train": {
+            "query_top1": 1.0,
+            "centred_r2": 0.999999905536416
+          },
+          "heldout": {
+            "query_top1": 1.0,
+            "centred_r2": 0.9999999003072958
+          }
+        }
+      },
+      "path": {
+        "train_queries": 600,
+        "test_queries": 250,
+        "candidate_counts": {
+          "3": 850
+        },
+        "chance": 0.33333333333333326,
+        "goal_vector_distinct": 248,
+        "goal_vector_max_deviation": 8.273094177246094,
+        "raw_q_candidate_alone": {
+          "train": {
+            "query_top1": 0.4816666666666667,
+            "centred_r2": 0.1755208047191995
+          },
+          "heldout": {
+            "query_top1": 0.384,
+            "centred_r2": -0.011205667837207
+          }
+        }
+      },
+      "bridge": {
+        "train_queries": 600,
+        "test_queries": 250,
+        "candidate_counts": {
+          "3": 94,
+          "6": 98,
+          "15": 573,
+          "1": 38,
+          "10": 47
+        },
+        "chance": 0.13026666666666664,
+        "goal_vector_distinct": 850,
+        "goal_vector_max_deviation": 114.60283660888672,
+        "raw_q_candidate_alone": {
+          "train": {
+            "query_top1": 0.505,
+            "centred_r2": 0.6294295001994424
+          },
+          "heldout": {
+            "query_top1": 0.364,
+            "centred_r2": 0.5736620201247187
+          }
+        }
+      },
+      "puzzle8": {
+        "train_queries": 600,
+        "test_queries": 250,
+        "candidate_counts": {
+          "3": 342,
+          "2": 430,
+          "4": 78
+        },
+        "chance": 0.4023333333333333,
+        "goal_vector_distinct": 1,
+        "goal_vector_max_deviation": 0.0,
+        "raw_q_candidate_alone": {
+          "train": {
+            "query_top1": 0.9816666666666667,
+            "centred_r2": 0.9966478284622542
+          },
+          "heldout": {
+            "query_top1": 0.984,
+            "centred_r2": 0.9804339728688831
+          }
+        }
+      }
+    },
+    "groups": {
+      "B4_joint_content_full_125000": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.37833333333333335,
+              "centred_r2": 0.9900582459559212
+            },
+            "heldout": {
+              "query_top1": 0.432,
+              "centred_r2": 0.988359996799351
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.9916666666666667,
+              "centred_r2": 0.9998158350089205
+            },
+            "heldout": {
+              "query_top1": 0.992,
+              "centred_r2": 0.9998403005900359
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.47,
+              "centred_r2": 0.16337634187496375
+            },
+            "heldout": {
+              "query_top1": 0.36,
+              "centred_r2": -0.00838518794081966
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.4816666666666667,
+              "centred_r2": 0.6263597393232583
+            },
+            "heldout": {
+              "query_top1": 0.372,
+              "centred_r2": 0.5874720864685072
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9783333333333334,
+              "centred_r2": 0.9922241955954165
+            },
+            "heldout": {
+              "query_top1": 0.952,
+              "centred_r2": 0.9706529215509125
+            }
+          }
+        }
+      },
+      "B4_joint_content_frozen_125000": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.3933333333333333,
+              "centred_r2": 0.991757579237929
+            },
+            "heldout": {
+              "query_top1": 0.452,
+              "centred_r2": 0.9906611469110359
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.9966666666666667,
+              "centred_r2": 0.9996729278638816
+            },
+            "heldout": {
+              "query_top1": 0.992,
+              "centred_r2": 0.995828357078007
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.545,
+              "centred_r2": 0.3410958009160425
+            },
+            "heldout": {
+              "query_top1": 0.48,
+              "centred_r2": 0.16778836128768693
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.5083333333333333,
+              "centred_r2": 0.6267727412284866
+            },
+            "heldout": {
+              "query_top1": 0.404,
+              "centred_r2": 0.5874987580675264
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9816666666666667,
+              "centred_r2": 0.9957938238264272
+            },
+            "heldout": {
+              "query_top1": 0.968,
+              "centred_r2": 0.9812176362712184
+            }
+          }
+        }
+      },
+      "B4_joint_address_full_150000": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.2866666666666667,
+              "centred_r2": 0.9890026357978969
+            },
+            "heldout": {
+              "query_top1": 0.356,
+              "centred_r2": 0.985895782024988
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.9916666666666667,
+              "centred_r2": 0.9998389670818323
+            },
+            "heldout": {
+              "query_top1": 0.996,
+              "centred_r2": 0.9958680306089074
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.5066666666666667,
+              "centred_r2": 0.24030560318625316
+            },
+            "heldout": {
+              "query_top1": 0.408,
+              "centred_r2": 0.040794894568418116
+            },
+            "depth_probes": {
+              "0": {
+                "train": {
+                  "query_top1": 0.4716666666666667,
+                  "centred_r2": 0.15136655324608506
+                },
+                "heldout": {
+                  "query_top1": 0.372,
+                  "centred_r2": -0.012393195741494223
+                }
+              },
+              "1": {
+                "train": {
+                  "query_top1": 0.48333333333333334,
+                  "centred_r2": 0.19372465716424625
+                },
+                "heldout": {
+                  "query_top1": 0.38,
+                  "centred_r2": -0.0011140971961145496
+                }
+              },
+              "2": {
+                "train": {
+                  "query_top1": 0.495,
+                  "centred_r2": 0.21337318312231324
+                },
+                "heldout": {
+                  "query_top1": 0.372,
+                  "centred_r2": 0.003169050410207541
+                }
+              },
+              "3": {
+                "train": {
+                  "query_top1": 0.495,
+                  "centred_r2": 0.234470961552665
+                },
+                "heldout": {
+                  "query_top1": 0.4,
+                  "centred_r2": 0.02196978087806778
+                }
+              },
+              "4": {
+                "train": {
+                  "query_top1": 0.49,
+                  "centred_r2": 0.23899816574829158
+                },
+                "heldout": {
+                  "query_top1": 0.404,
+                  "centred_r2": 0.03667362080512504
+                }
+              },
+              "final_norm": {
+                "train": {
+                  "query_top1": 0.5066666666666667,
+                  "centred_r2": 0.24030560318625316
+                },
+                "heldout": {
+                  "query_top1": 0.408,
+                  "centred_r2": 0.040794894568418116
+                }
+              }
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.48833333333333334,
+              "centred_r2": 0.6289250899328666
+            },
+            "heldout": {
+              "query_top1": 0.364,
+              "centred_r2": 0.5899979826493539
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9833333333333333,
+              "centred_r2": 0.9955682144968627
+            },
+            "heldout": {
+              "query_top1": 0.96,
+              "centred_r2": 0.9738489845201456
+            }
+          }
+        }
+      },
+      "B4_joint_address_frozen_150000": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.31,
+              "centred_r2": 0.987748360809124
+            },
+            "heldout": {
+              "query_top1": 0.352,
+              "centred_r2": 0.9864041596585075
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.9916666666666667,
+              "centred_r2": 0.9996243406292834
+            },
+            "heldout": {
+              "query_top1": 1.0,
+              "centred_r2": 0.9945364717668606
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.6316666666666667,
+              "centred_r2": 0.45672192042236226
+            },
+            "heldout": {
+              "query_top1": 0.572,
+              "centred_r2": 0.2626941289931921
+            },
+            "depth_probes": {
+              "0": {
+                "train": {
+                  "query_top1": 0.4666666666666667,
+                  "centred_r2": 0.1506763392493604
+                },
+                "heldout": {
+                  "query_top1": 0.364,
+                  "centred_r2": -0.011853434729784507
+                }
+              },
+              "1": {
+                "train": {
+                  "query_top1": 0.485,
+                  "centred_r2": 0.18448272220862694
+                },
+                "heldout": {
+                  "query_top1": 0.364,
+                  "centred_r2": -0.004079902442203354
+                }
+              },
+              "2": {
+                "train": {
+                  "query_top1": 0.5566666666666666,
+                  "centred_r2": 0.28136651214389896
+                },
+                "heldout": {
+                  "query_top1": 0.4,
+                  "centred_r2": 0.05006810878342516
+                }
+              },
+              "3": {
+                "train": {
+                  "query_top1": 0.6083333333333333,
+                  "centred_r2": 0.4092053941540006
+                },
+                "heldout": {
+                  "query_top1": 0.516,
+                  "centred_r2": 0.20437748268197808
+                }
+              },
+              "4": {
+                "train": {
+                  "query_top1": 0.6233333333333333,
+                  "centred_r2": 0.4618366755742761
+                },
+                "heldout": {
+                  "query_top1": 0.564,
+                  "centred_r2": 0.2671655750594716
+                }
+              },
+              "final_norm": {
+                "train": {
+                  "query_top1": 0.6316666666666667,
+                  "centred_r2": 0.45672192042236226
+                },
+                "heldout": {
+                  "query_top1": 0.572,
+                  "centred_r2": 0.2626941289931921
+                }
+              }
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.5033333333333333,
+              "centred_r2": 0.6287531542646434
+            },
+            "heldout": {
+              "query_top1": 0.396,
+              "centred_r2": 0.5894446768538564
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9816666666666667,
+              "centred_r2": 0.9954067694546033
+            },
+            "heldout": {
+              "query_top1": 0.976,
+              "centred_r2": 0.9743296582191957
+            }
+          }
+        }
+      },
+      "B4_paired_content_full_62500": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.38166666666666665,
+              "centred_r2": 0.9884572520489315
+            },
+            "heldout": {
+              "query_top1": 0.46,
+              "centred_r2": 0.9837910021137942
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.99,
+              "centred_r2": 0.999834125165825
+            },
+            "heldout": {
+              "query_top1": 0.992,
+              "centred_r2": 0.9998545719247988
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.5083333333333333,
+              "centred_r2": 0.20842376481723035
+            },
+            "heldout": {
+              "query_top1": 0.384,
+              "centred_r2": 0.03241245184051811
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.4866666666666667,
+              "centred_r2": 0.6256699171874498
+            },
+            "heldout": {
+              "query_top1": 0.372,
+              "centred_r2": 0.5863501774478249
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9766666666666667,
+              "centred_r2": 0.9938105007322365
+            },
+            "heldout": {
+              "query_top1": 0.956,
+              "centred_r2": 0.9683701478664379
+            }
+          }
+        }
+      },
+      "B4_paired_content_frozen_62500": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.425,
+              "centred_r2": 0.9929149328699736
+            },
+            "heldout": {
+              "query_top1": 0.468,
+              "centred_r2": 0.9919358722811967
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.99,
+              "centred_r2": 0.9991040050382659
+            },
+            "heldout": {
+              "query_top1": 0.988,
+              "centred_r2": 0.9957035951266398
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.54,
+              "centred_r2": 0.28641560482902406
+            },
+            "heldout": {
+              "query_top1": 0.444,
+              "centred_r2": 0.07819551283921711
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.5,
+              "centred_r2": 0.6241467756419695
+            },
+            "heldout": {
+              "query_top1": 0.404,
+              "centred_r2": 0.584324376992422
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9816666666666667,
+              "centred_r2": 0.994775675759495
+            },
+            "heldout": {
+              "query_top1": 0.964,
+              "centred_r2": 0.964005271198467
+            }
+          }
+        }
+      },
+      "B4_paired_address_full_62500": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.33166666666666667,
+              "centred_r2": 0.9874184700885914
+            },
+            "heldout": {
+              "query_top1": 0.316,
+              "centred_r2": 0.9852344937884916
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.9833333333333333,
+              "centred_r2": 0.9990361102886934
+            },
+            "heldout": {
+              "query_top1": 0.996,
+              "centred_r2": 0.9955179237738453
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.5366666666666666,
+              "centred_r2": 0.2526206809250672
+            },
+            "heldout": {
+              "query_top1": 0.412,
+              "centred_r2": 0.05539675933556232
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.48333333333333334,
+              "centred_r2": 0.6272877573916062
+            },
+            "heldout": {
+              "query_top1": 0.368,
+              "centred_r2": 0.5882358571252175
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9866666666666667,
+              "centred_r2": 0.9944537294314462
+            },
+            "heldout": {
+              "query_top1": 0.972,
+              "centred_r2": 0.9705223695596775
+            }
+          }
+        }
+      },
+      "B4_paired_address_frozen_62500": {
+        "tasks": {
+          "blocks": {
+            "train": {
+              "query_top1": 0.3933333333333333,
+              "centred_r2": 0.9932760819741305
+            },
+            "heldout": {
+              "query_top1": 0.404,
+              "centred_r2": 0.9921091817894648
+            }
+          },
+          "cube2": {
+            "train": {
+              "query_top1": 0.9816666666666667,
+              "centred_r2": 0.9995227803629563
+            },
+            "heldout": {
+              "query_top1": 1.0,
+              "centred_r2": 0.9945415901595623
+            }
+          },
+          "path": {
+            "train": {
+              "query_top1": 0.615,
+              "centred_r2": 0.37334592500650887
+            },
+            "heldout": {
+              "query_top1": 0.516,
+              "centred_r2": 0.17053384260077253
+            }
+          },
+          "bridge": {
+            "train": {
+              "query_top1": 0.48833333333333334,
+              "centred_r2": 0.6358495699028729
+            },
+            "heldout": {
+              "query_top1": 0.404,
+              "centred_r2": 0.5976322647048081
+            }
+          },
+          "puzzle8": {
+            "train": {
+              "query_top1": 0.9816666666666667,
+              "centred_r2": 0.9956729896861992
+            },
+            "heldout": {
+              "query_top1": 0.952,
+              "centred_r2": 0.9518074363495957
+            }
+          }
+        }
+      }
+    },
+    "raw_results": "runs/remote_status/encoder_all_features.json; remote runs/map_encoder_80357b7/diagnostics/all_task_features/result.json"
+  },
+  "feature_probe_scope": {
+    "labels": "Frozen Qmap candidate distance, centred within each query. This is agreement with the map-distance minimum, not task completion or exact oracle optimality. Bridge action costs are not part of this probe target.",
+    "split": "600 random SFT training first states/task and 250 ID first states/task. Training queries matching ID by start,goal,context are excluded; scene context is needed for weighted bridge. Seed20261101; candidate IDs independently shuffled; ridge alpha1 with train-only feature scaling. Each task and encoder stage has a separate readout.",
+    "precision": "BF16 checkpoint exports loaded as FP32 for CPU encoder inference.",
+    "depth_scope": "Intermediate activations of an already-trained four-layer encoder, not separately trained shallower models.",
+    "raw_candidate_control_scope": "No goal supplied to the raw-Q candidate-only predictor. For blocks/cube/puzzle, the Q inputs have already undergone their goal coordinate transforms. This diagnoses interface differences and is not a matched comparison of map quality.",
+    "interpretation": "The trained full encoders do not consistently have better linear readout than frozen encoders. A weak linear readout does not imply information is absent. Downstream nonlinear use and use of text must be distinguished with interventions."
+  },
+  "sae_references": [
+    "https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html",
+    "https://arxiv.org/abs/2406.04093",
+    "https://arxiv.org/abs/2409.14507"
+  ],
+  "readout_intervention": {
+    "method": "8 seeded random ID first states per task; matched joint-address full/frozen150k checkpoints; teacher-forced original answer. Ranking first-token accuracy is before any ground-truth ranking content. Candidate V swap and zero V are post-encoder interventions; address K and all text stay fixed. These are model-input interventions, not independent rollout benchmarks.",
+    "seed": 20261101,
+    "gpu_physical": "7",
+    "groups": {
+      "B4_joint_address_full": {
+        "blocks": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 5,
+            "ranking_nll_case_mean": 0.3307533338665962,
+            "action_nll_case_mean": 9.984399199485779
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 0,
+            "ranking_nll_case_mean": 0.9111316576600075,
+            "action_nll_case_mean": 6.399974584579468
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 4,
+            "ranking_nll_case_mean": 1.0326651707291603,
+            "action_nll_case_mean": 7.599860996007919
+          }
+        },
+        "cube2": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.05488000963623563,
+            "action_nll_case_mean": 4.437501385805603
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 1,
+            "ranking_nll_case_mean": 1.5671440809965134,
+            "action_nll_case_mean": 0.0005711918325062015
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 1,
+            "ranking_nll_case_mean": 0.4842419661581516,
+            "action_nll_case_mean": 1.1608167844790387
+          }
+        },
+        "path": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.19174806849832748,
+            "action_nll_case_mean": 0.0
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.19289960421633623,
+            "action_nll_case_mean": 0.0
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.19916583392944176,
+            "action_nll_case_mean": 0.0
+          }
+        },
+        "bridge": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.2400779290619539,
+            "action_nll_case_mean": 0.0
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.23777157611039001,
+            "action_nll_case_mean": 0.0
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.2371910654946987,
+            "action_nll_case_mean": 0.0
+          }
+        },
+        "puzzle8": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 7,
+            "ranking_nll_case_mean": 0.406790457185906,
+            "action_nll_case_mean": 0.00020773929281858727
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 2,
+            "ranking_nll_case_mean": 2.8519348493034613,
+            "action_nll_case_mean": 0.00021459180538840883
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 4,
+            "ranking_nll_case_mean": 0.9996842322871089,
+            "action_nll_case_mean": 0.0003134327780571766
+          }
+        }
+      },
+      "B4_joint_address_frozen": {
+        "blocks": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 6,
+            "ranking_nll_case_mean": 0.3075383361428976,
+            "action_nll_case_mean": 9.031256675720215
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 0,
+            "ranking_nll_case_mean": 0.8446618765592575,
+            "action_nll_case_mean": 6.797438755376785
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 2,
+            "ranking_nll_case_mean": 1.3832452595233917,
+            "action_nll_case_mean": 2.7318978309631348
+          }
+        },
+        "cube2": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 8,
+            "ranking_nll_case_mean": 0.05597041834334959,
+            "action_nll_case_mean": 6.937507659180027
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 1,
+            "ranking_nll_case_mean": 1.4975521117448807,
+            "action_nll_case_mean": 2.111677663604496
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 0,
+            "ranking_nll_case_mean": 1.3152209967374802,
+            "action_nll_case_mean": 2.5100345611572266
+          }
+        },
+        "path": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 2,
+            "ranking_nll_case_mean": 0.292375011369586,
+            "action_nll_case_mean": 2.8014113082619474e-06
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 2,
+            "ranking_nll_case_mean": 0.34897440671920776,
+            "action_nll_case_mean": 8.046620934010207e-07
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 2,
+            "ranking_nll_case_mean": 2.1717681884765625,
+            "action_nll_case_mean": 4.009002536535263
+          }
+        },
+        "bridge": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 6,
+            "ranking_nll_case_mean": 0.2825666703283787,
+            "action_nll_case_mean": 0.003752464011298251
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 6,
+            "ranking_nll_case_mean": 0.28509985841810703,
+            "action_nll_case_mean": 0.004782485268257197
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 1,
+            "ranking_nll_case_mean": 1.1758228912949562,
+            "action_nll_case_mean": 1.661889761686325
+          }
+        },
+        "puzzle8": {
+          "normal": {
+            "cases": 8,
+            "first_rank_token_correct": 7,
+            "ranking_nll_case_mean": 0.05640506585570648,
+            "action_nll_case_mean": 2.4846848249435425
+          },
+          "swap_candidate_values": {
+            "cases": 8,
+            "first_rank_token_correct": 1,
+            "ranking_nll_case_mean": 2.5729704659897834,
+            "action_nll_case_mean": 2.7164602358825505
+          },
+          "zero_values": {
+            "cases": 8,
+            "first_rank_token_correct": 4,
+            "ranking_nll_case_mean": 2.289749711751938,
+            "action_nll_case_mean": 4.0184149742126465
+          }
+        }
+      }
+    },
+    "raw_results": "runs/remote_status/encoder_readout_ablation.json; remote runs/map_encoder_80357b7/diagnostics/readout_ablation/result.json"
+  },
+  "readout_intervention_scope": "Only joint-address150k full/frozen; 8 ID first states per task. First ranking token accuracy and teacher-forced ranking NLL, not independent action rollouts. Zero V removes all map cross-attention contributions because V and output projections have no bias. Candidate V swap retains address K, current/goal slots and all text.",
+  "interpretation": {
+    "observed": [
+      "Pure-path logged training updates plateau around0.029 for joint frozen models versus0.0022 for joint-address full in100001-150000 steps.",
+      "Blocks and path share directed_sum but have different goal-coordinate interfaces. Cube and bridge share Linf but bridge has weighted actions and changing goal vectors. Physical goal diversity is not equivalent to diversity of the vector presented in the goal slot.",
+      "Linear map-distance readout from the encoder is not consistently better in full-LLM models. Cube/puzzle are nearly linearly readable even from raw candidate Q under the present coordinate conditions.",
+      "In the small joint-address150k intervention, full path/bridge first ranking tokens stay correct without map input; cube and puzzle rankings are sensitive to map interventions."
+    ],
+    "open": [
+      "Whether the full path model relies primarily on the text adjacency list, learned fixed-graph relations, or both.",
+      "How zero-map behavior changes on full independent rollouts and other architectures/checkpoints.",
+      "Whether path information is present nonlinearly and how frozen downstream computations fail to exploit it.",
+      "Whether separately trained two-layer encoders improve results; intermediate probes cannot answer this.",
+      "Whether common learned relation supervision aligns semantics across tasks without introducing whole-category OOD exposure."
+    ]
+  },
+  "proposed_alignment": {
+    "status": "Discussion candidate, not implemented or launched.",
+    "principle": "Learn common goal-conditioned relation outputs from Q vectors, optionally with declared map metric metadata; use distance/ranking/stop labels only for supervision, not as exact inputs to the LLM.",
+    "relations": [
+      "goal match",
+      "goal-distance change relative to current",
+      "candidate action-plus-remaining-cost excess over the best legal candidate",
+      "optimal-candidate probability"
+    ],
+    "constraints": [
+      "Bridge immediate cost must be included when supervising action preference; current distance-ranking and map-following targets differ for weighted actions.",
+      "A single symmetric norm cannot preserve genuinely directed task distances.",
+      "Changing metric at inference invalidates the adopted map calibration; a common metric requires separate Qmap retraining and validation.",
+      "Adding OOD-task map examples to relation pretraining changes the original whole-category OOD condition.",
+      "Probes and SAEs alone establish decodability/correlation; task use requires controlled interventions."
+    ]
+  }
+}

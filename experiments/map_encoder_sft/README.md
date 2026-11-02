@@ -4,7 +4,7 @@
 
 三组已完成全参模型的最佳ID、终点OOD、跟图率、NDCG、最优解率与随机对照见[结果报告](results/report.md)，逐任务与小类指标见[数据表](results/scores.csv)。
 
-后续 Encoder、Cross-Attention 与 LoRA 分阶段训练的框架、监督位置和架构图见[三阶段训练设计](THREE_STAGE_DESIGN.md)。
+后续方案的研究问题、信息流、分阶段控制与架构图见[地图特征的语义对齐与利用](THREE_STAGE_DESIGN.md)。
 
 ## 路径与实现
 

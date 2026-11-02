@@ -6,7 +6,7 @@
 
 目标与候选的比较通过网络学习。encoder 接收地图向量和槽位身份，沿用排序、动作、理由和停止的文本监督。这里采用类似 BERT 的双向编码结构，从头训练。
 
-上述文本监督对应现有架构比较。后续试点将 Encoder 特征提取、Cross-Attention 读取对齐、LoRA 表达与地图调用分为三个阶段，框架与架构图见独立的[三阶段训练设计](THREE_STAGE_DESIGN.md)。
+上述文本监督对应现有架构比较。后续试点沿信息流分阶段控制变量，检验地图特征在 Encoder 抽象、LLM 语义对齐和决策调用中的保留与利用，见[地图特征的语义对齐与利用](THREE_STAGE_DESIGN.md)。
 
 ```mermaid
 flowchart TD

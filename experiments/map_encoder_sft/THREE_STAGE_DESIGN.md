@@ -37,21 +37,7 @@
 - 训练头成绩与冻结后的探测成绩分开记录；线性和 MLP 结果也分别报告。
 - 通过后，固定完整 Encoder，包括输入投影、角色／编号表示。此阶段确认抽象特征保留了关系，语义对齐的验收放在第二阶段。
 
-```mermaid
-flowchart TB
-    statesOne["当前、目标、全部合法后继"] --> qmapOne["Qmap：固定"]
-    qmapOne --> encoderOne["Encoder及输入投影、角色／编号：独立训练"]
-    encoderOne --> outputOne["唯一取点：Encoder最终槽位特征z"]
-    outputOne --> goalOne["是否到达"]
-    outputOne --> actionOne["候选编号"]
-    outputOne --> rankingOne["候选排序"]
-    classDef trainable fill:#e6f4ea,stroke:#398456,color:#143d25;
-    classDef frozen fill:#edf0f4,stroke:#7a8797,color:#243247;
-    classDef focus fill:#eee7fa,stroke:#8b62bb,color:#4b2e6d;
-    class encoderOne,goalOne,actionOne,rankingOne trainable;
-    class qmapOne frozen;
-    class outputOne focus;
-```
+![第一阶段：Encoder 最终输出接三类预测头](assets/three_stage/stage1_encoder.png)
 
 ## 第二阶段：对齐到 LLM 语义空间时是否保留信息
 
@@ -79,29 +65,7 @@ LLM 本层表示提供查询；地图记忆提供读取内容。读取结果经�
 
 三类关系标签的监督通过冻结的 LLM 反传，训练读取接口，使地图信息进入 LLM 的内部表示。验收时固定接口，单独拟合探针。通过后固定全部读取参数。
 
-```mermaid
-flowchart TB
-    mapsTwo["Qmap、Encoder最终输出：固定"] --> mlpTwo["可选接口MLP：训练"]
-    mlpTwo --> memoryTwo["地图记忆M：特征与地址"]
-    textTwo["任务文字与历史，经LLM前层"] --> hiddenTwo["本层表示h_l"]
-    hiddenTwo -->|"查询Q"| readTwo["Cross-Attention：训练"]
-    memoryTwo -->|"按所选条件构造K/V"| readTwo
-    readTwo --> outputTwo["输出投影Wo：训练"]
-    outputTwo --> gateTwo["门控g：训练"]
-    gateTwo --> deltaTwo["地图注入量Δh_l"]
-    hiddenTwo -->|"残差旁路"| addTwo(("＋"))
-    deltaTwo --> addTwo
-    addTwo --> decoderTwo["原decoder：固定"]
-    decoderTwo --> laterTwo["h_l+1；后续接入层重复"]
-    laterTwo --> tokenTwo["LLM token1表示，n=1"]
-    tokenTwo --> meansTwo["中间层均值／最后三层均值，分别接三类head"]
-    classDef trainable fill:#e6f4ea,stroke:#398456,color:#143d25;
-    classDef frozen fill:#edf0f4,stroke:#7a8797,color:#243247;
-    classDef focus fill:#eee7fa,stroke:#8b62bb,color:#4b2e6d;
-    class mlpTwo,readTwo,outputTwo,gateTwo trainable;
-    class mapsTwo,decoderTwo frozen;
-    class tokenTwo,meansTwo focus;
-```
+![第二阶段：仅在 LLM token1（n=1）的内部表示上接三类预测头](assets/three_stage/stage2_alignment.png)
 
 ## 第三阶段：LLM 能否利用对齐后的信息
 
@@ -111,24 +75,7 @@ flowchart TB
 
 固定的是参数。LLM 查询、地图注入量和后续表示仍会随输入变化，读取与残差接法沿用第二阶段。
 
-```mermaid
-flowchart TB
-    mapsThree["固定Qmap、Encoder与接口MLP"] --> readThree["Cross-Attention、输出投影、门控：固定"]
-    textThree["任务文字、历史、本轮信息"] --> hiddenThree["本层表示h_l"]
-    hiddenThree -->|"查询Q"| readThree
-    readThree --> deltaThree["门控后的地图增量Δh_l"]
-    hiddenThree -->|"残差旁路"| addThree(("＋"))
-    deltaThree --> addThree
-    addThree --> llmThree["原LLM decoder固定；读取块逐层重复"]
-    loraThree["LLM内的LoRA：训练"] -.-> llmThree
-    llmThree --> outputThree["原输出头固定"]
-    outputThree --> answerThree["生成排序、理由、动作或停止"]
-    answerThree --> lossThree["原答案的文本生成损失：只更新LoRA"]
-    classDef trainable fill:#e6f4ea,stroke:#398456,color:#143d25;
-    classDef frozen fill:#edf0f4,stroke:#7a8797,color:#243247;
-    class loraThree trainable;
-    class mapsThree,readThree,llmThree,outputThree frozen;
-```
+![第三阶段：固定地图通路，仅训练 LoRA 学习表达与地图利用](assets/three_stage/stage3_lora.png)
 
 ## 验证与待定项
 

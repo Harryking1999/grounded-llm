@@ -1,0 +1,971 @@
+{
+  "version": 2,
+  "nodes": [
+    {
+      "type": "rect",
+      "id": "background",
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 650,
+      "fillColor": "#fff",
+      "borderColor": "#fff",
+      "borderWidth": 0,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "x": 30,
+      "y": 20,
+      "width": 880,
+      "height": "fit-content",
+      "text": [
+        {
+          "content": "Stage 1 · Map feature abstraction",
+          "bold": true
+        }
+      ],
+      "fontSize": 24,
+      "textColor": "#202020",
+      "textAlign": "left"
+    },
+    {
+      "type": "rect",
+      "id": "frozen_key",
+      "x": 1020,
+      "y": 23,
+      "width": 20,
+      "height": 20,
+      "fillColor": "#e7eff8",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "frozen_legend",
+      "x": 1050,
+      "y": 19,
+      "width": 130,
+      "height": "fit-content",
+      "text": "Frozen",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "left"
+    },
+    {
+      "type": "rect",
+      "id": "train_key",
+      "x": 1205,
+      "y": 23,
+      "width": 20,
+      "height": 20,
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "train_legend",
+      "x": 1235,
+      "y": 19,
+      "width": 170,
+      "height": "fit-content",
+      "text": "Trainable",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "left"
+    },
+    {
+      "type": "rect",
+      "id": "map_region",
+      "x": 20,
+      "y": 85,
+      "width": 360,
+      "height": 445,
+      "fillColor": "#eef4fb",
+      "borderColor": "#eef4fb",
+      "borderWidth": 0,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "encoder_region",
+      "x": 380,
+      "y": 85,
+      "width": 660,
+      "height": 445,
+      "fillColor": "#fcf5e9",
+      "borderColor": "#fcf5e9",
+      "borderWidth": 0,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "read_region",
+      "x": 1040,
+      "y": 85,
+      "width": 380,
+      "height": 445,
+      "fillColor": "#f4f0f8",
+      "borderColor": "#f4f0f8",
+      "borderWidth": 0,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "map_title",
+      "x": 30,
+      "y": 99,
+      "width": 340,
+      "height": "fit-content",
+      "text": [
+        {
+          "content": "Map features",
+          "bold": true
+        }
+      ],
+      "fontSize": 22,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "text",
+      "id": "enc_title",
+      "x": 390,
+      "y": 99,
+      "width": 640,
+      "height": "fit-content",
+      "text": [
+        {
+          "content": "Encoder abstraction",
+          "bold": true
+        }
+      ],
+      "fontSize": 22,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "text",
+      "id": "read_title",
+      "x": 1050,
+      "y": 99,
+      "width": 360,
+      "height": "fit-content",
+      "text": [
+        {
+          "content": "Readout",
+          "bold": true
+        }
+      ],
+      "fontSize": 22,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "text",
+      "id": "inputs",
+      "x": 75,
+      "y": 165,
+      "width": 240,
+      "height": "fit-content",
+      "text": "State\nGoal\nSuccessors",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "qmap",
+      "x": 80,
+      "y": 289,
+      "width": 230,
+      "height": "fit-content",
+      "text": "Q-map",
+      "fontSize": 22,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#e7eff8",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "projection",
+      "x": 410,
+      "y": 289,
+      "width": 150,
+      "height": "fit-content",
+      "text": "Input proj.",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "ellipse",
+      "id": "add",
+      "x": 604,
+      "y": 293,
+      "width": 42,
+      "height": 42,
+      "fillColor": "#fff",
+      "borderColor": "#202020",
+      "borderWidth": 1
+    },
+    {
+      "type": "text",
+      "id": "add_symbol",
+      "x": 604,
+      "y": 298,
+      "width": 42,
+      "height": "fit-content",
+      "text": "+",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "role_id",
+      "x": 550,
+      "y": 430,
+      "width": 150,
+      "height": "fit-content",
+      "text": "Role / ID",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "encoder",
+      "x": 680,
+      "y": 289,
+      "width": 130,
+      "height": "fit-content",
+      "text": "Encoder",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "z_title",
+      "x": 845,
+      "y": 151,
+      "width": 180,
+      "height": "fit-content",
+      "text": "Final slots z",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "z",
+      "x": 860,
+      "y": 185,
+      "width": 150,
+      "height": 260,
+      "fillColor": "#faf8fc",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "current_label",
+      "x": 872,
+      "y": 197,
+      "width": 126,
+      "height": "fit-content",
+      "text": "current",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "current_0_0",
+      "x": 878,
+      "y": 229,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "current_0_1",
+      "x": 897,
+      "y": 229,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "current_0_2",
+      "x": 916,
+      "y": 229,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "current_0_3",
+      "x": 935,
+      "y": 229,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "current_0_4",
+      "x": 954,
+      "y": 229,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "current_0_5",
+      "x": 973,
+      "y": 229,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "goal_label",
+      "x": 872,
+      "y": 268,
+      "width": 126,
+      "height": "fit-content",
+      "text": "goal",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "goal_0_0",
+      "x": 878,
+      "y": 300,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "goal_0_1",
+      "x": 897,
+      "y": 300,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "goal_0_2",
+      "x": 916,
+      "y": 300,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "goal_0_3",
+      "x": 935,
+      "y": 300,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "goal_0_4",
+      "x": 954,
+      "y": 300,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "goal_0_5",
+      "x": 973,
+      "y": 300,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "cand_label",
+      "x": 872,
+      "y": 338,
+      "width": 126,
+      "height": "fit-content",
+      "text": "candidates",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "candidates_0_0",
+      "x": 878,
+      "y": 370,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_0_1",
+      "x": 897,
+      "y": 370,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_0_2",
+      "x": 916,
+      "y": 370,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_0_3",
+      "x": 935,
+      "y": 370,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_0_4",
+      "x": 954,
+      "y": 370,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_0_5",
+      "x": 973,
+      "y": 370,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_1_0",
+      "x": 878,
+      "y": 391,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_1_1",
+      "x": 897,
+      "y": 391,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_1_2",
+      "x": 916,
+      "y": 391,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_1_3",
+      "x": 935,
+      "y": 391,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_1_4",
+      "x": 954,
+      "y": 391,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_1_5",
+      "x": 973,
+      "y": 391,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_2_0",
+      "x": 878,
+      "y": 412,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_2_1",
+      "x": 897,
+      "y": 412,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_2_2",
+      "x": 916,
+      "y": 412,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_2_3",
+      "x": 935,
+      "y": 412,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_2_4",
+      "x": 954,
+      "y": 412,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "candidates_2_5",
+      "x": 973,
+      "y": 412,
+      "width": 18,
+      "height": 20,
+      "fillColor": "#d9cbe8",
+      "borderColor": "#ffffff",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "head_type",
+      "x": 1065,
+      "y": 158,
+      "width": 220,
+      "height": "fit-content",
+      "text": "Linear / MLP",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "rect",
+      "id": "goal_head",
+      "x": 1085,
+      "y": 205,
+      "width": 160,
+      "height": "fit-content",
+      "text": "Goal",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "action_head",
+      "x": 1085,
+      "y": 295,
+      "width": 160,
+      "height": "fit-content",
+      "text": "Action",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "rect",
+      "id": "rank_head",
+      "x": 1085,
+      "y": 385,
+      "width": 160,
+      "height": "fit-content",
+      "text": "Rank",
+      "fontSize": 20,
+      "textColor": "#202020",
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "fillColor": "#efc7aa",
+      "borderColor": "#202020",
+      "borderWidth": 1,
+      "borderRadius": 0
+    },
+    {
+      "type": "text",
+      "id": "goal_out",
+      "x": 1290,
+      "y": 217,
+      "width": 100,
+      "height": "fit-content",
+      "text": "0 / 1",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "text",
+      "id": "action_out",
+      "x": 1290,
+      "y": 307,
+      "width": 100,
+      "height": "fit-content",
+      "text": "Index",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "text",
+      "id": "rank_out",
+      "x": 1290,
+      "y": 397,
+      "width": 100,
+      "height": "fit-content",
+      "text": "Order",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "center"
+    },
+    {
+      "type": "connector",
+      "id": "e_inputs_qmap",
+      "connector": {
+        "from": "inputs",
+        "to": "qmap",
+        "fromAnchor": "bottom",
+        "toAnchor": "top",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_qmap_proj",
+      "connector": {
+        "from": "qmap",
+        "to": "projection",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_proj_add",
+      "connector": {
+        "from": "projection",
+        "to": "add",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_role_add",
+      "connector": {
+        "from": "role_id",
+        "to": "add",
+        "fromAnchor": "top",
+        "toAnchor": "bottom",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_add_enc",
+      "connector": {
+        "from": "add",
+        "to": "encoder",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_enc_z",
+      "connector": {
+        "from": "encoder",
+        "to": "z",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_z_goal",
+      "connector": {
+        "from": "z",
+        "to": "goal_head",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "rightAngle",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_z_action",
+      "connector": {
+        "from": "z",
+        "to": "action_head",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "rightAngle",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_z_rank",
+      "connector": {
+        "from": "z",
+        "to": "rank_head",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "rightAngle",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_goal_out",
+      "connector": {
+        "from": "goal_head",
+        "to": "goal_out",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_action_out",
+      "connector": {
+        "from": "action_head",
+        "to": "action_out",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "connector",
+      "id": "e_rank_out",
+      "connector": {
+        "from": "rank_head",
+        "to": "rank_out",
+        "fromAnchor": "right",
+        "toAnchor": "left",
+        "lineShape": "straight",
+        "lineColor": "#202020",
+        "lineWidth": 1.3,
+        "endArrow": "triangle"
+      }
+    },
+    {
+      "type": "text",
+      "id": "caption",
+      "x": 30,
+      "y": 570,
+      "width": 1380,
+      "height": "fit-content",
+      "text": "Q-map fixed. Train Encoder + heads; probe with frozen Encoder and new heads.",
+      "fontSize": 18,
+      "textColor": "#202020",
+      "textAlign": "left"
+    }
+  ]
+}

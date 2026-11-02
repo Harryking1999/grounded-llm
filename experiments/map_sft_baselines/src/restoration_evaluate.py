@@ -11,6 +11,15 @@ from experiments.flamingo_map_reader.src.counterfactual import reverse_candidate
 from .metrics import summarize
 
 
+def apply_map_intervention(model, mode):
+    if mode == 'RO_MAP_OFF':
+        # Leave text, memory snapshots and ranking targets intact. A zero gate
+        # removes the entire map residual at every layer, including cached reads.
+        with torch.no_grad():
+            for layer in model.conditioned_layers:
+                layer.map_attention.gate.zero_()
+
+
 def evaluate(args, config):
     from .evaluate import Boundary
     task = config["task"]
@@ -35,6 +44,8 @@ def evaluate(args, config):
     records = records[args.start:args.stop]
     tokenizer = AutoTokenizer.from_pretrained(args.model_path, local_files_only=True)
     model = build(config, args.baseline, args.model_path, False, args.checkpoint).cuda()
+    apply_map_intervention(model, args.mode)
+    rollout = args.mode in ('RO', 'RO_MAP_OFF')
     args.out.mkdir(parents=True, exist_ok=True)
 
     def generate(messages, steps, map_ids):
@@ -68,11 +79,11 @@ def evaluate(args, config):
                 state,goal=record['start'],record['goal']
             executed, messages, steps, previous_ids, turns = [], [], [], [], []
             arrived, stopped = state == goal, False
-            limit = (config["evaluation"]["action_budget"] if args.mode == "RO"
+            limit = (config["evaluation"]["action_budget"] if rollout
                      else len(record["reference_actions"]))
             for index in range(limit + 1):
                 step = step_fn(env, qmap, state, goal)
-                if args.mode != "RO":
+                if not rollout:
                     messages, steps, previous_ids = [], [], []
                 update = prompt_fn(task, env, step, executed, record["start"], not messages, spec['real_map'])
                 messages.append(dict(role="user", content=update))
@@ -87,7 +98,7 @@ def evaluate(args, config):
                     other = generate(messages, [altered], [0] * len(ids))
                     row["reverse"] = score_fn(other, step, env)
                     row["changed_action"] = row["candidate"] != row["reverse"]["candidate"]
-                if args.mode != "RO":
+                if not rollout:
                     if index == len(record["reference_actions"]):
                         break
                     action = record["reference_actions"][index]

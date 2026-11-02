@@ -27,7 +27,7 @@ class Boundary(StoppingCriteria):
 def main():
     p=argparse.ArgumentParser()
     for name in ('config','data','model-path','q-checkpoint','checkpoint','out'):p.add_argument('--'+name,type=Path,required=True)
-    p.add_argument('--baseline',required=True);p.add_argument('--mode',choices=['TF','RO','probe'],required=True)
+    p.add_argument('--baseline',required=True);p.add_argument('--mode',choices=['TF','RO','RO_MAP_OFF','probe'],required=True)
     p.add_argument('--start',type=int,default=0);p.add_argument('--stop',type=int)
     a=p.parse_args();cfg=json.loads(a.config.read_text());spec=cfg['baselines'][a.baseline];torch.set_num_threads(1)
     if cfg.get('task') == 'multitask':

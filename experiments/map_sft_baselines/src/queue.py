@@ -50,7 +50,7 @@ def evaluation_jobs(root,config,records=None):
                 stop=min(start+config['evaluation']['shard_tasks'],total);out=Path(root)/'evaluation'/base/f'checkpoint-{step}'/f'{mode}_{start:04d}_{stop:04d}'
                 if not (out/'summary.json').exists():jobs.append((step,meta['epoch'],base,mode,start,stop,checkpoint,out))
     return sorted(jobs,key=lambda j:(checkpoint_priority(j[0],config),
-        {'RO':0,'TF':1,'probe':2}[j[3]],j[2],j[4]))
+        {'RO':0,'RO_MAP_OFF':1,'TF':2,'probe':3}[j[3]],j[2],j[4]))
 
 def collect(root,config):
     for base in config['baselines']:
@@ -88,7 +88,8 @@ def collect(root,config):
         if curve:
             destination=Path(root)/'results'/base
             atomic_json(destination/'curve.json',curve)
-            report_modes=[mode for mode in ('TF','RO') if mode in evaluation_modes(config,base)]
+            report_modes=[mode for mode in ('TF','RO','RO_MAP_OFF') if mode in evaluation_modes(config,base)]
+            rollout_mode='RO' if 'RO' in report_modes else 'RO_MAP_OFF'
             mode_label='／'.join(report_modes)
             columns=['到达目标','保持可达 '+mode_label]
             names=['safe']
@@ -103,7 +104,7 @@ def collect(root,config):
             for step in checkpoint_steps(config):
                 row=lookup.get(step)
                 if row:
-                    metrics=row['metrics'];cells=[f"{metrics['RO']['arrival']}/{tasks}（{percent(metrics['RO']['arrival']/tasks)}）"]
+                    metrics=row['metrics'];cells=[f"{metrics[rollout_mode]['arrival']}/{tasks}（{percent(metrics[rollout_mode]['arrival']/tasks)}）"]
                     for name in names:cells.append('／'.join(percent(metrics[mode][name]['value']) for mode in report_modes))
                 else:cells=['—']*len(columns)
                 lines.append(f'| {step/steps_per_epoch(config):g} | '+' | '.join(cells)+' |')
@@ -115,7 +116,7 @@ def collect(root,config):
                 for row in curve:
                     for cohort,tasks_by_cohort in row.get('by_cohort',{}).items():
                         for task,metrics in tasks_by_cohort.items():
-                            metric=metrics['RO'];count=metric['tasks']
+                            metric=metrics[rollout_mode];count=metric['tasks']
                             lines.append(f"| {row['step']} | {cohort} | {task} | {metric['arrival']}/{count} | {metric['arrival_and_stop']}/{count} |")
                 (destination/'cohort_report.md').write_text('\n'.join(lines)+'\n')
             if any('by_subclass' in row for row in curve):
@@ -126,7 +127,7 @@ def collect(root,config):
                     for cohort,tasks in row.get('by_subclass',{}).items():
                         for task,variants in tasks.items():
                             for variant,metrics in variants.items():
-                                ro=metrics['RO'];count=ro['tasks']
+                                ro=metrics[rollout_mode];count=ro['tasks']
                                 optimal='／'.join(percent(metrics[m]['optimal']['value']) for m in report_modes)
                                 lines.append(f"| {row['step']} | {cohort} | {task} | {variant} | {count} | {percent(ro['arrival']/count)} | {percent(ro['arrival_and_stop']/count)} | {optimal} |")
                 (destination/'subclass_report.md').write_text('\n'.join(lines)+'\n')

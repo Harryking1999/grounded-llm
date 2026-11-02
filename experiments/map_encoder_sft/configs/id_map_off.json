@@ -1,0 +1,14 @@
+{
+  "step": 250000,
+  "baselines": [
+    "B4_joint_address_full",
+    "B4_paired_address_full",
+    "B4_joint_address_frozen",
+    "B4_paired_address_frozen"
+  ],
+  "tasks": 1250,
+  "mode": "RO_MAP_OFF",
+  "gpus": [6, 7],
+  "output_subdirectory": "id_map_off",
+  "poll_seconds": 30
+}

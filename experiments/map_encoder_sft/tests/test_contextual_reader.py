@@ -209,21 +209,34 @@ def test_current_relative_inputs_translation_roles_and_distances(grouping):
     assert torch.isfinite(encoder(terminal).values).all()
 
 
-def test_relative_runs_use_single_cards_without_waiting_for_original_runs(tmp_path):
-    from experiments.map_sft_baselines.src.queue import training_dependencies_ready
+def test_relative_frozen_runs_start_first_and_full_runs_wait_for_two_free_cards(tmp_path):
+    from experiments.map_sft_baselines.src.queue import training_dependencies_ready, next_training_job
     config = json.loads((Path(__file__).parents[1] / 'configs/five_task_50k.json').read_text())
     relative = [b for b in config['execution']['pending_baselines'] if '_current_relative_' in b]
     assert len(relative) == 4
     assert config['execution']['training_dependencies'] == {}
     assert all(training_dependencies_ready(tmp_path, config, b) for b in relative)
-    assert all(config['baselines'][b]['full_llm'] for b in relative[:2])
+    assert all(not config['baselines'][b]['full_llm'] for b in relative[:2])
     for baseline in relative:
-        training = dict(config['training'], **config['baselines'][baseline]['training'])
-        assert training['world_size'] == 1
+        training = dict(config['training'], **config['baselines'][baseline].get('training', {}))
+        full = config['baselines'][baseline]['full_llm']
+        assert training['world_size'] == (2 if full else 1)
         assert training['micro_batch'] == 1
-        assert training['gradient_accumulation_steps'] == 4
+        assert training['gradient_accumulation_steps'] == (2 if full else 4)
         assert training['global_batch'] == 4
-    # Retain live original frozen workers' lane indices while splitting GPUs0/1.
+    # Reserve live workers' GPUs before their next CUDA allocation appears.
     assert config['execution']['gpu_pairs'][1:5] == [[2], [3], [4], [5]]
-    assert config['execution']['gpu_pairs'][0] == [0]
-    assert config['execution']['gpu_pairs'][5] == [1]
+    active = {lane: None for lane in range(1, 5)}
+    pending = relative.copy()
+    lane, pair, baseline = next_training_job(tmp_path, config, pending, active, lambda gpu: True)
+    assert pair == [0] and baseline == relative[0]
+    active[lane] = None; pending.remove(baseline)
+    lane, pair, baseline = next_training_job(tmp_path, config, pending, active, lambda gpu: True)
+    assert pair == [1] and baseline == relative[1]
+    active[lane] = None; pending.remove(baseline)
+    assert next_training_job(tmp_path, config, pending, active, lambda gpu: True) is None
+    del active[1]  # Only GPU2 released: no full run may start.
+    assert next_training_job(tmp_path, config, pending, active, lambda gpu: True) is None
+    del active[2]
+    lane, pair, baseline = next_training_job(tmp_path, config, pending, active, lambda gpu: True)
+    assert pair == [2, 3] and baseline == relative[2]

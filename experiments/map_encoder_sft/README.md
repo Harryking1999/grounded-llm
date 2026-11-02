@@ -24,7 +24,7 @@
 
 所有baseline分别从同一基座开始，共用一份按新地图重建的50k数据。原5类来源为028的 `data/flan_generalization_6f2af92/categories5`；原数据与旧结果保持原条件。
 
-当前原点条件见[设计](DESIGN.md#以当前状态为参照)：共同／配对各做全参与冻结，输入为零向量current与相对current的目标、候选Q，地址K不变。四组每组单卡、micro-batch 1、梯度累计4次，有效batch 4；两个全参组优先启动，两个冻结组在训练卡释放后接续，不等待原组全部结束。仍使用同一run下各自独立的baseline目录。训练与评测部署的源码版本、进程和接续状态维护在该run的 `current_relative_runtime.json`；原八组源码身份保留。
+当前原点条件见[设计](DESIGN.md#以当前状态为参照)：共同／配对各做全参与冻结，输入为零向量current与相对current的目标、候选Q，地址K不变。两个冻结组每组单卡、micro-batch 1、梯度累计4次，优先启动；两个全参组每组两卡、micro-batch 1、梯度累计2次，在训练卡成对释放后接续，均为有效batch 4，不等待原组全部结束。仍使用同一run下各自独立的baseline目录。训练与评测部署的源码版本、进程和接续状态维护在该run的 `current_relative_runtime.json`；原八组源码身份保留。
 
 原八组训练起始源码为 `80357b7`，对应路径如下；连接与Python入口见[机器手册](../../DEVELOPMENT_MACHINES.md)。
 

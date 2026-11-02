@@ -17,6 +17,22 @@ def training_dependencies_ready(root, config, baseline):
             return False
     return True
 
+
+def next_training_job(root, config, pending, active, free_gpu):
+    lanes = config['execution']['gpu_pairs']
+    busy = {gpu for lane in active for gpu in lanes[int(lane)]}
+    for baseline in pending:
+        if not training_dependencies_ready(root, config, baseline):
+            continue
+        width = dict(config['training'], **config['baselines'][baseline].get('training', {}))['world_size']
+        for lane, pair in enumerate(lanes):
+            if lane in active or len(pair) != width or busy.intersection(pair):
+                continue
+            if all(free_gpu(gpu) for gpu in pair):
+                return lane, pair, baseline
+    return None
+
+
 def evaluation_jobs(root,config,records=None):
     jobs=[]
     if records is None:
@@ -167,12 +183,11 @@ def main():
                 atomic_json(a.root/'training_queue.json',dict(status='waiting_for_common_data',
                     active={str(k):dict(pid=v[0].pid,baseline=v[1],gpus=cfg['execution']['gpu_pairs'][k]) for k,v in active.items()},
                     pending=pending,failed=failed));time.sleep(30);continue
-            for lane,pair in enumerate(cfg['execution']['gpu_pairs']):
-                if lane in active or not pending or not all(free_gpu(gpu) for gpu in pair):continue
-                compatible=[base for base in pending if len(pair)==dict(cfg['training'],**cfg['baselines'][base].get('training',{}))['world_size']
-                            and training_dependencies_ready(a.root,cfg,base)]
-                if not compatible:continue
-                base=compatible[0];pending.remove(base);out=a.root/'training'/base;out.mkdir(parents=True,exist_ok=True)
+            for _ in cfg['execution']['gpu_pairs']:
+                selected=next_training_job(a.root,cfg,pending,active,free_gpu)
+                if selected is None:break
+                lane,pair,base=selected
+                pending.remove(base);out=a.root/'training'/base;out.mkdir(parents=True,exist_ok=True)
                 log=(out/'launcher.log').open('a')
                 command=[sys.executable,'-u','-m','torch.distributed.run','--standalone',f"--nproc-per-node={len(pair)}",'-m','experiments.map_sft_baselines.src.train','--config',str(a.config),'--data',str(a.data),'--model-path',str(a.model_path),'--out',str(out),'--baseline',base]
                 if cfg['execution'].get('resume_existing'):

@@ -216,6 +216,10 @@
           "grouping": "joint",
           "reference_frame": "current_relative"
         }
+      },
+      "training": {
+        "world_size": 1,
+        "gradient_accumulation_steps": 4
       }
     },
     "B4_joint_address_current_relative_frozen": {
@@ -254,6 +258,10 @@
           "grouping": "paired",
           "reference_frame": "current_relative"
         }
+      },
+      "training": {
+        "world_size": 1,
+        "gradient_accumulation_steps": 4
       }
     },
     "B4_paired_address_current_relative_frozen": {
@@ -293,15 +301,14 @@
       "B4_paired_content_frozen",
       "B4_paired_address_frozen",
       "B4_joint_address_current_relative_full",
-      "B4_joint_address_current_relative_frozen",
       "B4_paired_address_current_relative_full",
+      "B4_joint_address_current_relative_frozen",
       "B4_paired_address_current_relative_frozen"
     ],
     "retired_baselines": [],
     "gpu_pairs": [
       [
-        0,
-        1
+        0
       ],
       [
         2
@@ -314,6 +321,9 @@
       ],
       [
         5
+      ],
+      [
+        1
       ]
     ],
     "evaluation_gpus": [
@@ -321,36 +331,7 @@
       7
     ],
     "poll_seconds": 60,
-    "training_dependencies": {
-      "B4_joint_address_current_relative_full": [
-        "B4_joint_address_full",
-        "B4_joint_content_frozen",
-        "B4_joint_address_frozen",
-        "B4_paired_content_frozen",
-        "B4_paired_address_frozen"
-      ],
-      "B4_joint_address_current_relative_frozen": [
-        "B4_joint_address_full",
-        "B4_joint_content_frozen",
-        "B4_joint_address_frozen",
-        "B4_paired_content_frozen",
-        "B4_paired_address_frozen"
-      ],
-      "B4_paired_address_current_relative_full": [
-        "B4_joint_address_full",
-        "B4_joint_content_frozen",
-        "B4_joint_address_frozen",
-        "B4_paired_content_frozen",
-        "B4_paired_address_frozen"
-      ],
-      "B4_paired_address_current_relative_frozen": [
-        "B4_joint_address_full",
-        "B4_joint_content_frozen",
-        "B4_joint_address_frozen",
-        "B4_paired_content_frozen",
-        "B4_paired_address_frozen"
-      ]
-    }
+    "training_dependencies": {}
   },
   "evaluation": {
     "priority_step_interval": 50000,

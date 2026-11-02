@@ -209,20 +209,21 @@ def test_current_relative_inputs_translation_roles_and_distances(grouping):
     assert torch.isfinite(encoder(terminal).values).all()
 
 
-def test_relative_queue_waits_for_all_original_pending_runs(tmp_path):
+def test_relative_runs_use_single_cards_without_waiting_for_original_runs(tmp_path):
     from experiments.map_sft_baselines.src.queue import training_dependencies_ready
     config = json.loads((Path(__file__).parents[1] / 'configs/five_task_50k.json').read_text())
-    dependencies = config['execution']['training_dependencies']
-    assert len(dependencies) == 4
-    required = next(iter(dependencies.values()))
-    assert len(required) == 5
-    for baseline in dependencies:
-        assert dependencies[baseline] == required
-        assert not training_dependencies_ready(tmp_path, config, baseline)
-    for baseline in required:
-        path = tmp_path / 'training' / baseline / 'finished.json'
-        path.parent.mkdir(parents=True)
-        path.write_text(json.dumps({'status': 'completed'}))
-    for status, expected in [('failed', False), ('stopped', True), ('completed', True)]:
-        path.write_text(json.dumps({'status': status}))
-        assert all(training_dependencies_ready(tmp_path, config, b) == expected for b in dependencies)
+    relative = [b for b in config['execution']['pending_baselines'] if '_current_relative_' in b]
+    assert len(relative) == 4
+    assert config['execution']['training_dependencies'] == {}
+    assert all(training_dependencies_ready(tmp_path, config, b) for b in relative)
+    assert all(config['baselines'][b]['full_llm'] for b in relative[:2])
+    for baseline in relative:
+        training = dict(config['training'], **config['baselines'][baseline]['training'])
+        assert training['world_size'] == 1
+        assert training['micro_batch'] == 1
+        assert training['gradient_accumulation_steps'] == 4
+        assert training['global_batch'] == 4
+    # Retain live original frozen workers' lane indices while splitting GPUs0/1.
+    assert config['execution']['gpu_pairs'][1:5] == [[2], [3], [4], [5]]
+    assert config['execution']['gpu_pairs'][0] == [0]
+    assert config['execution']['gpu_pairs'][5] == [1]

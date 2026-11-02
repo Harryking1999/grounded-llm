@@ -102,7 +102,10 @@ def run(args, credentials):
         reserved = False
         try:
             while True:
-                collect(work, config)
+                # The queue is the sole writer while active; atomic_json uses
+                # a fixed temporary filename, so two collectors must not race.
+                if queue is None:
+                    collect(work, config)
                 pending, waiting, done = [], [], []
                 for baseline in policy['baselines']:
                     summary = work/'evaluation'/baseline/f"checkpoint-{policy['step']}"/'summary.json'

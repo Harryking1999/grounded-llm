@@ -53,7 +53,7 @@
 - 训练头成绩与冻结后的探测成绩分开记录；线性和 MLP 结果也分别报告。
 - 通过后，固定完整 Encoder，包括输入投影、角色／编号表示。此阶段确认抽象特征保留了关系，语义对齐的验收放在第二阶段。
 
-![第一阶段：Encoder 最终输出接三类预测头](assets/three_stage/stage1_encoder.png)
+![第一阶段：Encoder 最终输出接三类预测头](assets/three_stage/stage1_map_abstraction.png)
 
 ## 第二阶段：对齐到 LLM 语义空间时是否保留信息
 

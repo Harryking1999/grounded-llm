@@ -52,11 +52,11 @@ python -m experiments.map_sft_baselines.src.queue evaluate --config CONFIG --dat
 
 ## 终点 OOD 评测
 
-[终点评测入口](src/final_evaluation.py)读取每组 `finished.json` 指定的终点权重，复用原 `queue evaluate`，按[终点评测配置](configs/final_evaluation.json)运行已冻结的2,000题：五类各125题ID、各125题类内OOD，另三类各250题整类OOD。先评RO，再评TF；检查点选择不使用OOD结果。
+[终点评测入口](src/final_evaluation.py)读取每组 `finished.json` 指定的终点权重，复用原 `queue evaluate`，按[终点评测配置](configs/final_evaluation.json)运行已冻结的2,000题：五类各125题ID、各125题类内OOD，另三类各250题整类OOD。仅评自主执行RO；已有TF答卷保留为历史结果，不再调度TF。检查点选择不使用OOD结果。
 
-输出为两机各自的 `runs/map_encoder_80357b7/final_evaluation/`。4090的 `evaluation/` 统一领取分片并保留完整逐题结果，`results/` 在完成RO与TF后汇总并回传028；028的 `controller.json` 记录交接状态。4090优先复用原缓存权重，通过硬链接供终点评测使用；必要时回收已有源权重的闲置ID推理缓存，总预算沿用[缓存配置](configs/evaluation_cache.json)。
+输出为两机各自的 `runs/map_encoder_80357b7/final_evaluation/`。4090的 `evaluation/` 统一领取分片并保留完整逐题结果，`results/` 在完成RO后汇总并回传028；028的 `controller.json` 记录交接状态。4090优先复用原缓存权重，通过硬链接供终点评测使用；必要时回收已有源权重的闲置ID推理缓存，总预算沿用[缓存配置](configs/evaluation_cache.json)。
 
-优先级为**终点评测 > 每50,000步整数节点 > 其他检查点**。有待评终点时，控制器让两机已有分片完成并发布，把028的6—7号卡与4090的1—4号卡都交给终点评测；ID权重桥接暂停。完成当前待评终点的RO与TF后，两机恢复ID及桥接。后续组训练结束时自动执行相同交接；训练队列独立运行。
+优先级为**终点评测 > 每50,000步整数节点 > 其他检查点**。有待评终点时，控制器让两机已有分片完成并发布，把028的6—7号卡与4090的1—4号卡都交给终点评测；ID权重桥接暂停。完成当前待评终点的RO后，两机恢复ID及桥接。后续组训练结束时自动执行相同交接；训练队列独立运行。
 
 ```bash
 python -m experiments.map_encoder_sft.src.final_evaluation --root RUN --data NEW_DATA --model-path MODEL --policy experiments/map_encoder_sft/configs/final_evaluation.json

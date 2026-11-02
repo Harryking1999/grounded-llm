@@ -27,7 +27,9 @@ def test_final_jobs_cover_the_accepted_cohort_and_all_tasks(tmp_path):
     assert config['map'] == base['map']
     assert config['training'] == base['training']
     jobs = evaluation_jobs(tmp_path,config,[dict(baseline='B4_paired_address_full',step=250000,epoch=20)])
-    for mode in ('RO','TF'):
+    assert base['evaluation']['modes'] == policy['modes'] == ['RO']
+    assert {job[3] for job in jobs} == {'RO'}
+    for mode in policy['modes']:
         ranges=[(job[4],job[5]) for job in jobs if job[3]==mode]
         assert [i for start,stop in ranges for i in range(start,stop)] == list(range(2000))
 
@@ -41,15 +43,15 @@ def test_final_rejects_missing_or_duplicate_queries():
         final_config(base,policy,records)
 
 
-def test_endpoint_completion_requires_full_ro_and_tf(tmp_path):
+def test_endpoint_completion_requires_full_ro_only(tmp_path):
     base,policy,records = configuration()
     config = final_config(base,policy,records)
     path=tmp_path/'evaluation/B4_paired_address_full/checkpoint-250000/summary.json'
     path.parent.mkdir(parents=True)
-    row=dict(step=250000,metrics=dict(RO=dict(tasks=2000),TF=dict(tasks=1250)))
+    row=dict(step=250000,metrics=dict(RO=dict(tasks=1250),TF=dict(tasks=2000)))
     path.write_text(json.dumps(row))
     assert not completed(tmp_path,'B4_paired_address_full',250000,config)
-    row['metrics']['TF']['tasks']=2000
+    row['metrics'] = dict(RO=dict(tasks=2000))
     path.write_text(json.dumps(row))
     assert completed(tmp_path,'B4_paired_address_full',250000,config)
 

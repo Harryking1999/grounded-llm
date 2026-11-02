@@ -4,6 +4,8 @@
 
 三组已完成全参模型的最佳ID、终点OOD、跟图率、NDCG、最优解率与随机对照见[结果报告](results/report.md)，逐任务与小类指标见[数据表](results/scores.csv)。
 
+后续隐状态监督与 LoRA 分阶段训练的框架、监督位置和架构图见[两阶段训练设计](TWO_STAGE_DESIGN.md)。
+
 ## 路径与实现
 
 | 路径 | 职责 |

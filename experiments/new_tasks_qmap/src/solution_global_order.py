@@ -1,4 +1,5 @@
 """Read-only dense relation diagnosis; never alters formal planning queries."""
+from grounded_llm.core.config import read_config
 import json
 from pathlib import Path
 import numpy as np
@@ -88,7 +89,7 @@ def main():
     parser.add_argument('--out',type=Path)
     parser.add_argument('--per-layer',type=int,default=32)
     parser.add_argument('--seed',type=int,default=2026102409)
-    args=parser.parse_args();config=json.loads((args.run/'config.json').read_text());corpus=load_corpus(config,args.run/'data')
+    args=parser.parse_args();config=read_config(args.run/'config.json');corpus=load_corpus(config,args.run/'data')
     torch.set_num_threads(4)
     if args.prepare:
         if args.bank.exists():raise FileExistsError(args.bank)

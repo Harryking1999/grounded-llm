@@ -9,6 +9,7 @@ import time
 import numpy as np
 import torch
 from transformers import AutoTokenizer
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.qmap.reader import CachedQMap
 from grounded_llm.core.sft.transcript import encode_trajectory
@@ -57,7 +58,7 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--workers', type=int, default=24)
     args = parser.parse_args()
-    cfg = json.loads(args.config.read_text())
+    cfg = read_config(args.config)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out/'trajectories').mkdir(exist_ok=True)
     if (args.out/'ready.json').exists():

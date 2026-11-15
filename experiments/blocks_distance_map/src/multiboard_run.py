@@ -6,6 +6,7 @@ import time
 
 import numpy as np
 import torch
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_save
 from torch.nn import functional as F
 
@@ -168,7 +169,7 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
-    run(json.loads(args.config.read_text()), args.out, args.source_commit, args.device)
+    run(read_config(args.config), args.out, args.source_commit, args.device)
 
 
 if __name__ == "__main__":

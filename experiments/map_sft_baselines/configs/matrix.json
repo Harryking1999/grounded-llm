@@ -1,0 +1,1319 @@
+{
+  "config_matrix": 1,
+  "description": "地图／文字 SFT 与历史 B2 比较",
+  "groups": {
+    "blocks": {
+      "description": "12 块积木：地图与文字模型",
+      "entrypoint": "experiments/map_sft_baselines/src/train.py",
+      "results": "experiments/map_sft_baselines/results/report.md",
+      "base": {
+        "seed": 20261013,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 50000,
+          "candidate_boards": 120000,
+          "construction_placements": 12,
+          "construction_seed": 2026102101,
+          "minimum_shortest_moves": 6,
+          "coverage_target": 292758,
+          "oracle_cache_limit": 2000000,
+          "oracle_seconds_per_board": 60,
+          "selection": "longest_then_new_state_goal_coverage_distinct_roots",
+          "target": "empty",
+          "numbering": "shape_id_row_col_sorted"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "feature_ffn_hidden_dim": 512
+        },
+        "training": {
+          "epochs": 20,
+          "micro_batch": 1,
+          "global_batch": 4,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "loss": "global_assistant_token_mean_cross_entropy",
+          "save_steps": 12500,
+          "log_steps": 10,
+          "keep_resume_checkpoints": 1
+        },
+        "baselines": {},
+        "execution": {
+          "pending_baselines": [],
+          "retired_baselines": [],
+          "poll_seconds": 60
+        },
+        "evaluation": {
+          "priority_step_interval": 50000,
+          "prioritize_full_epochs": true,
+          "tasks": 500,
+          "modes": [
+            "TF",
+            "RO"
+          ],
+          "probe_tasks": 100,
+          "shard_tasks": 32,
+          "max_new_tokens": 256,
+          "action_budget": 32,
+          "main_metric": "arrival",
+          "subset_seed": 2026102102
+        },
+        "early_stop": {
+          "mode": "flag_only",
+          "minimum_epochs": 5,
+          "patience_points": 6,
+          "minimum_gain_tasks": 5
+        },
+        "map_source": {
+          "selection": "tasks/blocks/Qmap/selection.json",
+          "checkpoint": "runs/blocks12_decision_clear/run/checkpoints/step_000300.pt",
+          "source_commit": "4f413b5",
+          "clear1000": 889
+        }
+      },
+      "conditions": {
+        "blocks_map": {
+          "label": "1.5B 地图",
+          "overrides": {
+            "study": "blocks12_50k_map",
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "training": {
+              "world_size": 2,
+              "gradient_accumulation_steps": 2
+            },
+            "baselines": {
+              "B2_blocks12_50k": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_blocks12_50k"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ]
+              ],
+              "evaluation_gpus": [
+                1
+              ]
+            }
+          },
+          "legacy_names": [
+            "blocks12_50k_map"
+          ]
+        },
+        "blocks_text": {
+          "label": "1.5B 文字",
+          "overrides": {
+            "study": "blocks12_50k_1p5b_text",
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "training": {
+              "world_size": 2,
+              "gradient_accumulation_steps": 2,
+              "distributed_strategy": "fsdp"
+            },
+            "baselines": {
+              "B0_blocks12_1p5b": {
+                "interface": false,
+                "real_map": false,
+                "full_llm": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B0_blocks12_1p5b"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ]
+              ],
+              "evaluation_gpus": [
+                2,
+                3
+              ]
+            }
+          },
+          "legacy_names": [
+            "blocks12_50k_1p5b_text"
+          ]
+        },
+        "blocks_text_3b": {
+          "label": "3B 文字",
+          "overrides": {
+            "study": "blocks12_50k_3b",
+            "model": "Qwen/Qwen2.5-3B-Instruct",
+            "training": {
+              "world_size": 2,
+              "gradient_accumulation_steps": 2,
+              "distributed_strategy": "fsdp"
+            },
+            "baselines": {
+              "B0_blocks12_3b": {
+                "interface": false,
+                "real_map": false,
+                "full_llm": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B0_blocks12_3b"
+              ],
+              "gpu_pairs": [
+                [
+                  2,
+                  3
+                ]
+              ],
+              "evaluation_gpus": [
+                2
+              ]
+            }
+          },
+          "legacy_names": [
+            "blocks12_50k_3b"
+          ]
+        },
+        "blocks_text_7b": {
+          "label": "7B 文字",
+          "overrides": {
+            "study": "blocks12_50k_7b",
+            "model": "Qwen/Qwen2.5-7B-Instruct",
+            "training": {
+              "world_size": 4,
+              "gradient_accumulation_steps": 1,
+              "distributed_strategy": "fsdp"
+            },
+            "baselines": {
+              "B0_blocks12_7b": {
+                "interface": false,
+                "real_map": false,
+                "full_llm": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B0_blocks12_7b"
+              ],
+              "gpu_pairs": [
+                [
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "evaluation_gpus": [
+                3,
+                4
+              ]
+            }
+          },
+          "legacy_names": [
+            "blocks12_50k_7b"
+          ]
+        }
+      }
+    },
+    "four_tasks": {
+      "description": "四任务：地图、模型规模与读取频率",
+      "entrypoint": "experiments/map_sft_baselines/src/train.py",
+      "results": "experiments/map_sft_baselines/results/report.md",
+      "base": {
+        "seed": 20261013,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 50000,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "puzzle8",
+            "path"
+          ],
+          "samples_per_task": 12500,
+          "subset_seed": 2026102202,
+          "existing_selection": "uniform_without_replacement",
+          "new_path_selection": "longest_then_new_state_goal_coverage_certified_map_greedy"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "feature_ffn_hidden_dim": 512
+        },
+        "training": {
+          "epochs": 20,
+          "micro_batch": 1,
+          "global_batch": 4,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "loss": "global_assistant_token_mean_cross_entropy",
+          "log_steps": 10,
+          "keep_resume_checkpoints": 1
+        },
+        "baselines": {},
+        "execution": {
+          "pending_baselines": [],
+          "retired_baselines": [],
+          "poll_seconds": 60
+        },
+        "evaluation": {
+          "priority_step_interval": 50000,
+          "tasks": 2000,
+          "modes": [
+            "TF",
+            "RO"
+          ],
+          "probe_tasks": 0,
+          "shard_tasks": 32,
+          "max_new_tokens": 256,
+          "action_budget": 32,
+          "main_metric": "arrival",
+          "subset_seed": 2026102102,
+          "tasks_per_task": 500
+        },
+        "early_stop": {
+          "mode": "automatic",
+          "minimum_epochs": 5,
+          "patience_points": 6,
+          "minimum_gain_tasks": 5
+        },
+        "task": "multitask",
+        "map_sources": {
+          "blocks": "tasks/blocks/Qmap/selection.json",
+          "cube2": "tasks/cube2/Qmap/selection.json",
+          "puzzle8": "tasks/puzzle8/Qmap/selection.json",
+          "path": "tasks/path/Qmap/selection.json"
+        },
+        "heldout_tasks": {
+          "hanoi": "deferred_by_user",
+          "bridge": "not_prepared",
+          "sokoban": "not_prepared"
+        }
+      },
+      "conditions": {
+        "four_map": {
+          "label": "1.5B 地图",
+          "overrides": {
+            "study": "flan_four_50k_map",
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "training": {
+              "world_size": 2,
+              "gradient_accumulation_steps": 2,
+              "save_steps": 12500
+            },
+            "baselines": {
+              "B2_flan_four": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_flan_four"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ]
+              ],
+              "evaluation_gpus": [
+                1
+              ]
+            },
+            "evaluation": {
+              "prioritize_full_epochs": true
+            }
+          },
+          "legacy_names": [
+            "flan_four_50k_map"
+          ]
+        },
+        "four_text_3b": {
+          "label": "3B 文字",
+          "overrides": {
+            "study": "flan_four_50k_3b",
+            "model": "Qwen/Qwen2.5-3B-Instruct",
+            "training": {
+              "world_size": 2,
+              "gradient_accumulation_steps": 2,
+              "save_steps": 12500,
+              "distributed_strategy": "fsdp"
+            },
+            "baselines": {
+              "B0_flan_3b": {
+                "interface": false,
+                "real_map": false,
+                "full_llm": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B0_flan_3b"
+              ],
+              "gpu_pairs": [
+                [
+                  2,
+                  3
+                ]
+              ],
+              "evaluation_gpus": [
+                2
+              ]
+            },
+            "evaluation": {
+              "prioritize_full_epochs": true
+            }
+          },
+          "legacy_names": [
+            "flan_four_50k_3b"
+          ]
+        },
+        "four_text_7b": {
+          "label": "7B 文字",
+          "overrides": {
+            "study": "flan_four_50k_7b",
+            "model": "Qwen/Qwen2.5-7B-Instruct",
+            "training": {
+              "world_size": 4,
+              "gradient_accumulation_steps": 1,
+              "save_steps": 12500,
+              "distributed_strategy": "fsdp"
+            },
+            "baselines": {
+              "B0_flan_7b": {
+                "interface": false,
+                "real_map": false,
+                "full_llm": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B0_flan_7b"
+              ],
+              "gpu_pairs": [
+                [
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              ],
+              "evaluation_gpus": [
+                3,
+                4
+              ]
+            },
+            "evaluation": {
+              "prioritize_full_epochs": true
+            }
+          },
+          "legacy_names": [
+            "flan_four_50k_7b"
+          ]
+        },
+        "four_sparse": {
+          "label": "稀疏 cross-attention",
+          "overrides": {
+            "study": "flan_four_50k_sparse_crossatt",
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "training": {
+              "world_size": 2,
+              "gradient_accumulation_steps": 2,
+              "save_steps": 5000
+            },
+            "baselines": {
+              "B2_flan_every2": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true,
+                "map": {
+                  "cross_attention_every_n_layers": 2
+                }
+              },
+              "B2_flan_every4": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true,
+                "map": {
+                  "cross_attention_every_n_layers": 4
+                }
+              },
+              "B2_flan_last3": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true,
+                "map": {
+                  "cross_attention_last_n_layers": 3
+                }
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_flan_every2",
+                "B2_flan_every4",
+                "B2_flan_last3"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  5,
+                  6
+                ]
+              ],
+              "evaluation_gpus": [
+                7
+              ]
+            },
+            "evaluation": {
+              "prioritize_full_epochs": false
+            }
+          },
+          "legacy_names": [
+            "flan_four_50k_sparse_crossatt"
+          ]
+        }
+      }
+    },
+    "generalization": {
+      "description": "4／5／6 类多任务迁移",
+      "entrypoint": "experiments/map_sft_baselines/src/train.py",
+      "results": "experiments/map_sft_baselines/results/report.md",
+      "base": {
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261013,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 50000,
+          "samples_per_task": {},
+          "subset_seed": 2026102202,
+          "existing_selection": "uniform_without_replacement",
+          "new_path_selection": "longest_then_new_state_goal_coverage_certified_map_greedy",
+          "subclass_definition": "flan_generalization_50k.json"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "feature_ffn_hidden_dim": 512
+        },
+        "training": {
+          "epochs": 20,
+          "world_size": 2,
+          "micro_batch": 1,
+          "gradient_accumulation_steps": 2,
+          "global_batch": 4,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "loss": "global_assistant_token_mean_cross_entropy",
+          "save_steps": 12500,
+          "log_steps": 10,
+          "keep_resume_checkpoints": 1
+        },
+        "baselines": {
+          "B2_flan_four": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": true,
+            "response_order": "ranking_first",
+            "renumber_each_epoch": true
+          }
+        },
+        "execution": {
+          "initial_baselines": [
+            "B2_flan_four"
+          ],
+          "pending_baselines": [],
+          "retired_baselines": [],
+          "evaluation_gpus": [
+            6
+          ],
+          "poll_seconds": 60
+        },
+        "evaluation": {
+          "priority_step_interval": 50000,
+          "prioritize_full_epochs": true,
+          "modes": [
+            "TF",
+            "RO"
+          ],
+          "probe_tasks": 0,
+          "shard_tasks": 32,
+          "max_new_tokens": 256,
+          "action_budget": 32,
+          "main_metric": "arrival",
+          "subset_seed": 2026102102,
+          "tasks_per_task": 250
+        },
+        "early_stop": {
+          "mode": "automatic",
+          "minimum_epochs": 5,
+          "patience_points": 6,
+          "minimum_gain_tasks": 5
+        },
+        "task": "multitask",
+        "map_sources": {
+          "blocks": "tasks/blocks/Qmap/selection.json",
+          "cube2": "tasks/cube2/Qmap/selection.json",
+          "path": "tasks/path/Qmap/selection.json",
+          "bridge": "tasks/bridge/Qmap/selection.json",
+          "puzzle8": "tasks/puzzle8/Qmap/selection.json",
+          "token_swapping": "tasks/token_swapping/Qmap/selection.json",
+          "rush_hour": "tasks/rush_hour/Qmap/selection.json",
+          "game24": "tasks/game24/Qmap/selection.json"
+        },
+        "heldout_tasks": {
+          "rush_hour": "whole_category_ood",
+          "game24": "whole_category_ood"
+        },
+        "graph_sft": true,
+        "generalization": {
+          "task_pool": [
+            "blocks",
+            "cube2",
+            "path",
+            "bridge",
+            "puzzle8",
+            "token_swapping",
+            "rush_hour",
+            "game24"
+          ],
+          "heldout_subclasses": {
+            "blocks": "12-placement nonempty complete goal; train8-nonempty and8/12-clearing; reverse placement deferred",
+            "cube2": "noncanonical complete targets",
+            "path": "another fixed graph with independently trained Qmap",
+            "bridge": "six people and their independently adopted Qmap",
+            "puzzle8": "noncanonical complete targets",
+            "token_swapping": "alternate10-vertex tree and its independently adopted Qmap"
+          },
+          "final_only_ood": true,
+          "selection_cohort": "id_only",
+          "spare_gpu": 7,
+          "from_base_model": true
+        }
+      },
+      "conditions": {
+        "classes4": {
+          "label": "四类任务",
+          "overrides": {
+            "study": "flan_generalization_4_50k_map",
+            "data": {
+              "tasks": [
+                "blocks",
+                "cube2",
+                "path",
+                "bridge"
+              ],
+              "samples_per_task": {
+                "blocks": 12500,
+                "cube2": 12500,
+                "path": 12500,
+                "bridge": 12500
+              }
+            },
+            "execution": {
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ]
+              ]
+            },
+            "evaluation": {
+              "tasks": 1000
+            },
+            "heldout_tasks": {
+              "puzzle8": "whole_category_ood",
+              "token_swapping": "whole_category_ood"
+            },
+            "generalization": {
+              "stage": 4
+            }
+          },
+          "legacy_names": [
+            "flan_generalization_4_50k_map"
+          ]
+        },
+        "classes5": {
+          "label": "五类任务",
+          "overrides": {
+            "study": "flan_generalization_5_50k_map",
+            "data": {
+              "tasks": [
+                "blocks",
+                "cube2",
+                "path",
+                "bridge",
+                "puzzle8"
+              ],
+              "samples_per_task": {
+                "blocks": 10000,
+                "cube2": 10000,
+                "path": 10000,
+                "bridge": 10000,
+                "puzzle8": 10000
+              }
+            },
+            "execution": {
+              "gpu_pairs": [
+                [
+                  2,
+                  3
+                ]
+              ]
+            },
+            "evaluation": {
+              "tasks": 1250
+            },
+            "heldout_tasks": {
+              "token_swapping": "whole_category_ood"
+            },
+            "generalization": {
+              "stage": 5
+            }
+          },
+          "legacy_names": [
+            "flan_generalization_5_50k_map"
+          ]
+        },
+        "classes6": {
+          "label": "六类任务",
+          "overrides": {
+            "study": "flan_generalization_6_50k_map",
+            "data": {
+              "tasks": [
+                "blocks",
+                "cube2",
+                "path",
+                "bridge",
+                "puzzle8",
+                "token_swapping"
+              ],
+              "samples_per_task": {
+                "blocks": 8334,
+                "cube2": 8334,
+                "path": 8333,
+                "bridge": 8333,
+                "puzzle8": 8333,
+                "token_swapping": 8333
+              }
+            },
+            "execution": {
+              "gpu_pairs": [
+                [
+                  4,
+                  5
+                ]
+              ]
+            },
+            "evaluation": {
+              "tasks": 1500
+            },
+            "generalization": {
+              "stage": 6
+            }
+          },
+          "legacy_names": [
+            "flan_generalization_6_50k_map"
+          ]
+        }
+      }
+    },
+    "b2": {
+      "description": "历史 B2 数据规模与局部条件对照",
+      "entrypoint": "experiments/map_sft_baselines/src/train.py",
+      "results": "experiments/map_sft_baselines/results/b2_four_controls.md",
+      "base": {
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261013,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "training_boards": 1000,
+          "minimum_shortest_moves": 6,
+          "coverage_target": 292758,
+          "coverage_per_board_target": 293,
+          "oracle_cache_limit": 2000000,
+          "oracle_seconds_per_board": 600,
+          "numbering": "shape_id_row_col_sorted"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664
+        },
+        "training": {
+          "world_size": 2,
+          "micro_batch": 1,
+          "gradient_accumulation_steps": 2,
+          "global_batch": 4,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "loss": "global_assistant_token_mean_cross_entropy",
+          "log_steps": 10
+        },
+        "baselines": {},
+        "execution": {
+          "retired_baselines": [],
+          "pending_baselines": [],
+          "poll_seconds": 60
+        },
+        "evaluation": {
+          "tasks": 510,
+          "modes": [
+            "TF",
+            "RO"
+          ],
+          "probe_tasks": 100,
+          "shard_tasks": 32,
+          "max_new_tokens": 256,
+          "action_budget": 32,
+          "main_metric": "arrival"
+        },
+        "early_stop": {
+          "mode": "flag_only",
+          "minimum_epochs": 5,
+          "patience_points": 6,
+          "minimum_gain_tasks": 5
+        }
+      },
+      "conditions": {
+        "b2_10k": {
+          "label": "10k 基线",
+          "overrides": {
+            "study": "map_sft_10k_B2",
+            "data": {
+              "ordinary_per_board": 49,
+              "samples_per_epoch": 10000,
+              "random_routes": [
+                128,
+                256,
+                512
+              ],
+              "selection": "longest_then_new_state_goal_then_start_and_goal_size"
+            },
+            "training": {
+              "epochs": 20,
+              "save_steps": 1250
+            },
+            "baselines": {
+              "B2_10k": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first"
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_10k"
+              ],
+              "gpu_pairs": [
+                [
+                  6,
+                  7
+                ]
+              ],
+              "evaluation_gpus": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "reserved_evaluation_gpu": 0,
+              "evaluation_coordination": "atomic_shard_claim_on_primary",
+              "auxiliary_evaluation_nodes": [
+                {
+                  "node_id": "platform-35016",
+                  "gpus": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "node_id": "platform-40621",
+                  "gpus": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "node_id": "platform-43848",
+                  "gpus": [
+                    0,
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "after_training_evaluation": {
+                "node_id": "028",
+                "gpus": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "modes": [
+                  "TF",
+                  "probe"
+                ]
+              },
+              "queue_priority": "round_robin_baselines_newest_checkpoint_within_baseline"
+            },
+            "subset": {
+              "source_samples": 50000,
+              "method": "board_length_stratified",
+              "per_board": 10,
+              "terminal_samples": 200,
+              "shared_physical_routes_with": "Qwen2.5-7B-Instruct_10k"
+            }
+          }
+        },
+        "b2_100k": {
+          "label": "100k 数据",
+          "overrides": {
+            "study": "blocks_b2_nested100k_10epochs",
+            "data": {
+              "ordinary_per_board": 98,
+              "samples_per_epoch": 100000,
+              "random_routes": [
+                128,
+                256,
+                512,
+                1024,
+                2048,
+                4096
+              ],
+              "selection": "inherit_50k_then_longest_new_coverage_start_goal_diversity",
+              "terminal_per_board": 2
+            },
+            "training": {
+              "epochs": 10,
+              "save_steps": 50000,
+              "maximum_updates": 250000,
+              "scheduler_total_steps": 250000,
+              "warmup_steps": 12500,
+              "keep_resume_checkpoints": 1
+            },
+            "baselines": {
+              "B2_100k": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first"
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_100k"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ]
+              ],
+              "evaluation_gpus": [
+                4,
+                5,
+                6,
+                7
+              ]
+            },
+            "evaluation": {
+              "first_turn_diagnosis": true
+            },
+            "subset": {
+              "source_samples": 50000,
+              "method": "nested_physical_route_extension",
+              "per_board": 100,
+              "terminal_samples": 2000,
+              "inherit_all_source_routes": true,
+              "additional_terminal": "new_intermediate_training_state_equal_to_goal",
+              "exclude": "all_source_validation_and_test_initial_and_reference_pairs",
+              "additional_selection": "DESIGN length then novel state-goal coverage then start and goal diversity; no length quotas"
+            }
+          }
+        },
+        "b2_coverage": {
+          "label": "数据覆盖",
+          "overrides": {
+            "study": "blocks_b2_diagnosis_B2_coverage",
+            "data": {
+              "ordinary_per_board": 49,
+              "samples_per_epoch": 30000,
+              "random_routes": [
+                128,
+                256,
+                512
+              ],
+              "selection": "longest_then_new_state_goal_then_start_and_goal_size"
+            },
+            "training": {
+              "epochs": 20,
+              "save_steps": 12500,
+              "maximum_updates": 150000,
+              "scheduler_total_steps": 250000,
+              "warmup_steps": 12500,
+              "keep_resume_checkpoints": 1
+            },
+            "baselines": {
+              "B2_coverage": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first"
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_coverage"
+              ],
+              "gpu_pairs": [
+                [
+                  2,
+                  3
+                ]
+              ],
+              "evaluation_gpus": [
+                2
+              ]
+            },
+            "evaluation": {
+              "first_turn_diagnosis": true
+            },
+            "subset": {
+              "source_samples": 50000,
+              "method": "marginal_state_goal_coverage_with_length_quotas",
+              "per_board": 30,
+              "terminal_samples": 600,
+              "selection_report": "coverage_report.json"
+            },
+            "coverage_selection": {
+              "minimum_source_pair_fraction": 0.8,
+              "candidate_samples": [
+                10000,
+                30000
+              ],
+              "selection_unit": "nonterminal_state_goal_pair",
+              "strata": "board_and_shortest_moves",
+              "terminal_fraction": 0.02,
+              "fallback_authorized_samples": 30000,
+              "criterion_note": "Operational coverage heuristic, not a proven sufficiency threshold. Final sample count fixed before training from coverage_report.json."
+            }
+          }
+        },
+        "b2_lr": {
+          "label": "匹配学习率",
+          "overrides": {
+            "study": "blocks_b2_diagnosis_B2_lr_match",
+            "data": {
+              "ordinary_per_board": 49,
+              "samples_per_epoch": 10000,
+              "random_routes": [
+                128,
+                256,
+                512
+              ],
+              "selection": "longest_then_new_state_goal_then_start_and_goal_size"
+            },
+            "training": {
+              "epochs": 20,
+              "save_steps": 12500,
+              "maximum_updates": 50000,
+              "scheduler_total_steps": 250000,
+              "warmup_steps": 12500,
+              "keep_resume_checkpoints": 1
+            },
+            "baselines": {
+              "B2_lr_match": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first"
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_lr_match"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ]
+              ],
+              "evaluation_gpus": [
+                1
+              ]
+            },
+            "evaluation": {
+              "first_turn_diagnosis": true
+            },
+            "subset": {
+              "source_samples": 50000,
+              "method": "board_length_stratified",
+              "per_board": 10,
+              "terminal_samples": 200,
+              "shared_physical_routes_with": "Qwen2.5-7B-Instruct_10k"
+            }
+          },
+          "legacy_names": [
+            "b2_lr_match"
+          ]
+        },
+        "b2_mlp": {
+          "label": "MLP 读取",
+          "overrides": {
+            "study": "blocks_b2_diagnosis_B2_mlp",
+            "data": {
+              "ordinary_per_board": 49,
+              "samples_per_epoch": 10000,
+              "random_routes": [
+                128,
+                256,
+                512
+              ],
+              "selection": "longest_then_new_state_goal_then_start_and_goal_size"
+            },
+            "map": {
+              "feature_ffn_hidden_dim": 512
+            },
+            "training": {
+              "epochs": 20,
+              "save_steps": 12500,
+              "maximum_updates": 50000,
+              "scheduler_total_steps": 250000,
+              "warmup_steps": 12500,
+              "keep_resume_checkpoints": 1
+            },
+            "baselines": {
+              "B2_mlp": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first"
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_mlp"
+              ],
+              "gpu_pairs": [
+                [
+                  6,
+                  7
+                ]
+              ],
+              "evaluation_gpus": [
+                4
+              ]
+            },
+            "evaluation": {
+              "first_turn_diagnosis": true
+            },
+            "subset": {
+              "source_samples": 50000,
+              "method": "board_length_stratified",
+              "per_board": 10,
+              "terminal_samples": 200,
+              "shared_physical_routes_with": "Qwen2.5-7B-Instruct_10k"
+            }
+          }
+        },
+        "b2_renumber": {
+          "label": "候选重编号",
+          "overrides": {
+            "study": "blocks_b2_diagnosis_B2_renumber",
+            "data": {
+              "ordinary_per_board": 49,
+              "samples_per_epoch": 10000,
+              "random_routes": [
+                128,
+                256,
+                512
+              ],
+              "selection": "longest_then_new_state_goal_then_start_and_goal_size"
+            },
+            "training": {
+              "epochs": 20,
+              "save_steps": 12500,
+              "maximum_updates": 50000,
+              "scheduler_total_steps": 250000,
+              "warmup_steps": 12500,
+              "keep_resume_checkpoints": 1
+            },
+            "baselines": {
+              "B2_renumber": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_renumber"
+              ],
+              "gpu_pairs": [
+                [
+                  4,
+                  5
+                ]
+              ],
+              "evaluation_gpus": [
+                3
+              ]
+            },
+            "evaluation": {
+              "first_turn_diagnosis": true
+            },
+            "subset": {
+              "source_samples": 50000,
+              "method": "board_length_stratified",
+              "per_board": 10,
+              "terminal_samples": 200,
+              "shared_physical_routes_with": "Qwen2.5-7B-Instruct_10k"
+            }
+          }
+        },
+        "b2_50k_mlp": {
+          "label": "50k MLP 对照",
+          "overrides": {
+            "study": "b2_50k_mlp_controls",
+            "data": {
+              "ordinary_per_board": 49,
+              "samples_per_epoch": 50000,
+              "random_routes": [
+                128,
+                256,
+                512
+              ],
+              "selection": "longest_then_new_state_goal_then_start_and_goal_size"
+            },
+            "map": {
+              "feature_ffn_hidden_dim": 512
+            },
+            "training": {
+              "epochs": 20,
+              "save_steps": 6250,
+              "keep_resume_checkpoints": 1
+            },
+            "baselines": {
+              "B2_50k_mlp_renumber": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": true
+              },
+              "B2_50k_mlp": {
+                "interface": true,
+                "real_map": true,
+                "full_llm": true,
+                "response_order": "ranking_first",
+                "renumber_each_epoch": false
+              }
+            },
+            "execution": {
+              "initial_baselines": [
+                "B2_50k_mlp_renumber",
+                "B2_50k_mlp"
+              ],
+              "gpu_pairs": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  3
+                ]
+              ],
+              "evaluation_gpus": [
+                1,
+                2
+              ]
+            },
+            "evaluation": {
+              "priority_step_interval": 50000,
+              "prioritize_full_epochs": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

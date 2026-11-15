@@ -1,0 +1,314 @@
+{"A": {"condition": "A", "metrics": {"all": {"cases": 1000, "first_item_correct": 656, "out_of_range_cases": 88, "valid": 814, "whole_correct": 465}, "blocks/id": {"cases": 100, "first_item_correct": 27, "out_of_range_cases": 12, "valid": 59, "whole_correct": 0}, "blocks/small_ood": {"cases": 100, "first_item_correct": 22, "out_of_range_cases": 4, "valid": 34, "whole_correct": 0}, "cube2/id": {"cases": 100, "first_item_correct": 96, "out_of_range_cases": 0, "valid": 100, "whole_correct": 88}, "cube2/small_ood": {"cases": 100, "first_item_correct": 95, "out_of_range_cases": 0, "valid": 100, "whole_correct": 86}, "puzzle8/id": {"cases": 100, "first_item_correct": 96, "out_of_range_cases": 0, "valid": 100, "whole_correct": 90}, "puzzle8/small_ood": {"cases": 100, "first_item_correct": 94, "out_of_range_cases": 0, "valid": 100, "whole_correct": 91}, "path/id": {"cases": 100, "first_item_correct": 91, "out_of_range_cases": 0, "valid": 100, "whole_correct": 73}, "path/small_ood": {"cases": 100, "first_item_correct": 66, "out_of_range_cases": 0, "valid": 100, "whole_correct": 26}, "bridge/id": {"cases": 100, "first_item_correct": 59, "out_of_range_cases": 2, "valid": 96, "whole_correct": 11}, "bridge/small_ood": {"cases": 100, "first_item_correct": 10, "out_of_range_cases": 70, "valid": 25, "whole_correct": 0}}}, "B": {"condition": "B", "metrics": {"all": {"cases": 1000, "first_item_correct": 626, "out_of_range_cases": 787, "valid": 0, "correct": 0}, "blocks/id": {"cases": 100, "first_item_correct": 21, "out_of_range_cases": 100, "valid": 0, "correct": 0}, "blocks/small_ood": {"cases": 100, "first_item_correct": 15, "out_of_range_cases": 100, "valid": 0, "correct": 0}, "cube2/id": {"cases": 100, "first_item_correct": 90, "out_of_range_cases": 20, "valid": 0, "correct": 0}, "cube2/small_ood": {"cases": 100, "first_item_correct": 88, "out_of_range_cases": 20, "valid": 0, "correct": 0}, "puzzle8/id": {"cases": 100, "first_item_correct": 97, "out_of_range_cases": 99, "valid": 0, "correct": 0}, "puzzle8/small_ood": {"cases": 100, "first_item_correct": 95, "out_of_range_cases": 100, "valid": 0, "correct": 0}, "path/id": {"cases": 100, "first_item_correct": 89, "out_of_range_cases": 97, "valid": 0, "correct": 0}, "path/small_ood": {"cases": 100, "first_item_correct": 70, "out_of_range_cases": 98, "valid": 0, "correct": 0}, "bridge/id": {"cases": 100, "first_item_correct": 54, "out_of_range_cases": 54, "valid": 0, "correct": 0}, "bridge/small_ood": {"cases": 100, "first_item_correct": 7, "out_of_range_cases": 99, "valid": 0, "correct": 0}}}, "C": {"metrics": {"all": {"tasks": 1000, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 1000, "cycles": 0}, "blocks": {"tasks": 200, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 200, "cycles": 0}, "id/blocks": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "small_ood/blocks": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "cube2": {"tasks": 200, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 200, "cycles": 0}, "id/cube2": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "small_ood/cube2": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "puzzle8": {"tasks": 200, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 200, "cycles": 0}, "id/puzzle8": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "small_ood/puzzle8": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "path": {"tasks": 200, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 200, "cycles": 0}, "id/path": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "small_ood/path": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "bridge": {"tasks": 200, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 200, "cycles": 0}, "id/bridge": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}, "small_ood/bridge": {"tasks": 100, "arrival": 0, "completion": 0, "optimal_completion": 0, "format_errors": 100, "cycles": 0}}}, "D": {"condition": "D", "metrics": {"all": {"cases": 1000, "first_item_correct": 549, "out_of_range_cases": 381, "valid": 507, "whole_correct": 175}, "blocks/id": {"cases": 100, "first_item_correct": 2, "out_of_range_cases": 97, "valid": 0, "whole_correct": 0}, "blocks/small_ood": {"cases": 100, "first_item_correct": 0, "out_of_range_cases": 99, "valid": 0, "whole_correct": 0}, "cube2/id": {"cases": 100, "first_item_correct": 78, "out_of_range_cases": 4, "valid": 95, "whole_correct": 39}, "cube2/small_ood": {"cases": 100, "first_item_correct": 83, "out_of_range_cases": 6, "valid": 93, "whole_correct": 35}, "puzzle8/id": {"cases": 100, "first_item_correct": 89, "out_of_range_cases": 34, "valid": 66, "whole_correct": 41}, "puzzle8/small_ood": {"cases": 100, "first_item_correct": 90, "out_of_range_cases": 31, "valid": 69, "whole_correct": 38}, "path/id": {"cases": 100, "first_item_correct": 90, "out_of_range_cases": 10, "valid": 84, "whole_correct": 13}, "path/small_ood": {"cases": 100, "first_item_correct": 71, "out_of_range_cases": 22, "valid": 76, "whole_correct": 4}, "bridge/id": {"cases": 100, "first_item_correct": 39, "out_of_range_cases": 18, "valid": 24, "whole_correct": 5}, "bridge/small_ood": {"cases": 100, "first_item_correct": 7, "out_of_range_cases": 60, "valid": 0, "whole_correct": 0}}},
+  "execution_protocol_comparison_20261112": {
+    "checkpoint": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/weights/paired_relative_linear__215830",
+    "original_condition": {
+      "prompt": "Original ranking prompt and three fixed demonstrations",
+      "execution": "Generate ranking opening, skip current, take first valid action ID; environment checks exact goal and terminates",
+      "summary": {
+        "id/blocks": {
+          "tasks": 50,
+          "arrival": 25,
+          "completion": 25,
+          "optimal_completion": 13,
+          "format_errors": 18,
+          "dead_ends": 7,
+          "episodes_with_revisit": 0
+        },
+        "id/bridge": {
+          "tasks": 50,
+          "arrival": 50,
+          "completion": 50,
+          "optimal_completion": 15,
+          "format_errors": 0,
+          "dead_ends": 0,
+          "episodes_with_revisit": 0
+        },
+        "id/cube2": {
+          "tasks": 50,
+          "arrival": 49,
+          "completion": 49,
+          "optimal_completion": 38,
+          "format_errors": 0,
+          "dead_ends": 0,
+          "episodes_with_revisit": 2
+        },
+        "id/path": {
+          "tasks": 50,
+          "arrival": 48,
+          "completion": 48,
+          "optimal_completion": 36,
+          "format_errors": 0,
+          "dead_ends": 0,
+          "episodes_with_revisit": 2
+        },
+        "id/puzzle8": {
+          "tasks": 50,
+          "arrival": 50,
+          "completion": 50,
+          "optimal_completion": 47,
+          "format_errors": 0,
+          "dead_ends": 0,
+          "episodes_with_revisit": 1
+        },
+        "small_ood/blocks": {
+          "tasks": 50,
+          "arrival": 1,
+          "completion": 1,
+          "optimal_completion": 0,
+          "format_errors": 47,
+          "dead_ends": 2,
+          "episodes_with_revisit": 0
+        },
+        "small_ood/bridge": {
+          "tasks": 50,
+          "arrival": 26,
+          "completion": 26,
+          "optimal_completion": 3,
+          "format_errors": 4,
+          "dead_ends": 0,
+          "episodes_with_revisit": 40
+        },
+        "small_ood/cube2": {
+          "tasks": 50,
+          "arrival": 49,
+          "completion": 49,
+          "optimal_completion": 42,
+          "format_errors": 0,
+          "dead_ends": 0,
+          "episodes_with_revisit": 1
+        },
+        "small_ood/path": {
+          "tasks": 50,
+          "arrival": 37,
+          "completion": 37,
+          "optimal_completion": 22,
+          "format_errors": 0,
+          "dead_ends": 0,
+          "episodes_with_revisit": 16
+        },
+        "small_ood/puzzle8": {
+          "tasks": 50,
+          "arrival": 49,
+          "completion": 49,
+          "optimal_completion": 44,
+          "format_errors": 1,
+          "dead_ends": 0,
+          "episodes_with_revisit": 1
+        }
+      },
+      "source": "runs\\analysis\\fewshot_provenance_20261112\\remote_evidence.json"
+    },
+    "E_condition": {
+      "prompt": "Full task text, environment updates and execution instructions plus ranking prompt",
+      "execution": "Generate complete ranking; current as first item stops immediately; environment also checks exact goal",
+      "summary": {
+        "cube2": {
+          "completed_beijing": "2026-11-10T17:18:04.618194+08:00",
+          "metrics": {
+            "metrics": {
+              "id": {
+                "cases": 100,
+                "arrived": 67,
+                "arrival_rate": 0.67,
+                "invalid_first": 0,
+                "current_first": 33
+              },
+              "small_ood": {
+                "cases": 100,
+                "arrived": 72,
+                "arrival_rate": 0.72,
+                "invalid_first": 0,
+                "current_first": 28
+              }
+            }
+          },
+          "protocol": {
+            "cases": 200,
+            "task": "cube2",
+            "checkpoint": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/weights/paired_relative_linear__215830",
+            "action_budget": 32,
+            "output": "Original full stage2 ranking; environment executes first item; current stops; exact goal equality scores arrival",
+            "source": "Same ABCD1000 cases; no training"
+          }
+        },
+        "puzzle8": {
+          "completed_beijing": "2026-11-10T17:14:14.878107+08:00",
+          "metrics": {
+            "metrics": {
+              "id": {
+                "cases": 100,
+                "arrived": 29,
+                "arrival_rate": 0.29,
+                "invalid_first": 0,
+                "current_first": 71
+              },
+              "small_ood": {
+                "cases": 100,
+                "arrived": 26,
+                "arrival_rate": 0.26,
+                "invalid_first": 0,
+                "current_first": 74
+              }
+            }
+          },
+          "protocol": {
+            "cases": 200,
+            "task": "puzzle8",
+            "checkpoint": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/weights/paired_relative_linear__215830",
+            "action_budget": 32,
+            "output": "Original full stage2 ranking; environment executes first item; current stops; exact goal equality scores arrival",
+            "source": "Same ABCD1000 cases; no training"
+          }
+        },
+        "path": {
+          "completed_beijing": "2026-11-10T17:11:24.018385+08:00",
+          "metrics": {
+            "metrics": {
+              "id": {
+                "cases": 100,
+                "arrived": 36,
+                "arrival_rate": 0.36,
+                "invalid_first": 4,
+                "current_first": 60
+              },
+              "small_ood": {
+                "cases": 100,
+                "arrived": 10,
+                "arrival_rate": 0.1,
+                "invalid_first": 2,
+                "current_first": 88
+              }
+            }
+          },
+          "protocol": {
+            "cases": 200,
+            "task": "path",
+            "checkpoint": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/weights/paired_relative_linear__215830",
+            "action_budget": 32,
+            "output": "Original full stage2 ranking; environment executes first item; current stops; exact goal equality scores arrival",
+            "source": "Same ABCD1000 cases; no training"
+          }
+        },
+        "bridge": {
+          "completed_beijing": "2026-11-10T17:18:16.832466+08:00",
+          "metrics": {
+            "metrics": {
+              "id": {
+                "cases": 100,
+                "arrived": 85,
+                "arrival_rate": 0.85,
+                "invalid_first": 0,
+                "current_first": 15
+              },
+              "small_ood": {
+                "cases": 100,
+                "arrived": 15,
+                "arrival_rate": 0.15,
+                "invalid_first": 8,
+                "current_first": 76
+              }
+            }
+          },
+          "protocol": {
+            "cases": 200,
+            "task": "bridge",
+            "checkpoint": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/weights/paired_relative_linear__215830",
+            "action_budget": 32,
+            "output": "Original full stage2 ranking; environment executes first item; current stops; exact goal equality scores arrival",
+            "source": "Same ABCD1000 cases; no training"
+          }
+        }
+      },
+      "failure_reasons": {
+        "current_first": 445,
+        "arrived": 340,
+        "invalid_first": 14,
+        "budget": 1
+      }
+    },
+    "same_case_counts": {
+      "cube2/id": {
+        "overlap": 50,
+        "old_arrived": 49,
+        "e_arrived": 35,
+        "e_reasons": {
+          "current_first": 33,
+          "arrived": 67
+        }
+      },
+      "cube2/small_ood": {
+        "overlap": 50,
+        "old_arrived": 49,
+        "e_arrived": 38,
+        "e_reasons": {
+          "arrived": 72,
+          "current_first": 28
+        }
+      },
+      "puzzle8/id": {
+        "overlap": 50,
+        "old_arrived": 50,
+        "e_arrived": 14,
+        "e_reasons": {
+          "current_first": 71,
+          "arrived": 29
+        }
+      },
+      "puzzle8/small_ood": {
+        "overlap": 50,
+        "old_arrived": 49,
+        "e_arrived": 11,
+        "e_reasons": {
+          "current_first": 74,
+          "arrived": 26
+        }
+      },
+      "path/id": {
+        "overlap": 50,
+        "old_arrived": 48,
+        "e_arrived": 18,
+        "e_reasons": {
+          "current_first": 60,
+          "arrived": 36,
+          "invalid_first": 4
+        }
+      },
+      "path/small_ood": {
+        "overlap": 50,
+        "old_arrived": 37,
+        "e_arrived": 6,
+        "e_reasons": {
+          "arrived": 10,
+          "current_first": 88,
+          "invalid_first": 2
+        }
+      },
+      "bridge/id": {
+        "overlap": 50,
+        "old_arrived": 50,
+        "e_arrived": 44,
+        "e_reasons": {
+          "current_first": 15,
+          "arrived": 85
+        }
+      },
+      "bridge/small_ood": {
+        "overlap": 50,
+        "old_arrived": 26,
+        "e_arrived": 9,
+        "e_reasons": {
+          "current_first": 76,
+          "invalid_first": 8,
+          "arrived": 15,
+          "budget": 1
+        }
+      }
+    },
+    "source": "runs\\analysis\\fewshot_provenance_20261112\\abcd_e_comparison.json",
+    "limits": [
+      "Prompt, output length and stopping rule differ simultaneously.",
+      "445 premature stops are observed failure modes, not a counterfactual recovery count.",
+      "Original success establishes action selection with program support, not autonomous stopping or optimal cost."
+    ]
+  }
+}

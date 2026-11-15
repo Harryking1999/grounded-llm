@@ -4,11 +4,15 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.qmap.model import StateEncoder
-from grounded_llm.core.qmap.sampling import CoverageSampler
+from grounded_llm.core.qmap.sampling import CoverageSampler, GroupCoverageSampler
 from .relation_data import keys,materialize,load,sample_goals
 from .relation_evaluate import QCache,rollout
+
+COUPLED_POINT_ORIGIN = 10
+PRIORITY_POINT_ORIGIN = 11
 
 
 def permitted(corpus,data,partition,rows):
@@ -133,15 +137,52 @@ def combine(corpus,data,partition,banks,depth,teacher_steps):
     return merged,summary
 
 
+def distance_coverage(corpus, data, partition, per_layer, bounds, rng):
+    """Cover exact goal-distance bands with whole, unprotected action sets."""
+    if per_layer < 1 or not bounds or any(b <= a for a, b in zip(bounds, bounds[1:])):
+        raise ValueError('Positive coverage quota and increasing exact distance bounds required')
+    sources = data['tasks_train'][:, 0]
+    groups = []
+    for layer, upper in enumerate(bounds):
+        selected = np.empty((0, 2), dtype=np.int64)
+        lower = bounds[layer - 1] if layer else 0
+        for _ in range(16):
+            count = 3 * (per_layer - len(selected))
+            parents = rng.choice(sources, count)
+            goals = corpus.sample_layer_goals(parents, bounds, np.full(count, layer), rng)
+            rows = np.column_stack([parents, goals])
+            rows = rows[permitted(corpus, data, partition, rows)]
+            selected = np.unique(np.vstack([selected, rows]), axis=0)
+            if len(selected) >= per_layer:
+                selected = selected[rng.choice(len(selected), per_layer, replace=False)]
+                break
+        if len(selected) != per_layer:
+            raise ValueError(f'Insufficient protected-split coverage at distance {lower + 1}–{upper}')
+        labels = corpus.distance(selected[:, 0], selected[:, 1])
+        if np.any((labels <= lower) | (labels > upper)):
+            raise ValueError('Exact goal-distance coverage labels do not match their layer')
+        groups.append(selected)
+    return np.vstack(groups)
+
+
 def merge(config,reference,paths,out):
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
-    original=json.loads((reference/'config.json').read_text());corpus,data,_=load(original,reference/'data')
+    original=read_config(reference/'config.json');corpus,data,_=load(original,reference/'data')
     partition=np.load(reference/'data/endpoint_partition.npy');banks=[]
     for path in paths:
         with np.load(path) as archive:
             banks.append({key:archive[key] for key in ('tasks_seed','mining_queries','raw_cycle_seeds','switched_goals')})
             if 'raw_uphill_seeds' in archive:banks[-1]['raw_uphill_seeds']=archive['raw_uphill_seeds']
     bank,summary=combine(corpus,data,partition,banks,config['branch_depth'],config['teacher_steps'])
+    if 'coverage_per_layer' in config:
+        bounds = config['coverage_distance_bounds']
+        coverage = distance_coverage(corpus, data, partition, config['coverage_per_layer'], bounds,
+                                     np.random.default_rng(config['seed']))
+        tasks = np.unique(np.vstack([bank['tasks_branches'], coverage]), axis=0)
+        bank.update(tasks_branches=tasks, pairs_branches=point_pairs(corpus, tasks))
+        summary['complete_branch_coverage'] = dict(bounds=bounds, per_layer=config['coverage_per_layer'],
+            added_queries=len(tasks) - summary['branch_contexts'], total_queries=len(tasks),
+            total_point_pairs=len(bank['pairs_branches']))
     save_bank(corpus,bank,out)
     summary.update(config=config,source_banks=list(map(str,paths)),unique_source_queries=len(bank['mining_queries']),
         scope='Aggregate old and current-policy cycle seeds, preserving all prior roots; recompute complete branches and exact continuations under the same protected training information.')
@@ -152,7 +193,7 @@ def prepare(config,reference,checkpoint,out,device):
     mode=config.get('mining_mode','cycles')
     if mode not in ('cycles','cycles_and_first_uphill'):raise ValueError('Unknown token feedback mining mode')
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
-    original=json.loads((reference/'config.json').read_text());corpus,data,_=load(original,reference/'data')
+    original=read_config(reference/'config.json');corpus,data,_=load(original,reference/'data')
     partition=np.load(reference/'data/endpoint_partition.npy');rng=np.random.default_rng(config['seed'])
     saved=torch.load(checkpoint,map_location=device,weights_only=False)
     if saved['scope']!=corpus.scope:raise ValueError('Mining model belongs to another tree')
@@ -209,9 +250,56 @@ class BranchReplay:
         if not len(self.tasks) or not permitted(corpus,data,partition,self.tasks).all():raise ValueError('Invalid training branch bank')
         expected=point_pairs(corpus,self.tasks)
         if not np.array_equal(self.pairs,expected):raise ValueError('Branch point relations differ from complete candidates')
-        self.rank_sampler=CoverageSampler(np.zeros(len(self.tasks)),rng,len(self.tasks),1.)
+        self.cycle_sampler = None
+        self.teacher_pairs = 0
+        ordinary_count = len(self.tasks)
+        if options.get('paired_cycle_bank'):
+            with np.load(options['paired_cycle_bank']) as archive:
+                cycles = np.unique(np.vstack([archive['observed'], archive['relabeled']]), axis=0)
+                teacher = (np.unique(archive['teacher'], axis=0) if 'teacher' in archive
+                           else np.empty((0, 3), dtype=np.int64))
+            self.cycle_pool_size = len(cycles)
+            combined = np.vstack((cycles, teacher))
+            near, far, goal = combined.T
+            pairs = np.stack([np.column_stack([near,goal]),np.column_stack([far,goal])],axis=1)
+            depth = corpus.distance(near,goal)
+            if (not len(cycles) or np.any(depth < 2) or not np.all(corpus.distance(far,goal) == depth+1)
+                    or not np.all((corpus.successors(near) == far[:,None]).any(axis=1))
+                    or not permitted(corpus,data,partition,pairs.reshape(-1,2)).all()):
+                raise ValueError('Paired cycle requires two adjacent, complete training decisions')
+            self.cycle_rows = np.arange(ordinary_count, ordinary_count + 2 * len(combined)).reshape(-1, 2)
+            self.tasks = np.vstack([self.tasks,pairs.reshape(-1,2)])
+            self.pairs = point_pairs(corpus,self.tasks)
+            groups = np.searchsorted([5, 10, 20], depth)
+            groups[self.cycle_pool_size:] += 4
+            self.cycle_sampler = GroupCoverageSampler(groups, rng)
+        self.rank_sampler=CoverageSampler(np.zeros(len(self.tasks)),rng,ordinary_count,1.)
         self.point_sampler=CoverageSampler(np.zeros(len(self.pairs)),rng,len(self.pairs),1.)
+        self.priority_fraction=float(options.get('priority_point_fraction',0.))
+        self.priority_sampler=None;self.priority_points=0
+        if self.priority_fraction:
+            if not 0 < self.priority_fraction < 1:raise ValueError('Priority points must retain broad replay')
+            with np.load(options['priority_pairs']) as archive:priority=archive['pairs']
+            ordered=self.pairs[:,0]*corpus.size+self.pairs[:,1]
+            query=priority[:,0]*corpus.size+priority[:,1]
+            self.priority_indices=np.searchsorted(ordered,query)
+            if (not len(priority) or np.any(self.priority_indices>=len(ordered))
+                    or not np.array_equal(ordered[self.priority_indices],query)):
+                raise ValueError('Priority pairs must belong to the complete training branch bank')
+            self.priority_sampler=CoverageSampler(np.zeros(len(priority)),rng,len(priority),1.)
         self.rank_draws=np.zeros(len(self.tasks),dtype=np.int64);self.point_draws=np.zeros(len(self.pairs),dtype=np.int64)
+        self.coupled_fraction = float(options.get('coupled_point_fraction', 0))
+        if not 0 <= self.coupled_fraction < 1:
+            raise ValueError('Coupled point sampling must preserve independent branch point draws')
+        self.coupled_groups = 0
+        if self.coupled_fraction:
+            if self.cycle_sampler is None and options['coupled_minimum_distance'] < 2:
+                raise ValueError('Coupled branch points must exclude goal self-pairs')
+            self.ordered_point_keys = self.pairs[:, 0] * corpus.size + self.pairs[:, 1]
+            if self.cycle_sampler is None:
+                self.task_distances = corpus.distance(self.tasks[:, 0], self.tasks[:, 1])
+        elif self.cycle_sampler is not None:
+            raise ValueError('Paired cycle replay requires a point budget for both complete decisions')
         self.fit={}
         for name in ('seed','branches'):
             rows=(fit_bank if fit_bank is not None else bank)['tasks_'+name]
@@ -220,20 +308,66 @@ class BranchReplay:
 
     def apply(self,pair,p,truth,target,tasks,r,point_origin,rank_origin):
         count=round(len(tasks)*self.options['decision_fraction']);slots=self.rng.choice(len(tasks),count,replace=False)
-        ri=self.rank_sampler.draw(count);pi=self.point_sampler.draw(self.options['point_count'])
+        budget = self.options['point_count']
+        width = self.corpus.max_candidates + 1
+        cycle_decisions = np.empty(0,dtype=np.int64)
+        if self.cycle_sampler is not None:
+            cycles = int(budget * self.coupled_fraction) // (2*width)
+            if cycles < 1 or 2*cycles >= count:
+                raise ValueError('Paired cycle quota must preserve ordinary ranking samples')
+            selected_pairs = self.cycle_sampler.draw(cycles)
+            self.teacher_pairs += int((selected_pairs >= self.cycle_pool_size).sum())
+            cycle_decisions = self.cycle_rows[selected_pairs].ravel()
+        ri = np.r_[self.rank_sampler.draw(count-len(cycle_decisions)),cycle_decisions]
+        coupled = np.empty(0, dtype=np.int64)
+        if self.coupled_fraction:
+            if self.cycle_sampler is None:
+                eligible = ri[self.task_distances[ri] >= self.options['coupled_minimum_distance']]
+                groups = int(budget * self.coupled_fraction) // width
+                if len(eligible) < groups:
+                    raise ValueError('Too few long branch decisions for the coupled point quota')
+                selected = self.tasks[self.rng.choice(eligible, groups, replace=False)]
+            else:
+                selected = self.tasks[cycle_decisions]
+            sources = np.column_stack([selected[:, 0], self.corpus.successors(selected[:, 0])])
+            encoded = (sources * self.corpus.size + selected[:, 1, None]).ravel()
+            coupled = np.searchsorted(self.ordered_point_keys, encoded)
+            if (np.any(coupled >= len(self.pairs)) or
+                    not np.array_equal(self.ordered_point_keys[coupled], encoded)):
+                raise ValueError('A coupled candidate is missing from the exact training-only point bank')
+            self.coupled_groups += len(selected)
+        priority_count=round((budget-len(coupled))*self.priority_fraction)
+        priority=(self.priority_indices[self.priority_sampler.draw(priority_count)]
+                  if priority_count else np.empty(0,dtype=np.int64))
+        self.priority_points+=priority_count
+        ordinary = self.point_sampler.draw(budget - len(coupled)-priority_count)
+        pi = np.r_[ordinary, priority, coupled]
+        origins = np.r_[np.full(len(ordinary), 6, dtype=np.uint8),
+                        np.full(len(priority), PRIORITY_POINT_ORIGIN, dtype=np.uint8),
+                        np.full(len(coupled), COUPLED_POINT_ORIGIN, dtype=np.uint8)]
         tasks=tasks.copy();r=r.copy();tasks[slots]=self.tasks[ri];r[slots]=-1;rank_origin[slots]=6
         extra=self.pairs[pi];labels=self.corpus.distance(extra[:,0],extra[:,1])
         np.add.at(self.rank_draws,ri,1);np.add.at(self.point_draws,pi,1)
         return (np.vstack([pair,extra]),np.r_[p,np.full(len(extra),-1,dtype=np.int64)],np.r_[truth,labels],
-            np.r_[target,labels],tasks,r,np.r_[point_origin,np.full(len(extra),6,dtype=np.uint8)],rank_origin)
+            np.r_[target,labels],tasks,r,np.r_[point_origin,origins],rank_origin)
 
     def state_dict(self):
         return dict(rng=self.rng.bit_generator.state,rank_sampler=self.rank_sampler.state_dict(),
-            point_sampler=self.point_sampler.state_dict(),rank_draws=self.rank_draws,point_draws=self.point_draws)
+            point_sampler=self.point_sampler.state_dict(),rank_draws=self.rank_draws,point_draws=self.point_draws,
+            coupled_groups=self.coupled_groups, teacher_pairs=self.teacher_pairs,
+            priority_points=self.priority_points,
+            priority_sampler=self.priority_sampler.state_dict() if self.priority_sampler is not None else None,
+            cycle_sampler=self.cycle_sampler.state_dict() if self.cycle_sampler is not None else None)
 
     def load_state_dict(self,state):
         self.rng.bit_generator.state=state['rng'];self.rank_sampler.load_state_dict(state['rank_sampler'])
         self.point_sampler.load_state_dict(state['point_sampler']);self.rank_draws=state['rank_draws'];self.point_draws=state['point_draws']
+        self.coupled_groups=state.get('coupled_groups',0)
+        self.teacher_pairs = state.get('teacher_pairs', 0)
+        self.priority_points=state.get('priority_points',0)
+        if self.priority_sampler is not None:self.priority_sampler.load_state_dict(state['priority_sampler'])
+        if self.cycle_sampler is not None:
+            self.cycle_sampler.load_state_dict(state['cycle_sampler'])
 
 
 def main():
@@ -242,7 +376,7 @@ def main():
     parser.add_argument('--checkpoint',type=Path);parser.add_argument('--merge-banks',nargs='+',type=Path)
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--device',default='cpu');args=parser.parse_args()
-    config=json.loads(args.config.read_text())
+    config=read_config(args.config)
     if args.merge_banks:
         if args.checkpoint:parser.error('Merge uses frozen banks, without another mining checkpoint')
         merge(config,args.reference,args.merge_banks,args.out)

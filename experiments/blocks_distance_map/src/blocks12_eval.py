@@ -8,6 +8,7 @@ import random
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, OracleBudgetExceeded, successors
 from .tree_supervision_eval import QScorer
@@ -90,7 +91,7 @@ def clear_sets(config, checkpoint, out, source_commit, device):
     """Frozen text questions plus disjoint seeded clearing cohorts; no training."""
     out.mkdir(parents=True, exist_ok=False)
     (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
-    suite = json.loads(Path(config["frozen_suite"]).read_text())
+    suite = read_config(Path(config["frozen_suite"]))
     frozen = [r for r in suite["cases"] if r["task"] == "blocks"]
     if len(frozen) != 40 or any(int(r["goal"]) != 0 or r.get("shape_options")
                                 or r["generation_placements"] != 12 for r in frozen):
@@ -149,7 +150,7 @@ def clear_sets(config, checkpoint, out, source_commit, device):
 
 def frozen_clear(config, checkpoint, out, source_commit, device):
     """Replay the fixed clearing benchmark without an oracle in execution."""
-    cases = json.loads(Path(config["cases"]).read_text())["cases"]
+    cases = read_config(Path(config["cases"]))["cases"]
     if (len(cases) != config["case_count"] or len({c["source"] for c in cases}) != len(cases)
             or len({c["id"] for c in cases}) != len(cases)
             or any(int(c["goal"]) != 0 for c in cases)):
@@ -201,7 +202,8 @@ def frozen_clear(config, checkpoint, out, source_commit, device):
     if config.get("historical_510_manifest"):
         from .full_graph_eval import historical_retention
         result["historical_510"] = historical_retention(config["historical_510_manifest"], checkpoint,
-                                                       config.get("historical_510_reference"))
+            config.get("historical_510_reference"),
+            coordinate_frame=config.get("historical_coordinate_frame", "absolute"))
     out.mkdir(parents=True, exist_ok=False)
     if config.get("diagnose_failures"):
         # Offline diagnosis starts only after ALL greedy executions finish.
@@ -244,7 +246,7 @@ def main():
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
     torch.set_num_threads(2)
-    run(json.loads(args.config.read_text()), args.checkpoint, args.out, args.source_commit, args.device)
+    run(read_config(args.config), args.checkpoint, args.out, args.source_commit, args.device)
 
 
 if __name__ == "__main__":

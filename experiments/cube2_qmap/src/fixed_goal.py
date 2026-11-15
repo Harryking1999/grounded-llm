@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.evaluate import decisions, pair_metrics, rollout
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, QMap
 from grounded_llm.tasks.cube2.environment import Cube2
@@ -33,12 +34,45 @@ def tensor_batch(parents, successors, depth, heldout):
                 goals=torch.zeros_like(indices[live, 0]), truth=depth[stars[live, 1:]])
 
 
+def fixed_output_rows(model, coordinates):
+    if not coordinates:
+        return None
+    width = model.network[-1].out_features
+    if len(set(coordinates)) != len(coordinates) or any(not 0 <= row < width for row in coordinates):
+        raise ValueError('Trainable output coordinates must be distinct existing rows')
+    frozen = torch.ones(width, dtype=torch.bool, device=next(model.parameters()).device)
+    frozen[coordinates] = False
+    return frozen
+
+
+def restrict_output_gradients(model, frozen):
+    if frozen is not None:
+        for name, parameter in model.named_parameters():
+            if name in ('network.4.weight', 'network.4.bias'):
+                parameter.grad[frozen] = 0
+            else:
+                parameter.grad.zero_()
+
+
+def clear_fixed_adam_moments(model, optimizer, frozen):
+    if frozen is not None:
+        for name, parameter in model.named_parameters():
+            for buffer in optimizer.state[parameter].values():
+                if not torch.is_tensor(buffer) or buffer.shape != parameter.shape:
+                    continue
+                if name in ('network.4.weight', 'network.4.bias'):
+                    buffer[frozen] = 0
+                else:
+                    buffer.zero_()
+
+
 class FixedGoalReplicas:
     """Split one original objective over replicas with device-resident rule data."""
-    def __init__(self, model, env, heldout, devices):
+    def __init__(self, model, env, heldout, devices, trainable_coordinates=()):
         if str(next(model.parameters()).device) != str(torch.device(devices[0])):
             raise ValueError('The primary replica must own the existing optimizer')
         self.models = [model]+[deepcopy(model).to(d) for d in devices[1:]]
+        self.fixed_coordinates = [fixed_output_rows(replica, trainable_coordinates) for replica in self.models]
         features = torch.as_tensor(env.features(np.arange(env.size)),device=devices[0],
                                    dtype=next(model.parameters()).dtype)
         self.features = [features]+[features.to(d) for d in devices[1:]]
@@ -61,6 +95,7 @@ class FixedGoalReplicas:
             h,r = batch_losses(self.models[i],self.features[i][batch['states']],batch,config)
             h,r = h*(len(batch['pairs'])/pairs),r*(len(batch['goals'])/tasks)
             (h+config['training']['rank_weight']*r).backward()
+            restrict_output_gradients(self.models[i], self.fixed_coordinates[i])
             return float(h.detach()),float(r.detach())
         values = replica_step(self.models,optimizer,worker,self.pool,config['training']['clip_norm'])
         device = self.features[0].device
@@ -201,36 +236,89 @@ def restoration_policy(model, env, config, device, feature_table=None):
     return predicted, next_state
 
 
+def underestimated_wrong_successors(env, heldout, predicted, parent_depth):
+    """Find underestimated expensive children involved in a real order inversion."""
+    sources = np.flatnonzero((env.depth == parent_depth) & ~heldout)
+    found = []
+    for start in range(0, len(sources), 32768):
+        children = env.successors(sources[start:start + 32768])
+        children = children[~heldout[children].any(-1)]
+        exact = env.depth[children]
+        estimate = predicted[children]
+        higher = (exact[:, :, None] > exact[:, None, :])
+        inverted = (estimate[:, :, None] <= estimate[:, None, :])
+        underestimate = (exact.astype(np.float32) - estimate) > .5
+        found.append(children[underestimate & (higher & inverted).any(-1)])
+    candidates = np.unique(np.concatenate(found)) if found else np.empty(0, dtype=np.int64)
+    return candidates[~heldout[env.successors(candidates)].any(-1)] if len(candidates) else candidates
+
+
 def failure_pool(env, heldout, pointer, *, predicted=None, retention_fraction=0., cycle_fraction=None,
-                 retention_limit=32768, retention_max_margin=.5):
+                 retention_limit=32768, retention_max_margin=.5, full_order=False,
+                 distance_error_threshold=None, order_focus_depths=(), order_focus_fraction=0.,
+                 cycle_basin_minimum_depth=None):
     """Wrong training stars, with extra exposure for exits trapping many starts."""
     from .policy_audit import two_cycle_basins
     allowed = ~heldout.copy()
     for start in range(0, env.size, 32768):
         ids = np.arange(start, min(env.size, start + 32768))
         allowed[ids] &= ~heldout[env.successors(ids)].any(-1)
-    wrong = env.depth[pointer].astype(int) != env.depth.astype(int) - 1
+    first_wrong = env.depth[pointer].astype(int) != env.depth.astype(int) - 1
+    wrong = first_wrong.copy()
+    order_wrong = np.zeros(env.size,dtype=bool)
+    distance_wrong = np.zeros(env.size,dtype=bool)
+    if full_order or distance_error_threshold is not None:
+        if predicted is None:raise ValueError('Expanded relation mining requires the frozen learned distances')
+        if distance_error_threshold is not None:
+            if distance_error_threshold<=0:raise ValueError('Distance replay threshold must be positive')
+            distance_wrong = np.abs(predicted-env.depth)>distance_error_threshold
+        if full_order:
+            for start in range(0,env.size,32768):
+                ids=np.arange(start,min(env.size,start+32768));children=env.successors(ids)
+                truth=env.depth[children];scores=predicted[children]
+                comparable=truth[:,:,None]<truth[:,None,:]
+                order_wrong[ids]=(comparable&(scores[:,:,None]>=scores[:,None,:])).any(axis=(1,2))
+        wrong |= order_wrong | distance_wrong
     allowed[0] = False
     parents = np.flatnonzero(allowed & wrong)
     if not len(parents):
         return parents, np.empty(0), dict(wrong_training_stars=0, cycle_exits=0)
+    if bool(order_focus_depths) != bool(order_focus_fraction) or not 0 <= order_focus_fraction < 1:
+        raise ValueError('Focused ordering replay needs explicit depths and a bounded quota')
+    if order_focus_fraction and (not full_order or cycle_fraction is None):
+        raise ValueError('Focused ordering replay needs complete ordering and a separate cycle quota')
     labels = two_cycle_basins(pointer)
     counts = np.bincount(labels[labels >= 0], minlength=env.size)
-    cyclic = pointer[pointer[parents]] == parents
+    cyclic = (pointer[pointer[parents]] == parents) & first_wrong[parents]
     representative = np.minimum(parents, pointer[parents])
     weights = np.ones(len(parents), dtype=float)
     weights[cyclic] += np.log1p(counts[representative[cyclic]])
+    if cycle_basin_minimum_depth is not None:
+        deep = labels[(labels >= 0) & (env.depth >= cycle_basin_minimum_depth)]
+        deep_counts = np.bincount(deep, minlength=env.size)
+        weights[cyclic] += 2 * np.log1p(deep_counts[representative[cyclic]])
     weights /= weights.sum()
     if cycle_fraction is not None:
         if not 0<cycle_fraction<1:raise ValueError('Cycle quota must lie strictly between zero and one')
-        other=~cyclic & (labels[parents]>=0)
+        other=~cyclic if full_order else ~cyclic & (labels[parents]>=0)
         if not other.any():other=~cyclic
         if cyclic.any() and other.any():
             focused=np.zeros_like(weights)
             focused[cyclic]=cycle_fraction*weights[cyclic]/weights[cyclic].sum()
             focused[other]=(1-cycle_fraction)*weights[other]/weights[other].sum()
+            if order_focus_fraction:
+                pools = [other & order_wrong[parents] & (env.depth[parents] == depth)
+                         for depth in order_focus_depths]
+                if all(pool.any() for pool in pools):
+                    focused[other] *= 1 - order_focus_fraction
+                    budget = (1 - cycle_fraction) * order_focus_fraction / len(pools)
+                    for pool in pools:
+                        focused[pool] += budget * weights[pool] / weights[pool].sum()
             weights=focused
     report = dict(wrong_training_stars=len(parents),
+        first_wrong_training_stars=int((allowed&first_wrong).sum()),
+        full_order_wrong_training_stars=int((allowed&order_wrong).sum()),
+        distance_wrong_training_stars=int((allowed&distance_wrong).sum()),
         cycle_exits=int(cyclic.sum()), failed_start_states=int((labels >= 0).sum()),
         by_depth=np.bincount(env.depth[parents], minlength=env.diameter+1).tolist())
     if retention_fraction:
@@ -241,10 +329,15 @@ def failure_pool(env, heldout, pointer, *, predicted=None, retention_fraction=0.
         margins=np.full(len(candidates),np.inf,dtype=np.float32)
         for start in range(0,len(candidates),32768):
             ids=candidates[start:start+32768];children=env.successors(ids)
-            optimal=env.depth[children].astype(int)==env.depth[ids,None].astype(int)-1
-            good=np.where(optimal,predicted[children],np.inf).min(-1)
-            other=np.where(~optimal,predicted[children],np.inf).min(-1)
-            margins[start:start+len(ids)]=other-good
+            if full_order:
+                truth=env.depth[children];scores=predicted[children]
+                comparable=truth[:,:,None]<truth[:,None,:]
+                margins[start:start+len(ids)]=np.where(comparable,scores[:,None,:]-scores[:,:,None],np.inf).min(axis=(1,2))
+            else:
+                optimal=env.depth[children].astype(int)==env.depth[ids,None].astype(int)-1
+                good=np.where(optimal,predicted[children],np.inf).min(-1)
+                other=np.where(~optimal,predicted[children],np.inf).min(-1)
+                margins[start:start+len(ids)]=other-good
         eligible=(margins>=0)&(margins<=retention_max_margin)
         depths=np.unique(env.depth[candidates[eligible]])
         quota,remainder=divmod(retention_limit,max(1,len(depths)))
@@ -263,6 +356,10 @@ def failure_pool(env, heldout, pointer, *, predicted=None, retention_fraction=0.
                       retained_correct_by_depth=np.bincount(env.depth[retained],minlength=env.diameter+1).tolist() if retained else [])
     cycle_mask=(pointer[pointer[parents]]==parents) & (env.depth[pointer[parents]].astype(int)!=env.depth[parents].astype(int)-1)
     report['cycle_probability']=float(weights[cycle_mask].sum())
+    if order_focus_fraction:
+        report['noncycle_order_probability_by_depth'] = {
+            str(depth): float(weights[~cycle_mask & order_wrong[parents] & (env.depth[parents] == depth)].sum())
+            for depth in order_focus_depths}
     return parents,weights,report
 
 
@@ -325,11 +422,15 @@ def main():
     parser.add_argument('--retarget-replay',action='store_true',help='Change only the cycle replay quota at a complete epoch')
     parser.add_argument('--enforce-inverse',action='store_true',help='Enable exact inverse-vector projection at a complete epoch')
     parser.add_argument('--checkpoint',type=Path,help='Warm-start a new fixed-goal condition with its Adam state')
+    parser.add_argument('--weights-only-warm-start',action='store_true',
+                        help='Explicitly start fresh Adam from a selected inference checkpoint')
     parser.add_argument('--devices',nargs='+')
     parser.add_argument("--smoke-steps", type=int, default=0)
     args = parser.parse_args()
+    if args.weights_only_warm_start and (args.checkpoint is None or args.resume_run is not None):
+        raise ValueError('Weights-only initialization needs a checkpoint and a new output')
     if (args.retarget_replay or args.enforce_inverse) and args.resume_run is None:raise ValueError('Structural or replay continuation requires a complete run to resume')
-    config = json.loads(args.contract.read_text())
+    config = read_config(args.contract)
     if config["rules"]["fixed_goal"] != 0:
         raise ValueError("This task is restoration to canonical solved state zero")
     torch.set_num_threads(2)
@@ -340,6 +441,20 @@ def main():
     torch.manual_seed(config["seed"])
     model = QMap(env.feature_dim, **config["model"], cap=env.diameter).to(args.device)
     options = config["training"]
+    successor_focus = options.get('underestimated_successor_replay')
+    if successor_focus and (not options.get('failure_replay_size') or
+                            successor_focus['maximum_passes_per_epoch'] < 1 or
+                            not 0 < successor_focus['maximum_balanced_fraction'] < 1):
+        raise ValueError('Underestimated-successor replay needs a refreshed bounded replay budget')
+    focused_successors = np.empty(0, dtype=np.int64)
+    trainable_coordinates = options.get('trainable_output_coordinates', [])
+    if trainable_coordinates and args.checkpoint is None and args.resume_run is None:
+        raise ValueError('Restricted output fitting requires a preserved parent model')
+    frozen_coordinates = fixed_output_rows(model, trainable_coordinates)
+    replay_depths = options.get('balanced_replay_depths')
+    if replay_depths and (len(set(replay_depths)) != len(replay_depths)
+                         or any(depth < 1 or depth > env.diameter for depth in replay_depths)):
+        raise ValueError('Balanced replay depths must be unique physical distance layers')
     optimizer = torch.optim.Adam(model.parameters(), lr=options["learning_rate"])
     starting_epoch, starting_step = 0, 0
     replay_parents, replay_probabilities, replay_report = np.empty(0,dtype=np.int64), np.empty(0), {}
@@ -347,16 +462,21 @@ def main():
     if args.checkpoint is not None:
         if args.resume_run is not None:raise ValueError('Use either warm start or interrupted-run resume')
         saved = torch.load(args.checkpoint,map_location='cpu',weights_only=False)
-        if saved['task'] != env.name or saved['model_config'] != config['model'] or 'optimizer' not in saved:
+        if (saved['task'] != env.name or saved['model_config'] != config['model']
+                or ('optimizer' not in saved and not args.weights_only_warm_start)):
             raise ValueError('Warm start requires the matching complete selected Q and Adam')
-        model.load_state_dict(saved['model']);optimizer.load_state_dict(saved['optimizer'])
+        model.load_state_dict(saved['model'])
+        if not args.weights_only_warm_start:
+            optimizer.load_state_dict(saved['optimizer'])
         for group in optimizer.param_groups:group['lr'] = options['learning_rate']
         parent = dict(checkpoint=str(args.checkpoint),source_commit=saved['source_commit'],
-                      optimizer_step=max(int(v['step']) for v in saved['optimizer']['state'].values()))
+                      optimizer_step=(0 if args.weights_only_warm_start else
+                          max(int(v['step']) for v in saved['optimizer']['state'].values())),
+                      initialization='selected_weights_fresh_Adam' if args.weights_only_warm_start else 'complete_Adam')
         if saved.get('fixed_goal') == 0 and 'rng' in saved:
             rng.bit_generator.state = saved['rng']
     if args.resume_run:
-        validate_resume_contract(json.loads((args.resume_run / "contract.json").read_text()),config,args.retarget_replay,args.enforce_inverse)
+        validate_resume_contract(read_config(args.resume_run / "contract.json"),config,args.retarget_replay,args.enforce_inverse)
         saved = torch.load(args.resume_run / "last.pt", map_location="cpu", weights_only=False)
         starting_epoch, starting_step = saved["epoch"], saved.get('continuation_step',saved['step'])
         parent = saved.get('parent')
@@ -368,7 +488,10 @@ def main():
         rng.bit_generator.state = saved["rng"]
         if saved.get('failure_replay'):
             replay_parents, replay_probabilities, replay_report = saved['failure_replay']
+        if successor_focus:
+            focused_successors = saved['focused_successors']
         if args.retarget_replay or args.enforce_inverse:replay_report={}
+    clear_fixed_adam_moments(model, optimizer, frozen_coordinates)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "contract.json").write_text(json.dumps(config, indent=2) + "\n")
     np.savez_compressed(args.out / "split.npz", mask=mask, **cohorts)
@@ -384,10 +507,24 @@ def main():
                 tasks = packed[name]
                 relative_cohorts[name] = np.column_stack((env.relative(tasks[:,1],tasks[:,0]),
                                                          np.zeros(len(tasks),dtype=np.int64)))
+    if options.get('protect_fixed_relative_cohorts'):
+        if not relative_cohorts:
+            raise ValueError('Relative-cohort protection requires the existing fixed queries')
+        parents = np.unique(np.concatenate([rows[:,0] for rows in relative_cohorts.values()]))
+        protected = np.unique(np.r_[parents,env.successors(parents).ravel()])
+        heldout[protected[protected!=0]] = True
+        layers = [layer[~heldout[layer]] for layer in layers]
+        result['fixed_relative_protected_labels'] = int(heldout.sum())
+        result['supervised_state_count'] = int((~heldout).sum())
+        result['heldout_state_count'] = int(heldout.sum())
+        np.savez_compressed(args.out/'split.npz',mask=mask,heldout=heldout,**cohorts)
+    replay_layers = [layers[0],*(layers[depth] for depth in replay_depths)] if replay_depths else layers
+    if any(not len(layer) for layer in replay_layers):
+        raise ValueError('Balanced replay requested an empty protected training layer')
     parallel = None
     if args.devices:
         if options['paths_per_batch']:raise ValueError('Device-resident restoration uses solved-goal labels only')
-        parallel = FixedGoalReplicas(model,env,heldout,args.devices)
+        parallel = FixedGoalReplicas(model,env,heldout,args.devices,trainable_coordinates)
     best_validation = (-1,float('-inf'))
     if args.resume_run and not args.enforce_inverse:
         previous_summary=json.loads((args.resume_run/'summary.json').read_text())
@@ -438,11 +575,14 @@ def main():
             "fixed_goal": 0, "epoch": epoch, "step": step+(parent['optimizer_step'] if parent else 0),
             'continuation_step':step,'parent':parent,"smoke_steps": args.smoke_steps,
             'failure_replay':(replay_parents,replay_probabilities,replay_report),
+            'focused_successors':focused_successors,
             "model": model.state_dict(), "optimizer": optimizer.state_dict(), "rng": rng.bit_generator.state}, temporary)
         temporary.replace(args.out / filename)
 
     with (args.out / "progress.jsonl").open("w") as log:
         inspect(starting_epoch, log)
+        if options.get('acceptance_every_epochs'):
+            save(starting_epoch,f'acceptance_epoch_{starting_epoch:04d}.pt')
         completed = starting_epoch
         for epoch in range(starting_epoch + 1, options["epochs"] + 1):
             if options.get('failure_replay_size') and (not replay_report or
@@ -453,16 +593,38 @@ def main():
                     predicted=predicted,retention_fraction=options.get('failure_retention_fraction',0.),
                     cycle_fraction=options.get('failure_cycle_fraction'),
                     retention_limit=options.get('failure_retention_limit',32768),
-                    retention_max_margin=options.get('failure_retention_max_margin',.5))
+                    retention_max_margin=options.get('failure_retention_max_margin',.5),
+                    full_order=options.get('mine_full_candidate_order',False),
+                    distance_error_threshold=options.get('failure_distance_error_threshold'),
+                    order_focus_depths=options.get('failure_order_focus_depths',()),
+                    order_focus_fraction=options.get('failure_order_focus_fraction',0.),
+                    cycle_basin_minimum_depth=options.get('failure_cycle_basin_minimum_depth'))
+                if successor_focus:
+                    focused_successors = underestimated_wrong_successors(
+                        env, heldout, predicted, successor_focus['parent_depth'])
+                    replay_report['underestimated_inverting_successors'] = len(focused_successors)
                 row = dict(epoch=epoch,failure_replay=replay_report)
                 log.write(json.dumps(row)+'\n');log.flush();print(json.dumps(row),flush=True)
             order = rng.permutation(env.size)
-            for start in range(0, env.size, options["parent_batch_size"]):
+            focused_batches = None
+            if successor_focus and len(focused_successors):
+                updates = (env.size + options['parent_batch_size'] - 1) // options['parent_batch_size']
+                target = min(int(options['balanced_replay_size'] * successor_focus['maximum_balanced_fraction']) * updates,
+                             len(focused_successors) * successor_focus['maximum_passes_per_epoch'])
+                passes = (target + len(focused_successors) - 1) // len(focused_successors)
+                if target:
+                    focused_batches = np.array_split(
+                        np.concatenate([rng.permutation(focused_successors) for _ in range(passes)])[:target], updates)
+            for batch_index, start in enumerate(range(0, env.size, options["parent_batch_size"])):
                 parents = order[start:start + options["parent_batch_size"]]
-                replay = balanced_parents(layers, options["balanced_replay_size"], step * options["balanced_replay_size"], rng)
-                all_parents = np.r_[parents, replay]
+                focused = focused_batches[batch_index] if focused_batches is not None else np.empty(0, dtype=np.int64)
+                replay = balanced_parents(replay_layers, options["balanced_replay_size"] - len(focused),
+                                          step * options["balanced_replay_size"], rng)
+                all_parents = np.r_[parents, replay, focused]
                 if options.get('failure_replay_size') and len(replay_parents):
-                    failures = rng.choice(replay_parents,options['failure_replay_size'],p=replay_probabilities)
+                    failures = rng.choice(replay_parents,options['failure_replay_size'],p=replay_probabilities,
+                        replace=(not options.get('unique_failure_draws',False)
+                                 or len(replay_parents)<options['failure_replay_size']))
                     all_parents = np.r_[all_parents,failures]
                 begin = time.monotonic()
                 if parallel:
@@ -475,6 +637,7 @@ def main():
                     loss = huber + options["rank_weight"] * rank
                     optimizer.zero_grad(set_to_none=True)
                     loss.backward()
+                    restrict_output_gradients(model, frozen_coordinates)
                     torch.nn.utils.clip_grad_norm_(model.parameters(), options["clip_norm"])
                     optimizer.step()
                 step += 1
@@ -483,6 +646,11 @@ def main():
                            "huber": float(huber.detach()), "rank_ce": float(rank.detach()),
                            "goal_pairs": batch["goal_pair_count"], "path_pairs": batch["path_pair_count"],
                            'update_seconds':time.monotonic()-begin,'replicas':len(parallel.models) if parallel else 1}
+                    if options.get('failure_replay_size') and len(replay_parents):
+                        row['extra_replay_parents']=len(failures)
+                        row['extra_replay_unique_parents']=len(np.unique(failures))
+                    if successor_focus:
+                        row['underestimated_successor_parents'] = len(focused)
                     log.write(json.dumps(row) + "\n")
                     log.flush()
                     print(json.dumps(row), flush=True)
@@ -492,6 +660,8 @@ def main():
                 completed = epoch
             inspect(epoch if not args.smoke_steps else completed, log)
             save(completed)
+            if options.get('acceptance_every_epochs') and completed % options['acceptance_every_epochs'] == 0:
+                save(completed,f'acceptance_epoch_{completed:04d}.pt')
             if args.smoke_steps:
                 break
             minimum=options.get('minimum_epochs',0)+(starting_epoch if args.enforce_inverse else 0)

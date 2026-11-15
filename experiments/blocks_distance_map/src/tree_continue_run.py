@@ -1,4 +1,5 @@
 """Resume the same Q and Adam state with clear-goal and long-fork supervision."""
+from grounded_llm.core.config import read_config
 import argparse
 import json
 from pathlib import Path
@@ -176,7 +177,7 @@ def main():
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--train-only", action="store_true")
     args = parser.parse_args()
-    run(json.loads(args.config.read_text()), args.out, args.source_commit, args.device,
+    run(read_config(args.config), args.out, args.source_commit, args.device,
         args.max_boards, args.prepare_only, args.train_only)
 
 

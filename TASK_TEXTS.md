@@ -73,7 +73,7 @@ Reason: The current board exactly matches the goal; no further removal is needed
 
 #### SOTA 组／32B 组
 
-采用上面的共享任务描述与规则。按用户确定的完整计划条件，一次输出剩余动作，无中途环境反馈：
+采用上面的共享任务描述与规则，一次输出剩余动作，无中途环境反馈：
 
 ```text
 Plan the complete remaining sequence from the current board and output it once. There is no intermediate feedback; the judge stops at the first illegal action.
@@ -82,6 +82,157 @@ Use "solved" when your sequence reaches the goal; if already at the goal, output
 ```
 
 动作使用物理参数而非本轮候选 ID；不要求 `board_after`。已在目标时使用 `{"actions":[],"final_status":"solved"}`。输出预算以对应实验正式配置为准。与地图／CoT 逐轮条件的反馈方式不同，报告时注明。旧 SOTA／32B 整段计划条件还使用过不同形状目录与空目标。
+
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
+#### 第二阶段序列排序：规则
+
+完整排序使用下述共用要求；运行时加入一行 `Example: ...` 示范。
+
+```text
+Rank current together with every legal candidate by remaining map distance to goal, from closest to farthest.
+Return only current and candidate IDs separated by spaces, with no explanation.
+Use current exactly once and every given candidate ID exactly once. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：问法
+
+前八行训练，第九、十行开发，最后两行最终测试。每步输出 current 和全部一步合法候选。
+
+```text
+Order current and all legal candidates by remaining map distance to goal, closest first.
+What is the complete nearest-to-farthest ordering of current and candidates 1 through {N}?
+Start with the item nearest to goal and continue until current and every legal candidate have been listed.
+Write a sequence of current and all legal candidates in which each item is no farther from goal than the next.
+Place current at its distance-correct position among all legal candidates and return the complete closest-first sequence.
+Compare current with all of its immediate legal successors, and list every item from nearer to farther from goal.
+Arrange current and candidates 1 through {N} so that remaining map distance to goal never decreases from left to right.
+Return a permutation of current and candidates 1 through {N}, sorted by remaining map distance to goal from smallest to largest.
+Give the full distance ordering of current and the {N} legal candidates, with items farther from goal appearing later.
+How should current and all candidate IDs be arranged when the closest item must come first and the farthest last?
+Using the map, produce the complete ordering of current and all {N} candidates such that nearer-to-goal items precede farther-to-goal items.
+Which sequence contains current and each legal candidate once, going from the smallest remaining map distance to the largest?
+```
+
+#### 第二阶段序列排序：前缀规则
+
+```text
+Compare current and every legal candidate by remaining map distance to goal. Output only the requested closest items, from closest to farthest.
+Return only current or candidate IDs separated by spaces, with no explanation or repeated items.
+Include current only if it belongs in the requested prefix. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：最近候选输入
+
+```text
+This state has {N} legal candidates. The map provides current, goal, and only these {M} candidate IDs: {IDS}.
+Compare current and the provided candidates by their distance to goal. Return the {K} closest items in order, using their original IDs or current. Do not output unavailable IDs or repeat an item.
+```
+
+#### 第二阶段序列排序：最近候选规则
+
+```text
+Compare current and every provided candidate by remaining map distance to goal. Output only the requested closest items, from closest to farthest.
+Return only current or provided candidate IDs separated by spaces, with no explanation or repeated items.
+Include current only if it belongs in the requested prefix. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：前缀问法
+
+前八行训练，第九、十行开发，最后两行最终测试。
+
+```text
+Order current and all legal candidates by remaining map distance to goal and return the first {K}.
+What are the {K} nearest items among current and candidates 1 through {N}, in order?
+Start with the item nearest to goal and stop after listing {K} items.
+Write the closest-first sequence of {K} items from current and the legal candidates.
+Place current at its distance-correct position among all legal candidates and return the closest {K} items.
+Compare current with all of its immediate legal successors and list the {K} nearest items in order.
+From current and candidates 1 through {N}, return the nearest {K} items with distance nondecreasing.
+Return the first {K} items of the nearest-to-farthest ordering of current and candidates 1 through {N}.
+Give the first {K} items of the distance ordering of current and the {N} legal candidates.
+Which {K} items are closest to goal among current and all candidate IDs, from closest to farthest?
+Using the map, return the closest {K} items from current and all {N} candidates, in distance order.
+List the {K} nearest items once each, from the smallest remaining map distance to the largest.
+```
+
+#### 两阶段直接执行：few-shot 格式示例
+
+三个固定格式示例用于未训练第三阶段的直接执行评测，覆盖动作、并列排序和停止。示例中的顺序与动作仅描述示例；当前测试题的距离、名次和最佳候选不进入输入。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "Use the following three demonstrations to learn the response format. Their stated rankings and decisions apply only to the demonstrations. For the real task, read its own map and legal action IDs."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 1. Legal candidate IDs: 1, 2, 3. Demonstration map ordering: 2, current, 1, 3. Demonstration decision: execute candidate 2."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 2 < current < 1 < 3.\nReason: Candidate 2 is legal and is the closest candidate to the goal.\n<action>2</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 2. Legal candidate IDs: 1, 2, 3, 4. Demonstration map ordering: 3 and 4 tie, then 1, then current, then 2. Demonstration decision: execute candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 3 = 4 < 1 < current < 2.\nReason: Candidate 3 is a legal closest candidate.\n<action>3</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 3. The current state exactly matches the complete goal. Demonstration decision: stop."
+  },
+  {
+    "role": "assistant",
+    "content": "Reason: The current state exactly matches the complete goal.\n<done/>"
+  }
+]
+```
+
+
+#### 第二阶段候选比较：规则
+
+```text
+Compare only the two named items using their map distance to the goal. Return their two original identifiers separated by one space, nearest first. Either order is allowed for a distance tie. Do not output other identifiers or explanations.
+```
+
+#### 第二阶段候选比较：问法
+
+```text
+This state has {N} legal candidates with their original action identifiers. Compare {A} and {B}. Return only these two identifiers, nearer to the goal first. The current and goal slots provide context.
+```
 
 
 ### 数据说明例
@@ -329,11 +480,11 @@ Reason: The current board exactly matches the goal; no further removal is needed
 
 ### 寻路：任务文字与监督格式
 
-状态：本任务全部文本已确认。按用户统一规则，无地图组直接去掉地图排序，保留相同 Reason 与动作；不单独重复确认。
+无地图组省去地图排序，保留相同 Reason 与动作格式。
 
 #### 共享任务描述与规则
 
-各组使用以下同一段描述与规则。按用户决定删除允许重访的说明，不添加禁止重访的限制，也不改变环境合法动作。
+各组共用以下描述与规则，合法动作由环境提供。
 
 ```text
 Find a valid path from the initial node to the goal node, as short as you can.
@@ -368,7 +519,7 @@ Candidate numbers may change between turns; use only the numbers above.
 
 #### SOTA 组／32B 组：输出格式
 
-共享同一任务描述与规则，按用户确认的格式一次输出完整剩余计划，无中途反馈。
+共享同一任务描述与规则，一次输出完整剩余计划，无中途反馈。
 
 ```text
 Plan the complete remaining sequence from the current node and output it once. There is no intermediate feedback; the judge stops at the first illegal action.
@@ -404,6 +555,179 @@ Reason: The current node is the goal; no further move is needed.
 ##### 无地图 CoT 组
 
 使用上面相同的 Reason、到达句式和停止答案，只去掉地图排序行，即 R→A。
+
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
+#### 第二阶段序列排序：规则
+
+完整排序使用下述共用要求；运行时加入一行 `Example: ...` 示范。
+
+```text
+Rank current together with every legal candidate by remaining map distance to goal, from closest to farthest.
+Return only current and candidate IDs separated by spaces, with no explanation.
+Use current exactly once and every given candidate ID exactly once. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：问法
+
+前八行训练，第九、十行开发，最后两行最终测试。每步输出 current 和全部一步合法候选。
+
+```text
+Order current and all legal candidates by remaining map distance to goal, closest first.
+What is the complete nearest-to-farthest ordering of current and candidates 1 through {N}?
+Start with the item nearest to goal and continue until current and every legal candidate have been listed.
+Write a sequence of current and all legal candidates in which each item is no farther from goal than the next.
+Place current at its distance-correct position among all legal candidates and return the complete closest-first sequence.
+Compare current with all of its immediate legal successors, and list every item from nearer to farther from goal.
+Arrange current and candidates 1 through {N} so that remaining map distance to goal never decreases from left to right.
+Return a permutation of current and candidates 1 through {N}, sorted by remaining map distance to goal from smallest to largest.
+Give the full distance ordering of current and the {N} legal candidates, with items farther from goal appearing later.
+How should current and all candidate IDs be arranged when the closest item must come first and the farthest last?
+Using the map, produce the complete ordering of current and all {N} candidates such that nearer-to-goal items precede farther-to-goal items.
+Which sequence contains current and each legal candidate once, going from the smallest remaining map distance to the largest?
+```
+
+#### 两阶段直接执行：few-shot 格式示例
+
+三个固定格式示例用于未训练第三阶段的直接执行评测，覆盖动作、并列排序和停止。示例中的顺序与动作仅描述示例；当前测试题的距离、名次和最佳候选不进入输入。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "Use the following three demonstrations to learn the response format. Their stated rankings and decisions apply only to the demonstrations. For the real task, read its own map and legal action IDs."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 1. Legal candidate IDs: 1, 2, 3. Demonstration map ordering: 2, current, 1, 3. Demonstration decision: execute candidate 2."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 2 < current < 1 < 3.\nReason: Candidate 2 is legal and is the closest candidate to the goal.\n<action>2</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 2. Legal candidate IDs: 1, 2, 3, 4. Demonstration map ordering: 3 and 4 tie, then 1, then current, then 2. Demonstration decision: execute candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 3 = 4 < 1 < current < 2.\nReason: Candidate 3 is a legal closest candidate.\n<action>3</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 3. The current state exactly matches the complete goal. Demonstration decision: stop."
+  },
+  {
+    "role": "assistant",
+    "content": "Reason: The current state exactly matches the complete goal.\n<done/>"
+  }
+]
+```
+
+
+#### 第二阶段候选比较：规则
+
+```text
+Compare only the two named items using their map distance to the goal. Return their two original identifiers separated by one space, nearest first. Either order is allowed for a distance tie. Do not output other identifiers or explanations.
+```
+
+#### 第二阶段候选比较：问法
+
+```text
+This state has {N} legal candidates with their original action identifiers. Compare {A} and {B}. Return only these two identifiers, nearer to the goal first. The current and goal slots provide context.
+```
+
+
+#### 第二阶段序列排序：前缀规则
+
+```text
+Compare current and every legal candidate by remaining map distance to goal. Output only the requested closest items, from closest to farthest.
+Return only current or candidate IDs separated by spaces, with no explanation or repeated items.
+Include current only if it belongs in the requested prefix. Do not include goal as a separate item.
+```
+
+
+#### 第二阶段序列排序：前缀问法
+
+```text
+Order current and all legal candidates by remaining map distance to goal and return the first {K}.
+What are the {K} nearest items among current and candidates 1 through {N}, in order?
+Start with the item nearest to goal and stop after listing {K} items.
+Write the closest-first sequence of {K} items from current and the legal candidates.
+Place current at its distance-correct position among all legal candidates and return the closest {K} items.
+Compare current with all of its immediate legal successors and list the {K} nearest items in order.
+From current and candidates 1 through {N}, return the nearest {K} items with distance nondecreasing.
+Return the first {K} items of the nearest-to-farthest ordering of current and candidates 1 through {N}.
+Give the first {K} items of the distance ordering of current and the {N} legal candidates.
+Which {K} items are closest to goal among current and all candidate IDs, from closest to farthest?
+Using the map, return the closest {K} items from current and all {N} candidates, in distance order.
+List the {K} nearest items once each, from the smallest remaining map distance to the largest.
+```
+
+#### 两阶段直接执行：排序控制 few-shot
+
+沿用阶段二排序输入和输出格式，额外给出三个格式示例。控制器执行生成排序中的首个候选 ID，环境相等检查终止；该条件测动作到达，不把环境终止记为模型学会停止。原生动作／停止标签的 few-shot 条件另报。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "The following demonstrations show the existing ranking format. Output only the ordered current/candidate items separated by spaces. Demonstration order information applies only to that demonstration. The controller executes the first numeric candidate in the real ranking; the environment checks whether the goal has been reached."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: three candidates, IDs 1 to 3. Example order from nearest to farthest is candidate 2, current, candidate 1, candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "2 current 1 3"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: four candidates, IDs 1 to 4. Candidates 3 and 4 tie for nearest, then 1, then current, then 2. Either order within a tie is allowed."
+  },
+  {
+    "role": "assistant",
+    "content": "3 4 1 current 2"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: one candidate with ID 1. Current is closer than candidate 1."
+  },
+  {
+    "role": "assistant",
+    "content": "current 1"
+  }
+]
+```
 
 
 ### 数据说明例
@@ -465,7 +789,7 @@ Reason: The current node is the goal; no further move is needed.
 
 ### 汉诺塔：任务文字与监督格式
 
-状态：整套文本已由用户确认，动作包含盘编号。当前八盘环境、训练与选定Qmap已完成；正式评测的目标限定为指定柱上的整塔，起点可以是任意合法状态。权重与适用范围见[选用记录](tasks/hanoi/Qmap/selection.json)。
+动作包含盘编号。八盘正式评测从任意合法起点到指定柱上的整塔；权重与适用范围见[选用记录](tasks/hanoi/Qmap/selection.json)。
 
 #### 共享任务描述与规则
 
@@ -552,6 +876,36 @@ Reason: The current configuration exactly matches the goal; no further move is n
 <done/>
 ```
 
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
 
 ### 数据说明例
 
@@ -612,7 +966,7 @@ Reason: The current configuration exactly matches the goal; no further move is n
 
 ### 二阶魔方：任务文字与监督格式
 
-状态：用户已确定参考 XoT，采用六面 `2×2` 数字矩阵和动作前后示例作为 LLM 侧表示。共享规则、每轮更新、完整计划输出和监督答案已补齐，用户已授权使用当前文字开展纯文字基线。双向贴纸转换已实现并检查；Q 编码器继续使用角块身份与朝向的 192 维独热输入。
+LLM 侧采用六面 `2×2` 数字矩阵和动作前后示例；Q 编码器采用角块身份与朝向的 192 维独热输入。本文维护共享规则、每轮更新、完整计划输出和监督答案。
 
 #### 共享任务描述与规则
 
@@ -847,6 +1201,179 @@ Reason: The current cube state exactly matches the goal; no further turn is need
 
 无地图 CoT 组直接去掉排序行，保留相同 Reason、动作和停止标签。以上均为简短 R＋A 监督，复原和任意可达目标共用文字格式，但数据与结果分别报告。
 
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
+#### 第二阶段序列排序：规则
+
+完整排序使用下述共用要求；运行时加入一行 `Example: ...` 示范。
+
+```text
+Rank current together with every legal candidate by remaining map distance to goal, from closest to farthest.
+Return only current and candidate IDs separated by spaces, with no explanation.
+Use current exactly once and every given candidate ID exactly once. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：问法
+
+前八行训练，第九、十行开发，最后两行最终测试。每步输出 current 和全部一步合法候选。
+
+```text
+Order current and all legal candidates by remaining map distance to goal, closest first.
+What is the complete nearest-to-farthest ordering of current and candidates 1 through {N}?
+Start with the item nearest to goal and continue until current and every legal candidate have been listed.
+Write a sequence of current and all legal candidates in which each item is no farther from goal than the next.
+Place current at its distance-correct position among all legal candidates and return the complete closest-first sequence.
+Compare current with all of its immediate legal successors, and list every item from nearer to farther from goal.
+Arrange current and candidates 1 through {N} so that remaining map distance to goal never decreases from left to right.
+Return a permutation of current and candidates 1 through {N}, sorted by remaining map distance to goal from smallest to largest.
+Give the full distance ordering of current and the {N} legal candidates, with items farther from goal appearing later.
+How should current and all candidate IDs be arranged when the closest item must come first and the farthest last?
+Using the map, produce the complete ordering of current and all {N} candidates such that nearer-to-goal items precede farther-to-goal items.
+Which sequence contains current and each legal candidate once, going from the smallest remaining map distance to the largest?
+```
+
+#### 两阶段直接执行：few-shot 格式示例
+
+三个固定格式示例用于未训练第三阶段的直接执行评测，覆盖动作、并列排序和停止。示例中的顺序与动作仅描述示例；当前测试题的距离、名次和最佳候选不进入输入。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "Use the following three demonstrations to learn the response format. Their stated rankings and decisions apply only to the demonstrations. For the real task, read its own map and legal action IDs."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 1. Legal candidate IDs: 1, 2, 3. Demonstration map ordering: 2, current, 1, 3. Demonstration decision: execute candidate 2."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 2 < current < 1 < 3.\nReason: Candidate 2 is legal and is the closest candidate to the goal.\n<action>2</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 2. Legal candidate IDs: 1, 2, 3, 4. Demonstration map ordering: 3 and 4 tie, then 1, then current, then 2. Demonstration decision: execute candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 3 = 4 < 1 < current < 2.\nReason: Candidate 3 is a legal closest candidate.\n<action>3</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 3. The current state exactly matches the complete goal. Demonstration decision: stop."
+  },
+  {
+    "role": "assistant",
+    "content": "Reason: The current state exactly matches the complete goal.\n<done/>"
+  }
+]
+```
+
+
+#### 第二阶段候选比较：规则
+
+```text
+Compare only the two named items using their map distance to the goal. Return their two original identifiers separated by one space, nearest first. Either order is allowed for a distance tie. Do not output other identifiers or explanations.
+```
+
+#### 第二阶段候选比较：问法
+
+```text
+This state has {N} legal candidates with their original action identifiers. Compare {A} and {B}. Return only these two identifiers, nearer to the goal first. The current and goal slots provide context.
+```
+
+
+#### 第二阶段序列排序：前缀规则
+
+```text
+Compare current and every legal candidate by remaining map distance to goal. Output only the requested closest items, from closest to farthest.
+Return only current or candidate IDs separated by spaces, with no explanation or repeated items.
+Include current only if it belongs in the requested prefix. Do not include goal as a separate item.
+```
+
+
+#### 第二阶段序列排序：前缀问法
+
+```text
+Order current and all legal candidates by remaining map distance to goal and return the first {K}.
+What are the {K} nearest items among current and candidates 1 through {N}, in order?
+Start with the item nearest to goal and stop after listing {K} items.
+Write the closest-first sequence of {K} items from current and the legal candidates.
+Place current at its distance-correct position among all legal candidates and return the closest {K} items.
+Compare current with all of its immediate legal successors and list the {K} nearest items in order.
+From current and candidates 1 through {N}, return the nearest {K} items with distance nondecreasing.
+Return the first {K} items of the nearest-to-farthest ordering of current and candidates 1 through {N}.
+Give the first {K} items of the distance ordering of current and the {N} legal candidates.
+Which {K} items are closest to goal among current and all candidate IDs, from closest to farthest?
+Using the map, return the closest {K} items from current and all {N} candidates, in distance order.
+List the {K} nearest items once each, from the smallest remaining map distance to the largest.
+```
+
+#### 两阶段直接执行：排序控制 few-shot
+
+沿用阶段二排序输入和输出格式，额外给出三个格式示例。控制器执行生成排序中的首个候选 ID，环境相等检查终止；该条件测动作到达，不把环境终止记为模型学会停止。原生动作／停止标签的 few-shot 条件另报。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "The following demonstrations show the existing ranking format. Output only the ordered current/candidate items separated by spaces. Demonstration order information applies only to that demonstration. The controller executes the first numeric candidate in the real ranking; the environment checks whether the goal has been reached."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: three candidates, IDs 1 to 3. Example order from nearest to farthest is candidate 2, current, candidate 1, candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "2 current 1 3"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: four candidates, IDs 1 to 4. Candidates 3 and 4 tie for nearest, then 1, then current, then 2. Either order within a tie is allowed."
+  },
+  {
+    "role": "assistant",
+    "content": "3 4 1 current 2"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: one candidate with ID 1. Current is closer than candidate 1."
+  },
+  {
+    "role": "assistant",
+    "content": "current 1"
+  }
+]
+```
+
 
 ### 数据说明例
 
@@ -885,7 +1412,7 @@ Reason: The current cube state exactly matches the goal; no further turn is need
 
 ### 8-Puzzle：任务文字与监督格式
 
-状态：参考 [XoT 提示词](https://github.com/microsoft/Everything-of-Thoughts-XoT/blob/main/xot_all_in_one/xot/prompter/prompts/prompts_npuzzle.py)的 3×3 数字表示与空格移动方向，按用户要求不加入动作示例，并精简冗余说明。用户已授权使用当前文字开展纯文字基线；目标说明例沿用其左上角为空格的布局，不继承其九步题集／预算。
+参考 [XoT 提示词](https://github.com/microsoft/Everything-of-Thoughts-XoT/blob/main/xot_all_in_one/xot/prompter/prompts/prompts_npuzzle.py)的 3×3 数字表示与空格移动方向，目标示例为空格位于左上角的布局。题集与预算由本项目配置定义。
 
 #### 共享任务描述与规则
 
@@ -971,6 +1498,179 @@ Reason: The current board exactly matches the goal; no further move is needed.
 ```
 
 无地图 CoT 组直接删除排序行，保留相同 Reason、动作和停止标签。这里只定义简短 R＋A。
+
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
+#### 第二阶段序列排序：规则
+
+完整排序使用下述共用要求；运行时加入一行 `Example: ...` 示范。
+
+```text
+Rank current together with every legal candidate by remaining map distance to goal, from closest to farthest.
+Return only current and candidate IDs separated by spaces, with no explanation.
+Use current exactly once and every given candidate ID exactly once. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：问法
+
+前八行训练，第九、十行开发，最后两行最终测试。每步输出 current 和全部一步合法候选。
+
+```text
+Order current and all legal candidates by remaining map distance to goal, closest first.
+What is the complete nearest-to-farthest ordering of current and candidates 1 through {N}?
+Start with the item nearest to goal and continue until current and every legal candidate have been listed.
+Write a sequence of current and all legal candidates in which each item is no farther from goal than the next.
+Place current at its distance-correct position among all legal candidates and return the complete closest-first sequence.
+Compare current with all of its immediate legal successors, and list every item from nearer to farther from goal.
+Arrange current and candidates 1 through {N} so that remaining map distance to goal never decreases from left to right.
+Return a permutation of current and candidates 1 through {N}, sorted by remaining map distance to goal from smallest to largest.
+Give the full distance ordering of current and the {N} legal candidates, with items farther from goal appearing later.
+How should current and all candidate IDs be arranged when the closest item must come first and the farthest last?
+Using the map, produce the complete ordering of current and all {N} candidates such that nearer-to-goal items precede farther-to-goal items.
+Which sequence contains current and each legal candidate once, going from the smallest remaining map distance to the largest?
+```
+
+#### 两阶段直接执行：few-shot 格式示例
+
+三个固定格式示例用于未训练第三阶段的直接执行评测，覆盖动作、并列排序和停止。示例中的顺序与动作仅描述示例；当前测试题的距离、名次和最佳候选不进入输入。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "Use the following three demonstrations to learn the response format. Their stated rankings and decisions apply only to the demonstrations. For the real task, read its own map and legal action IDs."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 1. Legal candidate IDs: 1, 2, 3. Demonstration map ordering: 2, current, 1, 3. Demonstration decision: execute candidate 2."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 2 < current < 1 < 3.\nReason: Candidate 2 is legal and is the closest candidate to the goal.\n<action>2</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 2. Legal candidate IDs: 1, 2, 3, 4. Demonstration map ordering: 3 and 4 tie, then 1, then current, then 2. Demonstration decision: execute candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 3 = 4 < 1 < current < 2.\nReason: Candidate 3 is a legal closest candidate.\n<action>3</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 3. The current state exactly matches the complete goal. Demonstration decision: stop."
+  },
+  {
+    "role": "assistant",
+    "content": "Reason: The current state exactly matches the complete goal.\n<done/>"
+  }
+]
+```
+
+
+#### 第二阶段候选比较：规则
+
+```text
+Compare only the two named items using their map distance to the goal. Return their two original identifiers separated by one space, nearest first. Either order is allowed for a distance tie. Do not output other identifiers or explanations.
+```
+
+#### 第二阶段候选比较：问法
+
+```text
+This state has {N} legal candidates with their original action identifiers. Compare {A} and {B}. Return only these two identifiers, nearer to the goal first. The current and goal slots provide context.
+```
+
+
+#### 第二阶段序列排序：前缀规则
+
+```text
+Compare current and every legal candidate by remaining map distance to goal. Output only the requested closest items, from closest to farthest.
+Return only current or candidate IDs separated by spaces, with no explanation or repeated items.
+Include current only if it belongs in the requested prefix. Do not include goal as a separate item.
+```
+
+
+#### 第二阶段序列排序：前缀问法
+
+```text
+Order current and all legal candidates by remaining map distance to goal and return the first {K}.
+What are the {K} nearest items among current and candidates 1 through {N}, in order?
+Start with the item nearest to goal and stop after listing {K} items.
+Write the closest-first sequence of {K} items from current and the legal candidates.
+Place current at its distance-correct position among all legal candidates and return the closest {K} items.
+Compare current with all of its immediate legal successors and list the {K} nearest items in order.
+From current and candidates 1 through {N}, return the nearest {K} items with distance nondecreasing.
+Return the first {K} items of the nearest-to-farthest ordering of current and candidates 1 through {N}.
+Give the first {K} items of the distance ordering of current and the {N} legal candidates.
+Which {K} items are closest to goal among current and all candidate IDs, from closest to farthest?
+Using the map, return the closest {K} items from current and all {N} candidates, in distance order.
+List the {K} nearest items once each, from the smallest remaining map distance to the largest.
+```
+
+#### 两阶段直接执行：排序控制 few-shot
+
+沿用阶段二排序输入和输出格式，额外给出三个格式示例。控制器执行生成排序中的首个候选 ID，环境相等检查终止；该条件测动作到达，不把环境终止记为模型学会停止。原生动作／停止标签的 few-shot 条件另报。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "The following demonstrations show the existing ranking format. Output only the ordered current/candidate items separated by spaces. Demonstration order information applies only to that demonstration. The controller executes the first numeric candidate in the real ranking; the environment checks whether the goal has been reached."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: three candidates, IDs 1 to 3. Example order from nearest to farthest is candidate 2, current, candidate 1, candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "2 current 1 3"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: four candidates, IDs 1 to 4. Candidates 3 and 4 tie for nearest, then 1, then current, then 2. Either order within a tie is allowed."
+  },
+  {
+    "role": "assistant",
+    "content": "3 4 1 current 2"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: one candidate with ID 1. Current is closer than candidate 1."
+  },
+  {
+    "role": "assistant",
+    "content": "current 1"
+  }
+]
+```
 
 
 ### 数据说明例
@@ -1235,6 +1935,179 @@ Reason: The current configuration exactly matches the goal; no further crossing 
 }
 ```
 
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
+#### 第二阶段序列排序：规则
+
+完整排序使用下述共用要求；运行时加入一行 `Example: ...` 示范。
+
+```text
+Rank current together with every legal candidate by remaining map distance to goal, from closest to farthest.
+Return only current and candidate IDs separated by spaces, with no explanation.
+Use current exactly once and every given candidate ID exactly once. Do not include goal as a separate item.
+```
+
+#### 第二阶段序列排序：问法
+
+前八行训练，第九、十行开发，最后两行最终测试。每步输出 current 和全部一步合法候选。
+
+```text
+Order current and all legal candidates by remaining map distance to goal, closest first.
+What is the complete nearest-to-farthest ordering of current and candidates 1 through {N}?
+Start with the item nearest to goal and continue until current and every legal candidate have been listed.
+Write a sequence of current and all legal candidates in which each item is no farther from goal than the next.
+Place current at its distance-correct position among all legal candidates and return the complete closest-first sequence.
+Compare current with all of its immediate legal successors, and list every item from nearer to farther from goal.
+Arrange current and candidates 1 through {N} so that remaining map distance to goal never decreases from left to right.
+Return a permutation of current and candidates 1 through {N}, sorted by remaining map distance to goal from smallest to largest.
+Give the full distance ordering of current and the {N} legal candidates, with items farther from goal appearing later.
+How should current and all candidate IDs be arranged when the closest item must come first and the farthest last?
+Using the map, produce the complete ordering of current and all {N} candidates such that nearer-to-goal items precede farther-to-goal items.
+Which sequence contains current and each legal candidate once, going from the smallest remaining map distance to the largest?
+```
+
+#### 两阶段直接执行：few-shot 格式示例
+
+三个固定格式示例用于未训练第三阶段的直接执行评测，覆盖动作、并列排序和停止。示例中的顺序与动作仅描述示例；当前测试题的距离、名次和最佳候选不进入输入。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "Use the following three demonstrations to learn the response format. Their stated rankings and decisions apply only to the demonstrations. For the real task, read its own map and legal action IDs."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 1. Legal candidate IDs: 1, 2, 3. Demonstration map ordering: 2, current, 1, 3. Demonstration decision: execute candidate 2."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 2 < current < 1 < 3.\nReason: Candidate 2 is legal and is the closest candidate to the goal.\n<action>2</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 2. Legal candidate IDs: 1, 2, 3, 4. Demonstration map ordering: 3 and 4 tie, then 1, then current, then 2. Demonstration decision: execute candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "Map-distance ranking to the goal, closest to farthest: 3 = 4 < 1 < current < 2.\nReason: Candidate 3 is a legal closest candidate.\n<action>3</action>"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration 3. The current state exactly matches the complete goal. Demonstration decision: stop."
+  },
+  {
+    "role": "assistant",
+    "content": "Reason: The current state exactly matches the complete goal.\n<done/>"
+  }
+]
+```
+
+
+#### 第二阶段候选比较：规则
+
+```text
+Compare only the two named items using their map distance to the goal. Return their two original identifiers separated by one space, nearest first. Either order is allowed for a distance tie. Do not output other identifiers or explanations.
+```
+
+#### 第二阶段候选比较：问法
+
+```text
+This state has {N} legal candidates with their original action identifiers. Compare {A} and {B}. Return only these two identifiers, nearer to the goal first. The current and goal slots provide context.
+```
+
+
+#### 第二阶段序列排序：前缀规则
+
+```text
+Compare current and every legal candidate by remaining map distance to goal. Output only the requested closest items, from closest to farthest.
+Return only current or candidate IDs separated by spaces, with no explanation or repeated items.
+Include current only if it belongs in the requested prefix. Do not include goal as a separate item.
+```
+
+
+#### 第二阶段序列排序：前缀问法
+
+```text
+Order current and all legal candidates by remaining map distance to goal and return the first {K}.
+What are the {K} nearest items among current and candidates 1 through {N}, in order?
+Start with the item nearest to goal and stop after listing {K} items.
+Write the closest-first sequence of {K} items from current and the legal candidates.
+Place current at its distance-correct position among all legal candidates and return the closest {K} items.
+Compare current with all of its immediate legal successors and list the {K} nearest items in order.
+From current and candidates 1 through {N}, return the nearest {K} items with distance nondecreasing.
+Return the first {K} items of the nearest-to-farthest ordering of current and candidates 1 through {N}.
+Give the first {K} items of the distance ordering of current and the {N} legal candidates.
+Which {K} items are closest to goal among current and all candidate IDs, from closest to farthest?
+Using the map, return the closest {K} items from current and all {N} candidates, in distance order.
+List the {K} nearest items once each, from the smallest remaining map distance to the largest.
+```
+
+#### 两阶段直接执行：排序控制 few-shot
+
+沿用阶段二排序输入和输出格式，额外给出三个格式示例。控制器执行生成排序中的首个候选 ID，环境相等检查终止；该条件测动作到达，不把环境终止记为模型学会停止。原生动作／停止标签的 few-shot 条件另报。
+
+```text
+[
+  {
+    "role": "system",
+    "content": "The following demonstrations show the existing ranking format. Output only the ordered current/candidate items separated by spaces. Demonstration order information applies only to that demonstration. The controller executes the first numeric candidate in the real ranking; the environment checks whether the goal has been reached."
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: three candidates, IDs 1 to 3. Example order from nearest to farthest is candidate 2, current, candidate 1, candidate 3."
+  },
+  {
+    "role": "assistant",
+    "content": "2 current 1 3"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: four candidates, IDs 1 to 4. Candidates 3 and 4 tie for nearest, then 1, then current, then 2. Either order within a tie is allowed."
+  },
+  {
+    "role": "assistant",
+    "content": "3 4 1 current 2"
+  },
+  {
+    "role": "user",
+    "content": "Format demonstration: one candidate with ID 1. Current is closer than candidate 1."
+  },
+  {
+    "role": "assistant",
+    "content": "current 1"
+  }
+]
+```
+
 
 ### 数据说明例
 
@@ -1390,6 +2263,36 @@ Reason: The required goal is already reached; no further move is needed.
 }
 ```
 
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
 
 ### 数据说明例
 
@@ -1542,6 +2445,36 @@ Reason: The current list contains only 24; no further operation is needed.
 }
 ```
 
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
 
 ### 数据说明例
 
@@ -1601,7 +2534,7 @@ Reason: The current list contains only 24; no further operation is needed.
 
 ### Rush Hour：任务文字与监督格式
 
-规则对齐[Fogleman公开实现](https://github.com/fogleman/rush/tree/3e3b8396891d1802b30cb3129ae31fdedb319480)；当前使用无墙6×6原题。一次滑动任意合法距离计一个move，不能使用逐格step标签。完整计划已接入；Qmap已完成多组训练但未通过验收，逐轮LLM训练尚未开展。
+规则对齐[Fogleman公开实现](https://github.com/fogleman/rush/tree/3e3b8396891d1802b30cb3129ae31fdedb319480)；当前使用无墙6×6原题。一次滑动任意合法距离计一个move，不能使用逐格step标签。完整计划已接入；Qmap 限定用于熟悉布局的已测关系，采用范围见[selection](tasks/rush_hour/Qmap/selection.json)。逐轮 LLM 将该任务作为整类留出评测，见[多任务结果](experiments/map_sft_baselines/results/report.md)。
 
 新训练与评测每题指定一张A已到最右端的完整目标棋盘，所有车的位置均需匹配，字段为`goal_board`。未指定该字段的适配仅为历史题目回放兼容，不安排原规则对照。历史出口目标题与指定完整目标题的成绩分开记录。
 
@@ -1701,6 +2634,36 @@ Reason: The required goal is already reached; no further move is needed.
 {"actions": [{"vehicle": "A", "displacement": 4}], "final_status": "solved"}
 ```
 
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```
+
 
 ### 数据说明例
 
@@ -1726,7 +2689,7 @@ Reason: The required goal is already reached; no further move is needed.
 
 ### Token Swapping：任务文字与监督格式
 
-采用[顺序Token Swapping](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2016.66)，公开实例来源为[tket固定问题](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.hpp)。每点恰有一个不同棋子，目标为题目指定的完整排列；归位是其中一种目标。一次只交换一条边的两端，不使用并行轮数、部分映射或颜色等价规则。完整计划与指定目标裁判已接入；Qmap当前采用范围见[selection](tasks/token_swapping/Qmap/selection.json)，逐轮LLM训练尚未开展。历史Flash筛查的归位提示冻结在原suite中。
+采用[顺序Token Swapping](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2016.66)，公开实例来源为[tket固定问题](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.hpp)。每点恰有一个不同棋子，目标为题目指定的完整排列；归位是其中一种目标。一次只交换一条边的两端，不使用并行轮数、部分映射或颜色等价规则。完整计划与指定目标裁判已接入；Qmap当前采用范围见[selection](tasks/token_swapping/Qmap/selection.json)，逐轮 LLM 的训练与留出评测见[多任务结果](experiments/map_sft_baselines/results/report.md)。历史Flash筛查的归位提示冻结在原suite中。
 
 #### 共享任务描述与规则
 
@@ -1806,6 +2769,36 @@ Reason: The placement already matches the specified goal; no further swap is nee
 
 ```json
 {"actions": [[0, 1]], "final_status": "solved"}
+```
+
+#### 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+#### 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
 ```
 
 

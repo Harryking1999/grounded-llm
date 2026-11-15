@@ -7,6 +7,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from .model import BoardEncoder, board_bits, distance, strata
 from .multiboard_eval import goal_rollouts, listwise_groups
@@ -170,7 +171,7 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
-    run(args.base_run, args.out, json.loads(args.config.read_text()),
+    run(args.base_run, args.out, read_config(args.config),
         args.source_commit, args.device)
 
 

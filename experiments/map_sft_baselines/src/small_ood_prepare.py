@@ -7,6 +7,7 @@ import shutil
 
 import numpy as np
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.blocks import rules
 from grounded_llm.tasks.blocks.protocol import action_from_key
@@ -187,10 +188,10 @@ def main():
     parser.add_argument('--source-commit')
     parser.add_argument('--cube-small-ood-checkpoint', type=Path)
     args = parser.parse_args()
-    config=json.loads(args.config.read_text())
+    config=read_config(args.config)
     prepare(config, args.source, args.out, args.cube_small_ood_checkpoint)
     if args.map_reference_out:
-        configs=[json.loads((args.config.parent/name).read_text())
+        configs=[read_config(args.config.parent/name)
                  for name in config['model_configs'].values()]
         budgets={c['evaluation']['action_budget'] for c in configs}
         if len(budgets)!=1 or not args.source_commit:

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import time
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.data import prepare
 from .train import train
 
@@ -16,13 +17,13 @@ def main():
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--data", type=Path, help="Reuse a data.npz already prepared from exactly this config")
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = read_config(args.config)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     (args.out / "source_commit.txt").write_text(args.source_commit + "\n")
     started = time.monotonic()
     if args.data:
-        if json.loads((args.data.parent / "config.json").read_text()) != config:
+        if read_config(args.data.parent / "config.json") != config:
             raise ValueError("Existing dataset config differs")
         dataset = json.loads((args.data.parent / "summary.json").read_text())
         data_path = args.data

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import random
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.sft import atomic_json
 
 
@@ -70,7 +71,7 @@ def main():
     for arg in ('source', 'original', 'out', 'config'):
         parser.add_argument('--' + arg, type=Path, required=True)
     args = parser.parse_args()
-    cfg = json.loads(args.config.read_text())
+    cfg = read_config(args.config)
     policy = cfg['coverage_selection']
     meta = json.loads((args.source / 'dataset.json').read_text())
     rows = meta['rows']

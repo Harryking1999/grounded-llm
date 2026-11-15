@@ -17,6 +17,7 @@ import time
 from types import SimpleNamespace
 
 from filelock import FileLock
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from experiments.map_sft_baselines.src.evaluation_queue import ExistingWorker, existing_jobs
 from experiments.map_sft_baselines.src.shard_pool import ShardPool
@@ -180,7 +181,7 @@ def run(args, credentials):
     from experiments.map_sft_baselines.src.bridge import publish, return_scores
     root = args.root.resolve()
     policy = json.loads(args.policy.read_text())
-    base = json.loads((root / 'config.json').read_text())
+    base = read_config(root / 'config.json')
     final = root / policy['output_subdirectory']
     data = args.data.resolve() / policy['data_subdirectory']
     config = final_config(base, policy, json.loads((data / 'evaluation.json').read_text()))
@@ -305,7 +306,7 @@ print(json.dumps(out))
             cached={(i['baseline'],i['step']) for i in entries}
             incoming=sum((root/'training'/b/f'checkpoint-{s}'/'weights.pt').stat().st_size
                          for b,s in pending.items() if (b,s) not in cached)
-            budget=json.loads((script_code/'experiments/map_encoder_sft/configs/evaluation_cache.json').read_text())['maximum_weight_bytes']
+            budget=read_config(script_code/'experiments/map_encoder_sft/configs/evaluation_cache.json')['maximum_weight_bytes']
             evict=cache_evictions(entries,incoming,budget,set(pending.items()),archived)
             remote(target,"""
 from pathlib import Path

@@ -6,6 +6,7 @@ import random
 
 import torch
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from .blocks12_eval import construct
 from .full_graph_eval import evaluate_rows, matched, sections
@@ -126,7 +127,7 @@ def prepare(config, out, source_commit):
 def final_evaluate(data, checkpoint, out, source_commit, parent_checkpoint, device="cpu"):
     """Caller must first choose the final candidate using monitoring evidence."""
     data, out = Path(data), Path(out)
-    config = json.loads((data / "config.json").read_text())
+    config = read_config(data / "config.json")
     cases = json.loads((data / "cases.json").read_text())
     validate_cases(cases["roots"], cases["rows"], config["construction_placements"])
     out.mkdir(parents=True, exist_ok=False)
@@ -174,7 +175,7 @@ def main():
     evaluation.add_argument("--device", default="cpu")
     args = parser.parse_args()
     if args.command == "prepare":
-        config = json.loads(args.config.read_text())
+        config = read_config(args.config)
         config["excluded_training_roots"] = args.excluded_training_roots
         config["excluded_monitoring_cases"] = args.excluded_monitoring_cases
         prepare(config, args.out, args.source_commit)

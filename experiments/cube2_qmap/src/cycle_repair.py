@@ -13,6 +13,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.evaluate import pair_metrics, rollout
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, QMap, soft_rank_loss
 from .cycle_supervision import cycle_pack
@@ -230,7 +231,7 @@ def run(config, checkpoint, oracle, historical_cohorts, out, source_commit, devi
     env = Cube2(oracle, metric="QTM_URF_6")
     options = config["training"]
     torch.set_num_threads(options["cpu_threads"])
-    base = json.loads(Path(config["base_contract"]).read_text())
+    base = read_config(Path(config["base_contract"]))
     mask, _, cohorts = prepare(env, base)
     historical = dict(np.load(historical_cohorts, allow_pickle=False))
     def fresh_model():
@@ -405,9 +406,9 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
-    config = json.loads(args.contract.read_text())
+    config = read_config(args.contract)
     if "repair_contract" in config:
-        parent = json.loads(Path(config["repair_contract"]).read_text())
+        parent = read_config(Path(config["repair_contract"]))
         config = {**parent, **config}
     run(config, args.checkpoint, args.oracle, args.historical_cohorts,
         args.out, args.source_commit, args.device)

@@ -8,6 +8,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.evaluate import encode, rollout, task_indices
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, MapReader, QMap, soft_rank_loss
 from grounded_llm.tasks.cube2.data import pose_groups
@@ -15,7 +16,7 @@ from grounded_llm.tasks.cube2.environment import Cube2
 
 
 def load_contract(path):
-    config = json.loads(path.read_text())
+    config = read_config(path)
     parent = config.pop("base_contract", None)
     return {**load_contract(path.parent / parent), **config} if parent else config
 
@@ -250,7 +251,7 @@ def run_condition(env, data, config, condition, out, device, source_commit, chec
 @torch.no_grad()
 def audit_frozen(run, device):
     """Validation-only audit, never used to change the norm-trial selection."""
-    config = json.loads((run / "config.json").read_text())
+    config = read_config(run / "config.json")
     env = Cube2(run / "oracle_depth.npy", metric="QTM_URF_6")
     data = dict(np.load(run / "data.npz", allow_pickle=False))
     idx = task_indices(env, data, "validation", config["evaluation"]["decision_count"], config)

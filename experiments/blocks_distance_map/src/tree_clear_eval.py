@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from .hardbranch_failure import summarize, trace
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.multiboard_data import official_boards
 from grounded_llm.tasks.blocks.oracle import DistanceOracle
 from .tree_supervision_eval import QScorer
@@ -17,7 +18,7 @@ def evaluate(data_path, config_path, official_path, comparison_path,
         train_count = len(data["train_board_rows"])
         old_ood_count = len(data["ood_board_rows"])
         old_rows = data["ood_board_rows"].copy()
-    contract = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    contract = read_config(Path(config_path))
     comparison = json.loads(Path(comparison_path).read_text(encoding="utf-8"))
     board_count = len(comparison["board_rows"])
     skip_fresh_boards = int(comparison.get("skip_fresh_boards", 0))

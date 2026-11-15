@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.path.reader import FrozenPathMap
 from grounded_llm.tasks.path.environment import shortest_distances,action_catalog
@@ -13,7 +14,7 @@ def main():
     parser=argparse.ArgumentParser(__doc__)
     for name in ('config','source-map','out'):parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--source-commit',required=True)
-    args=parser.parse_args();cfg=json.loads(args.config.read_text())
+    args=parser.parse_args();cfg=read_config(args.config)
     if args.out.exists():raise ValueError('Use a fresh independent-map output')
     args.out.mkdir(parents=True)
     original=FrozenPathMap.load(args.source_map).adjacency.astype(bool)

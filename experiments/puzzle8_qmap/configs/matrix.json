@@ -1,0 +1,742 @@
+{
+  "config_matrix": 1,
+  "description": "八数码：保留候选与历史覆盖比较",
+  "groups": {
+    "qmap": {
+      "description": "八数码 L∞ 保持与循环修正",
+      "entrypoint": "experiments/puzzle8_qmap/src/run.py",
+      "results": "experiments/puzzle8_qmap/results/report.md",
+      "base": {
+        "task": "puzzle8",
+        "seed": 20261018,
+        "rules": {
+          "board": [
+            3,
+            3
+          ],
+          "goal": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            0
+          ],
+          "move": "blank_direction",
+          "move_cost": 1
+        },
+        "data": {
+          "component": "all_states_reachable_from_standard_goal",
+          "intermediate_goals": [
+            24,
+            4,
+            4
+          ],
+          "eval_per_depth": 256,
+          "standard_goal_full_coverage": true
+        },
+        "model": {
+          "dimension": 128,
+          "hidden": 256,
+          "metric": "linf"
+        },
+        "training": {
+          "batch_size": 131072,
+          "decision_batch_size": 131072,
+          "learning_rate": 5e-06,
+          "rank_weight": 1.0,
+          "rank_temperature": 1.0,
+          "eval_every": 1000,
+          "cpu_threads": 4,
+          "reuse_state_encodings": true
+        },
+        "evaluation": {
+          "decision_count": 4096,
+          "rollout_count": 1024,
+          "budget_multiplier": 2,
+          "stratified_tasks": true,
+          "goal_anchors": [
+            1,
+            4
+          ],
+          "goal_normalized": true
+        },
+        "continuation": {
+          "maximum_validation_mae_increase": 0.25,
+          "checkpoint_selection": "worst_canonical_anchor_and_normalized_validation_orbit",
+          "acceptance": {
+            "minimum_full_state_restoration_rate": 0.9,
+            "maximum_test_goal_mae_increase": 0.25,
+            "report_cycle_count": true
+          },
+          "minimum_validation_intermediate_solved": 900
+        },
+        "graph_data": {
+          "fractions": [
+            0.45,
+            0.15,
+            0.4
+          ],
+          "route_fraction": 0.5,
+          "hard_fraction": 0.2,
+          "edge_fraction": 0.1,
+          "descendant_steps": [
+            0,
+            1,
+            2,
+            4,
+            8,
+            16,
+            31
+          ]
+        },
+        "failure_sampling": {
+          "structure_cache": "/tmp/grounded_llm_weng_20261110/data/qmap_refit_20261109/puzzle_support/graph_structure.npz",
+          "fresh_goals_per_refresh": 0,
+          "errors_per_distance_degree": 48,
+          "restoration_fraction": 0.45,
+          "descendant_steps": [
+            0,
+            0,
+            1,
+            2,
+            4,
+            8,
+            12,
+            16
+          ],
+          "graph_fraction": 0.4,
+          "retention_fraction": 0.65,
+          "refresh_every": 250,
+          "focus_goals": [
+            4
+          ],
+          "focus_fraction": 0.8,
+          "focus_cycle_weighting": true,
+          "canonical_anchors": [
+            0,
+            1,
+            4
+          ],
+          "canonical_weights": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "canonical_holdout_policy": "physical_relations"
+        },
+        "metric_refit_acceptance": {
+          "minimum_arrival_rate": 0.9,
+          "retain_previous_selection": true,
+          "scope": "Original physical relation holdout; canonical equivalents may be seen. All original goal families and full-state goal anchors retained; no unseen-equivalence claim."
+        }
+      },
+      "conditions": {
+        "retain": {
+          "label": "保留原 L∞ 能力、补足距离",
+          "overrides": {
+            "training": {
+              "steps": 6000
+            },
+            "continuation": {
+              "parent_checkpoint": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/puzzle_canonical_physical/best.pt",
+              "minimum_full_state_restoration_solved": 179255
+            },
+            "purpose": "Preserve the best original L-infinity restoration while reducing long-distance candidate errors. Retain all three canonical goals, broad exact coverage, successes and refreshed training-only failed complete decisions.",
+            "failure_sampling": {
+              "retention_checkpoint": [
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_l1_goal_normalized_290000.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_legacy_breadth_depth_v2/stages/step_001500/checkpoint.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_canonical_anchors/best.pt"
+              ],
+              "retention_restore_checkpoint": [
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_l1_goal_normalized_290000.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_legacy_breadth_depth_v2/stages/step_001500/checkpoint.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_canonical_anchors/best.pt"
+              ]
+            }
+          },
+          "legacy_names": [
+            "puzzle_retain_linf_distance_verified_20261111"
+          ]
+        },
+        "cycle_exit": {
+          "label": "循环出口与原关系保持",
+          "overrides": {
+            "training": {
+              "steps": 5000
+            },
+            "continuation": {
+              "parent_checkpoint": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/puzzle_canonical_retention_next/best.pt",
+              "minimum_full_state_restoration_solved": 180264
+            },
+            "purpose": "Retain physical training and exact goal normalization. Prioritize dominant reachable cycle exits within each training distance/degree group. Use the existing retention quota on lost or small-margin decisions from the previously successful maps and supervise the decision itself. Preserve the mixed corner/edge/center base and total batch.",
+            "failure_sampling": {
+              "retention_checkpoint": [
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_l1_goal_normalized_290000.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_legacy_breadth_depth_v2/stages/step_001500/checkpoint.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_canonical_anchors/best.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/puzzle_retain_linf_distance_verified/best.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/puzzle_canonical_retention_next/best.pt"
+              ],
+              "retention_restore_checkpoint": [
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_l1_goal_normalized_290000.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_legacy_breadth_depth_v2/stages/step_001500/checkpoint.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/qmap_followup_20261110/puzzle_linf_canonical_anchors/best.pt",
+                "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/puzzle_retain_linf_distance_verified/best.pt"
+              ],
+              "prioritize_cycle_exits": true,
+              "retention_max_margin": 0.5,
+              "direct_retention_replay": true
+            }
+          },
+          "legacy_names": [
+            "puzzle_cycle_exit_retention_20261112"
+          ]
+        }
+      }
+    },
+    "historical_training": {
+      "description": "历史基础、完整图、分支及失败关系训练",
+      "entrypoint": "experiments/puzzle8_qmap/src/run.py",
+      "results": "experiments/puzzle8_qmap/results/report.md",
+      "base": {
+        "task": "puzzle8",
+        "seed": 20261018,
+        "rules": {
+          "board": [
+            3,
+            3
+          ],
+          "goal": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            0
+          ],
+          "move": "blank_direction",
+          "move_cost": 1
+        },
+        "data": {
+          "component": "all_states_reachable_from_standard_goal",
+          "intermediate_goals": [
+            24,
+            4,
+            4
+          ],
+          "eval_per_depth": 256,
+          "standard_goal_full_coverage": true
+        },
+        "model": {
+          "dimension": 128,
+          "hidden": 256,
+          "metric": "l1"
+        },
+        "training": {
+          "rank_weight": 1.0,
+          "rank_temperature": 1.0,
+          "cpu_threads": 4
+        },
+        "evaluation": {
+          "decision_count": 4096,
+          "rollout_count": 1024,
+          "budget_multiplier": 2,
+          "stratified_tasks": true
+        }
+      },
+      "conditions": {
+        "initial": {
+          "label": "初始训练",
+          "overrides": {
+            "training": {
+              "steps": 60000,
+              "batch_size": 512,
+              "decision_batch_size": 256,
+              "learning_rate": 0.001,
+              "eval_every": 5000
+            }
+          },
+          "legacy_names": [
+            "puzzle8"
+          ]
+        },
+        "continuation": {
+          "label": "原条件接续对照",
+          "overrides": {
+            "training": {
+              "steps": 20000,
+              "batch_size": 512,
+              "decision_batch_size": 256,
+              "learning_rate": 0.0001,
+              "eval_every": 2000
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_count_with_validation_guard",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              }
+            }
+          },
+          "legacy_names": [
+            "continuation_control"
+          ]
+        },
+        "graph_joint": {
+          "label": "完整状态图联合训练",
+          "overrides": {
+            "training": {
+              "steps": 130000,
+              "batch_size": 2048,
+              "decision_batch_size": 1024,
+              "learning_rate": 0.0001,
+              "eval_every": 10000
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_count_with_validation_guard",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              }
+            },
+            "graph_data": {
+              "fractions": [
+                0.1,
+                0.3,
+                0.6
+              ],
+              "route_fraction": 0.5,
+              "hard_fraction": 0.2,
+              "edge_fraction": 0.1,
+              "descendant_steps": [
+                0,
+                1,
+                2,
+                4,
+                8,
+                16,
+                31
+              ]
+            },
+            "purpose": "One joint usable Qmap: complete state space and all exact source-goal pairs, every legal first branch, multiscale downstream paths, cross-branch distances, and current restoration errors. No experimental arms or additional loss."
+          },
+          "legacy_names": [
+            "full_graph_joint"
+          ]
+        },
+        "graph_coverage": {
+          "label": "完整图覆盖接续",
+          "overrides": {
+            "training": {
+              "steps": 58018,
+              "batch_size": 2097152,
+              "decision_batch_size": 2097152,
+              "learning_rate": 0.0001,
+              "eval_every": 1000,
+              "reuse_state_encodings": true
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_count_with_validation_guard",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              },
+              "minimum_broad_passes": 1.0,
+              "parent_checkpoint": "runs/puzzle8_full_graph_fb7ffe6/best.pt",
+              "exposure_budget_basis": {
+                "available_pairs": 32917570624,
+                "available_decisions": 32913216256,
+                "parent_pair_draws": 66360000,
+                "parent_decision_draws": 36840000,
+                "additional_pairs_per_update": 566231,
+                "additional_decisions_per_update": 629145
+              }
+            },
+            "graph_data": {
+              "fractions": [
+                0.1,
+                0.3,
+                0.6
+              ],
+              "route_fraction": 0.5,
+              "hard_fraction": 0.2,
+              "edge_fraction": 0.1,
+              "descendant_steps": [
+                0,
+                1,
+                2,
+                4,
+                8,
+                16,
+                31
+              ]
+            },
+            "purpose": "Continue the selected joint graph map until both broad source-goal distances and full-candidate decisions have actually completed a full first pass. Restore the legacy unwrapped broad streams, preserve all data components and the original Huber plus weight-1 soft-rank objective; use larger batches and reuse deterministic state encodings to reduce elapsed time. No additional condition."
+          },
+          "legacy_names": [
+            "full_graph_coverage_continue"
+          ]
+        },
+        "branch_control": {
+          "label": "分支覆盖对照",
+          "overrides": {
+            "training": {
+              "steps": 130000,
+              "batch_size": 512,
+              "decision_batch_size": 256,
+              "learning_rate": 0.0001,
+              "eval_every": 10000
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_count_with_validation_guard",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              }
+            },
+            "branch_data": {
+              "seed": 20261018,
+              "new_goals": 64,
+              "fork_roots": 992,
+              "hard_roots": 1024,
+              "fractions": [
+                0.3,
+                0.3,
+                0.4
+              ],
+              "edge_fraction": 0.1,
+              "route_fraction": 0.0
+            },
+            "hypothesis": "Expand exact source-goal combinations and retain full forks plus all optimal downstream decisions; compare uniform exposure with structured replay under the identical Q objective."
+          },
+          "legacy_names": [
+            "branch_coverage_control"
+          ]
+        },
+        "branch_routes": {
+          "label": "完整分支路径",
+          "overrides": {
+            "training": {
+              "steps": 130000,
+              "batch_size": 512,
+              "decision_batch_size": 256,
+              "learning_rate": 0.0001,
+              "eval_every": 10000
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_count_with_validation_guard",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              }
+            },
+            "branch_data": {
+              "seed": 20261018,
+              "new_goals": 64,
+              "fork_roots": 992,
+              "hard_roots": 1024,
+              "fractions": [
+                0.3,
+                0.3,
+                0.4
+              ],
+              "edge_fraction": 0.1,
+              "route_fraction": 0.1
+            },
+            "hypothesis": "Expand exact source-goal combinations and retain full forks plus all optimal downstream decisions; compare uniform exposure with structured replay under the identical Q objective."
+          }
+        },
+        "failure_repair": {
+          "label": "失败关系修正",
+          "overrides": {
+            "training": {
+              "steps": 3000,
+              "batch_size": 262144,
+              "decision_batch_size": 262144,
+              "learning_rate": 0.0001,
+              "eval_every": 1000,
+              "reuse_state_encodings": true
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_count_with_validation_guard",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              },
+              "parent_checkpoint": "/tmp/puzzle8_full_coverage_b566aaa/stages/step_002000/checkpoint.pt"
+            },
+            "graph_data": {
+              "fractions": [
+                0.1,
+                0.3,
+                0.6
+              ],
+              "route_fraction": 0.5,
+              "hard_fraction": 0.2,
+              "edge_fraction": 0.1,
+              "descendant_steps": [
+                0,
+                1,
+                2,
+                4,
+                8,
+                16,
+                31
+              ]
+            },
+            "purpose": "Continue the selected original-objective map with training-only error forks, basin-weighted restoration exits, distance/degree-balanced intermediate errors and exact multistep descendants. Keep broad permutation positions and all original data families; reuse existing full distances and route cache. Smaller batch supplies more updates per elapsed time to diagnosed errors. A three-thousand-update review window is not completion or full-pool exposure. Protected validation/test goals and their reversed relations stay excluded. Preserve old best and use matched restoration and intermediate evaluation.",
+            "failure_sampling": {
+              "structure_cache": "/tmp/puzzle8_full_coverage_b566aaa/graph_structure.npz",
+              "fresh_goals_per_refresh": 16,
+              "errors_per_distance_degree": 32,
+              "restoration_fraction": 0.35,
+              "descendant_steps": [
+                0,
+                0,
+                1,
+                2,
+                4,
+                8
+              ],
+              "graph_fraction": 0.5
+            }
+          }
+        },
+        "failure_retention": {
+          "label": "原成功关系保持",
+          "overrides": {
+            "training": {
+              "steps": 2000,
+              "batch_size": 262144,
+              "decision_batch_size": 262144,
+              "learning_rate": 0.0001,
+              "eval_every": 1000,
+              "reuse_state_encodings": true
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_with_validation_MAE_and_intermediate_success_guards",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              },
+              "parent_checkpoint": "/tmp/puzzle8_failure_repair/run/stages/step_002000/checkpoint.pt",
+              "minimum_validation_intermediate_solved": 367
+            },
+            "graph_data": {
+              "fractions": [
+                0.2,
+                0.2,
+                0.6
+              ],
+              "route_fraction": 0.5,
+              "hard_fraction": 0.2,
+              "edge_fraction": 0.1,
+              "descendant_steps": [
+                0,
+                1,
+                2,
+                4,
+                8,
+                16,
+                31
+              ]
+            },
+            "purpose": "Joint continuation after restoration gains but intermediate regressions. Retain old solved training-only intermediate relations and current solved restoration contexts, emphasizing newly wrong forks4x, jointly with errors and exact optimal descendants. Half repair draws retain previous successes; increase original relation share10to20 percent and reduce unconditioned restoration30to20 percent. All legal candidates, original loss/weights/temperature/Adam/learning rate and broad stream positions remain. Validation intermediate successes must retain pre-repair367/1024 before choosing a new best. Test never selects or trains. Two thousand is a feedback window, not completion.",
+            "failure_sampling": {
+              "structure_cache": "/tmp/puzzle8_full_coverage_b566aaa/graph_structure.npz",
+              "fresh_goals_per_refresh": 16,
+              "errors_per_distance_degree": 32,
+              "restoration_fraction": 0.3,
+              "descendant_steps": [
+                0,
+                0,
+                1,
+                2,
+                4,
+                8
+              ],
+              "graph_fraction": 0.5,
+              "retention_fraction": 0.5,
+              "retention_checkpoint": "/tmp/puzzle8_failure_repair/parent.pt",
+              "retention_restore_checkpoint": "/tmp/puzzle8_failure_repair/run/stages/step_002000/checkpoint.pt"
+            }
+          }
+        },
+        "failure_goals": {
+          "label": "失败关系与目标覆盖",
+          "overrides": {
+            "training": {
+              "steps": 2000,
+              "batch_size": 262144,
+              "decision_batch_size": 262144,
+              "learning_rate": 0.0001,
+              "eval_every": 1000,
+              "reuse_state_encodings": true
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_with_validation_MAE_and_intermediate_success_guards",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              },
+              "parent_checkpoint": "/tmp/puzzle8_failure_retention/run/best.pt",
+              "minimum_validation_intermediate_solved": 367,
+              "minimum_full_state_restoration_solved": 171397
+            },
+            "graph_data": {
+              "fractions": [
+                0.2,
+                0.2,
+                0.6
+              ],
+              "route_fraction": 0.5,
+              "hard_fraction": 0.2,
+              "edge_fraction": 0.1,
+              "descendant_steps": [
+                0,
+                1,
+                2,
+                4,
+                8,
+                16,
+                31
+              ]
+            },
+            "purpose": "Joint exact-relation continuation after known-goal fitting improved while heldout relation success deteriorated. Preserve union of solved original training contexts from old82, retained94 and95 candidates; references select contexts only, never provide labels, scores or execution. All targets remain exact oracle distances/full legal forks and multistep descendants. Increase fresh training goals16to64 and refresh errors every250 updates while full fixed same-task evaluation remains1000. Preserve every broad sampler cursor, Adam, learning rate, original losses/weights/temperature/model and greedy62. Guard full restoration at least171397 and original validation intermediate367 before replacement. Parent is previous best under validation guards; repeated monitoring is not final independent acceptance. Two thousand updates is a feedback window.",
+            "failure_sampling": {
+              "structure_cache": "/tmp/puzzle8_full_coverage_b566aaa/graph_structure.npz",
+              "fresh_goals_per_refresh": 64,
+              "errors_per_distance_degree": 32,
+              "restoration_fraction": 0.3,
+              "descendant_steps": [
+                0,
+                0,
+                1,
+                2,
+                4,
+                8
+              ],
+              "graph_fraction": 0.5,
+              "retention_fraction": 0.5,
+              "retention_checkpoint": [
+                "/tmp/puzzle8_failure_repair/parent.pt",
+                "/tmp/puzzle8_failure_repair/run/stages/step_001000/checkpoint.pt",
+                "/tmp/puzzle8_failure_repair/run/stages/step_002000/checkpoint.pt"
+              ],
+              "retention_restore_checkpoint": [
+                "/tmp/puzzle8_failure_repair/run/stages/step_001000/checkpoint.pt",
+                "/tmp/puzzle8_failure_repair/run/stages/step_002000/checkpoint.pt"
+              ],
+              "refresh_every": 250
+            }
+          },
+          "legacy_names": [
+            "failure_goal_coverage"
+          ]
+        },
+        "failure_expansion": {
+          "label": "失败关系联合扩展",
+          "overrides": {
+            "training": {
+              "steps": 1000,
+              "batch_size": 262144,
+              "decision_batch_size": 262144,
+              "learning_rate": 0.0001,
+              "eval_every": 1000,
+              "reuse_state_encodings": true
+            },
+            "continuation": {
+              "maximum_validation_mae_increase": 0.25,
+              "checkpoint_selection": "all_state_restoration_with_validation_MAE_and_intermediate_success_guards",
+              "acceptance": {
+                "minimum_full_state_restoration_rate": 0.99,
+                "maximum_test_goal_mae_increase": 0.25,
+                "report_cycle_count": true
+              },
+              "parent_checkpoint": "/tmp/puzzle8_goal_expansion/run/stages/step_001000/checkpoint.pt",
+              "minimum_validation_intermediate_solved": 367,
+              "minimum_full_state_restoration_solved": 178326
+            },
+            "graph_data": {
+              "fractions": [
+                0.2,
+                0.2,
+                0.6
+              ],
+              "route_fraction": 0.5,
+              "hard_fraction": 0.2,
+              "edge_fraction": 0.1,
+              "descendant_steps": [
+                0,
+                1,
+                2,
+                4,
+                8,
+                16,
+                31
+              ]
+            },
+            "purpose": "The previous128-fresh-goal window1000 achieved178326/181439=98.2843% restoration,426cycles,test middle328,validation352. Its2000 achieved177296=97.7166%,same426cycles,test middle336,validation359. Keep both candidates; do not accept a larger failure basin just for8 more fixed test middle successes. Continue the protected higher-restoration1000 complete Adam/sampler and its exact broad cursor, not the rejected2000 weight. Freeze the98.28 model as an additional restoration-correct TRAINING-context reference; preserve historical94.47/95.01/97.80 train successes. For intermediate TRAINING goals, retain the union of historical references plus both previous1000/2000 models to protect learned relationships. Teacher scores never supervise; original exact distances/full legal candidates remain the only labels. Keep128 fresh training goals/250 refresh, same mixture fractions, batch, learning rate, model, Huber/rank weights, temperature, Adam and greedy. No test/validation goals or test trajectories enter training. Maintain strict validation367 guard for formal selection, report working candidates separately. One1000-update feedback window, then fixed restoration/cycles/middle/distance/matched audit before choosing next data action. Absolute checkpoint step and cumulative sampler coverage preserved from chosen parent; rejected sibling exposure reported separately, not spliced into its lineage.",
+            "failure_sampling": {
+              "structure_cache": "/tmp/puzzle8_full_coverage_b566aaa/graph_structure.npz",
+              "fresh_goals_per_refresh": 128,
+              "errors_per_distance_degree": 32,
+              "restoration_fraction": 0.3,
+              "descendant_steps": [
+                0,
+                0,
+                1,
+                2,
+                4,
+                8
+              ],
+              "graph_fraction": 0.5,
+              "retention_fraction": 0.5,
+              "retention_checkpoint": [
+                "/tmp/puzzle8_failure_repair/parent.pt",
+                "/tmp/puzzle8_failure_repair/run/stages/step_001000/checkpoint.pt",
+                "/tmp/puzzle8_failure_repair/run/stages/step_002000/checkpoint.pt",
+                "/tmp/puzzle8_joint_expansion/references/goal_expansion_001000.pt",
+                "/tmp/puzzle8_joint_expansion/references/goal_expansion_002000.pt"
+              ],
+              "retention_restore_checkpoint": [
+                "/tmp/puzzle8_failure_repair/run/stages/step_001000/checkpoint.pt",
+                "/tmp/puzzle8_failure_repair/run/stages/step_002000/checkpoint.pt",
+                "/tmp/puzzle8_failure_goal_coverage/run/stages/step_001000/checkpoint.pt",
+                "/tmp/puzzle8_joint_expansion/references/goal_expansion_001000.pt"
+              ],
+              "refresh_every": 250
+            }
+          },
+          "legacy_names": [
+            "failure_joint_expansion"
+          ]
+        }
+      }
+    }
+  }
+}

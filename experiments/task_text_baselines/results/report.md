@@ -234,4 +234,4 @@ Token Swapping仅用保留的`Medium random tree 1`十顶点树，取此前5个�
 
 同题的原八形状“有／无状态”对照仍有请求上限差异；原八形状与 S/Z 的形状对照同时改变目录与棋盘分布，6.1／5.6 的 S/Z 模型对照则完全同题；历史 medium 与新 high 还改变了强度和提示词。
 
-正式合同与原始答卷目录见[实验入口](../README.md)。此目录只保留本表；逐题答卷、自动汇总和已停止的加难记录位于 Git 忽略的 `runs/`，可用现有报告工具重建。历史 medium 的来源见[原实验报告](../../sol_dag_blocks/results/report.md)。
+正式合同与原始答卷目录见[实验入口](../README.md)。此目录只保留本表；逐题答卷、自动汇总和已停止的加难记录位于 Git 忽略的 `runs/`，可用现有报告工具重建。历史 medium 的来源见[原实验报告](../../sol_dag_blocks/archive/docs/results/report.md)。

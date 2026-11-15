@@ -7,12 +7,22 @@ from copy import deepcopy
 import numpy as np
 import torch
 from torch.nn import functional as F
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json, atomic_save
 from grounded_llm.core.qmap.model import StateEncoder, soft_rank_loss, transition_difference_loss
 from grounded_llm.core.qmap.exact_graph import edge_costs
 from grounded_llm.core.qmap.sampling import StratifiedEpochSampler, CoverageSampler, GroupCoverageSampler
 from .relation_data import prepare, load, sample_goals, BoardRelationSampler, decision_neighborhood_points, FailureReplaySampler, LocalPathSampler
-from .relation_evaluate import evaluate
+from .relation_evaluate import evaluate, relative_candidate_loss, arithmetic_reachability_loss, arithmetic_feasible_rank_loss
+
+
+class EncodeStates(torch.nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, features):
+        return self.model.encode(features)
 
 
 def learning_rate_at_epoch(options,epoch):
@@ -39,14 +49,20 @@ def training_probe(model,corpus,batches,options):
     target=np.where(finite,truth,options['unreachable_target'])
     scores=safe_scores(cache,children,tasks[:,1]);device=next(model.parameters()).device
     costs=edge_costs(corpus,tasks[:,0])
-    ranking=soft_rank_loss(torch.as_tensor(np.where(valid,costs+scores,0),device=device),
-        torch.as_tensor(costs+np.where(np.isfinite(child_truth),child_truth,options['unreachable_target']),device=device),
-        torch.as_tensor(valid,device=device),options['rank_temperature'])
+    relative=options.get('game_relative_unreachable')
+    reach=options.get('game_reachability_objective')
+    rank_truth=child_truth if relative or reach else np.where(np.isfinite(child_truth),child_truth,options['unreachable_target'])
+    args=(torch.as_tensor(np.where(valid,costs+scores,0),device=device),
+          torch.as_tensor(costs+rank_truth,device=device),torch.as_tensor(valid,device=device),options['rank_temperature'])
+    ranking=(arithmetic_feasible_rank_loss(*args[:3],reach['margin']) if reach else
+        relative_candidate_loss(*args,relative['margin']) if relative else soft_rank_loss(*args))
     parent=corpus.distance(tasks[:,0],tasks[:,1]);eligible=np.isfinite(parent)&(parent>0)
     chosen=np.where(valid,costs+scores,np.inf).argmin(axis=1)
     optimal=(child_truth+costs)[np.arange(len(tasks)),chosen]==parent
-    error=np.abs(predictions-target)
+    error=np.abs(predictions[finite]-truth[finite]) if relative or reach else np.abs(predictions-target)
     return dict(batches=len(batches),point_count=len(pairs),decision_count=len(tasks),
+        reachability_loss=(float(arithmetic_reachability_loss(torch.as_tensor(predictions),torch.as_tensor(truth),
+            reach['threshold'],reach['temperature'])) if reach else None),
         finite_mae=float(np.abs(predictions[finite]-truth[finite]).mean()) if finite.any() else None,
         distance_huber=float(np.where(error<1,.5*error**2,error-.5).mean()),candidate_soft_rank_loss=float(ranking),
         shortest_action_rate=float(optimal[eligible].mean()) if eligible.any() else None,
@@ -94,6 +110,7 @@ def validate_continuation(previous,current,step):
     structural=current.get('continuation',{}).get('mode')=='structural_replay'
     failed_branches=current.get('continuation',{}).get('mode')=='sokoban_failed_branches'
     retention_paths=current.get('continuation',{}).get('mode')=='sokoban_retention_paths'
+    game_points=current.get('continuation',{}).get('mode')=='game_point_sampling'
     for item in (old,new):
         for key in ('continuation','convergence','pilot'):item.pop(key,None)
         if item.get('failure_diagnosis'):
@@ -105,6 +122,18 @@ def validate_continuation(previous,current,step):
         if workers not in (0,1):raise ValueError('Only synchronous or one-worker trace writing is supported')
         preparation=item['training'].get('relation_sampling',{}).pop('preparation_workers',1)
         if not 1<=preparation<=32:raise ValueError('Preparation workers must be between1 and32')
+    if game_points:
+        if old['task']!='game24' or not old['training'].get('game_balanced_candidate_points'):
+            raise ValueError('Arithmetic point correction requires the existing candidate sampler')
+        before=old['training']['relation_sampling'];after=new['training']['relation_sampling']
+        fields=('finite_point_fraction','unreachable_point_fraction')
+        if not np.isclose(sum(before[k] for k in fields),sum(after[k] for k in fields)):
+            raise ValueError('Point correction must retain the broad traversal quota')
+        if not step<new['training']['steps'] or new['training']['steps']!=old['training']['steps']:
+            raise ValueError('Point correction retains the original total update budget')
+        for key in fields:after[key]=before[key]
+        if old!=new:raise ValueError('Point correction changes a condition other than finite/unreachable sampling')
+        return
     if retention_paths:
         before=old['training'].get('current_failure_replay',{})
         after=new['training'].get('current_failure_replay',{})
@@ -224,6 +253,9 @@ def completion_acceptance(metrics,required,criteria,coverage):
 def completion_criteria(filename,task):
     """Keep a training summary's completion profile separate from cost suites."""
     path=Path(filename)
+    if not path.exists() and not path.is_absolute():
+        source_path=Path(__file__).resolve().parents[3]/path
+        if source_path.exists():path=source_path
     if not path.exists():path=Path(str(path).replace('/configs/','/archive/configs/').replace('\\configs\\','\\archive\\configs\\'))
     criteria=json.loads(path.read_text())
     if 'training_summary_criteria' in criteria:
@@ -247,14 +279,14 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
     if out.exists() and not resume:
         raise FileExistsError('Existing exact-pair run; use --resume with its original config')
     out.mkdir(parents=True,exist_ok=True)
-    if resume and json.loads((out/'config.json').read_text())!=config:
+    if resume and read_config(out/'config.json')!=config:
         raise ValueError('Resume requires the unchanged formal configuration')
     atomic_json(out/'config.json',config)
     structure_options=config['training'].get('solution_structure')
     reference=config.get('data',{}).get('prepared_from') if not structure_options else None
     if reference and not (out/'data').exists():
         source=(out/reference).resolve()
-        previous=json.loads((source.parent/'config.json').read_text())
+        previous=read_config(source.parent/'config.json')
         if any(previous[key]!=config[key] for key in ('task','seed','relations')):
             raise ValueError('Prepared relation reference changes task, seed or fixed splits')
         if {k:v for k,v in previous['data'].items() if k!='prepared_from'}!={k:v for k,v in config['data'].items() if k!='prepared_from'}:
@@ -266,6 +298,32 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
         corpus,data,description=prepare_structure(config,out/'data')
     else:
         corpus,data,description=(load(config,out/'data') if (out/'data'/'relations.npz').exists() else prepare(config,out/'data'))
+    base_corpus_size=corpus.size
+    relative_options=config['training'].get('game_relative_unreachable')
+    reach_options=config['training'].get('game_reachability_objective')
+    if relative_options and reach_options:raise ValueError('Choose one arithmetic objective')
+    retention_options=reach_options or relative_options
+    retention_data=None
+    if retention_options:
+        if (config['task']!='game24' or config['model']['metric']!='linf'
+                or config['training'].get('features_on_device')!='float32'
+                or config['training'].get('game_slot_shuffle_fraction',0)
+                or not 0<retention_options['margin']<1):
+            raise ValueError('Relative arithmetic supervision requires unchanged linf/float features and a substep margin')
+        if reach_options and (not 0<=reach_options['finite_weight']<1 or reach_options['temperature']<=0
+                or not 0<reach_options['threshold']<config['model']['cap']):
+            raise ValueError('Invalid arithmetic reachability calibration or auxiliary distance weight')
+        from .game_finite_evaluate import numerical_queries
+        from .relation_data import materialize
+        retention_groups,_=numerical_queries(corpus,[21,24])
+        retention_data={}
+        for name,rows in retention_groups.items():
+            retention_data.update({key+'_'+name:value for key,value in materialize(corpus,rows).items()})
+    if config['training'].get('game_supplemental_relations'):
+        if config['task']!='game24' or not config['training'].get('relation_sampling'):
+            raise ValueError('Supplemental arithmetic relations require the board sampler')
+        from .game_relation_supplement import attach
+        corpus,data=attach(corpus,data,Path(config['training']['game_supplemental_relations']),config['input_encoding'])
     preparation_seconds=time.monotonic()-prepared
     if not (out/'preparation.json').exists(): atomic_json(out/'preparation.json',dict(seconds=preparation_seconds,data=description))
     preparation_seconds=json.loads((out/'preparation.json').read_text())['seconds']
@@ -273,6 +331,10 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
         print(json.dumps(dict(prepared=str(out),data=description)),flush=True)
         return
     options=config['training']
+    game_slot_shuffle=options.get('game_slot_shuffle_fraction',0.)
+    if game_slot_shuffle and (config['task']!='game24' or config.get('input_encoding')!='rational_bits'
+                              or not 0<game_slot_shuffle<=1):
+        raise ValueError('Slot augmentation requires exact arithmetic bit features and a fraction in (0, 1]')
     if options.get('compact_point_sources'):
         if structure_options:raise ValueError('Fixed path/structure banks require their original point indices')
         data=dict(data)
@@ -290,6 +352,14 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
     neighborhood_rng=np.random.default_rng(config['seed']+2003)
     replay_rng=np.random.default_rng(config['seed']+62003)
     model=StateEncoder(input_dim=corpus.input_dim,**config['model']).to(device)
+    encode_states = model.encode
+    devices = options.get('encode_devices')
+    if devices is not None:
+        if (len(devices) < 2 or len(set(devices)) != len(devices) or
+                str(device) != f'cuda:{devices[0]}' or
+                any(gpu < 0 or gpu >= torch.cuda.device_count() for gpu in devices)):
+            raise ValueError('Encoder data parallelism needs visible CUDA devices with the training device first')
+        encode_states = torch.nn.DataParallel(EncodeStates(model), device_ids=devices)
     transition_weight=options.get('transition_difference_weight',0.)
     if transition_weight<0:raise ValueError('Transition difference weight must be nonnegative')
     if torch.device(device).type=='cuda': torch.cuda.reset_peak_memory_stats(device)
@@ -297,6 +367,10 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
     point_truth=data['pair_distances_train']
     point_labels=np.where(np.isfinite(point_truth),point_truth,options['unreachable_target']).astype(np.float32)
     relation_sampler=(BoardRelationSampler(corpus,data,options['relation_sampling']) if options.get('relation_sampling') else None)
+    relative_anchors=None
+    if relative_options:
+        from .relation_data import ArithmeticRelativeAnchors
+        relative_anchors=ArithmeticRelativeAnchors(corpus,relation_sampler.points,data['reserved_relations'])
     if options.get('ranking_coverage_epochs'):
         if relation_sampler is None or relation_sampler.coverage_sampler is None:
             raise ValueError('Epoch budget requires an explicit ranking coverage traversal')
@@ -308,6 +382,18 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
     neighborhood_fraction=options.get('decision_neighborhood_point_fraction',0.)
     if neighborhood_fraction and (relation_sampler is None or neighborhood_fraction>relation_sampler.finite_fraction):
         raise ValueError('Neighborhood points must replace the finite supplement, preserving broad coverage')
+    game_neighborhood=options.get('game_balanced_candidate_points',False)
+    game_hard_points=options.get('game_hard_candidate_points',False)
+    if game_hard_points and (not game_neighborhood or options.get('record_training_samples')):
+        raise ValueError('Online candidate mining requires arithmetic point sampling and records actual batches in the training probe')
+    if game_neighborhood:
+        if (config['task']!='game24' or not neighborhood_fraction or options.get('failure_replay')
+                or options.get('current_failure_replay') or options.get('token_branch_replay')):
+            raise ValueError('Balanced arithmetic neighborhoods require the existing point quota')
+        finite_quota=options['relation_sampling']['finite_point_fraction']
+        if finite_quota<=neighborhood_fraction+options.get('action_edge_fraction',0):
+            raise ValueError('Candidate sampling and unit edges must leave ordinary finite-distance point supervision')
+        game_arity=np.fromiter((len(s) for scene in corpus.scenes for s in scene.values),dtype=np.uint8,count=corpus.size)
     if relation_sampler: atomic_json(out/'sampling_summary.json',relation_sampler.summary)
     replay_sampler=None;replay_draws=None
     if options.get('failure_replay'):
@@ -361,10 +447,15 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
         allowed=data.get('training_goal_pool')
         if allowed is None:allowed=np.flatnonzero(np.load(out/'data'/'endpoint_partition.npy')==0)
     edge_bank=None
+    game_edge_groups=None
     if options.get('action_edge_fraction',0):
         fraction=options['action_edge_fraction']
         if not 0<fraction<1 or config['task']=='bridge':raise ValueError('Direct unit-edge quota requires a unit-cost task')
         from .relation_data import keys
+        balance_game_edges=options.get('game_operation_edge_balance',0.)
+        if balance_game_edges and (config['task']!='game24' or not 0<balance_game_edges<=1):
+            raise ValueError('Operation balancing requires arithmetic and a fraction in (0, 1]')
+        edge_actions=[]
         if hasattr(corpus,'scenes'):
             banks=[]
             for sid,scene in enumerate(corpus.scenes):
@@ -373,6 +464,7 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 held=scene.goals[scene.metadata['training_goals']:]
                 safe=~np.isin(parent,held)&~np.isin(child,held)
                 banks.append(np.column_stack([parent[safe]+corpus.offsets[sid],child[safe]+corpus.offsets[sid]]))
+                if balance_game_edges:edge_actions.append(slot[safe])
             edge_bank=np.concatenate(banks)
         else:
             partition=np.load(out/'data'/'endpoint_partition.npy')
@@ -381,15 +473,38 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
         safe=~np.isin(keys(edge_bank[:,0],edge_bank[:,1],corpus.size),data['reserved_relations'])
         edge_bank=edge_bank[safe]
         if not len(edge_bank):raise ValueError('No non-leaking direct physical edges')
-        atomic_json(out/'action_edges.json',dict(count=len(edge_bank),fraction=fraction,label=1,
-            scope='Real directed physical edges on training scenes/endpoints; protected goals and relation closures excluded.'))
+        if balance_game_edges:
+            from .relation_data import arithmetic_operation_edge_groups
+            game_edge_groups=arithmetic_operation_edge_groups(corpus,edge_bank,np.concatenate(edge_actions)[safe])
+        edge_summary=dict(count=len(edge_bank),fraction=fraction,label=1,
+            scope='Real directed physical edges on training scenes/endpoints; protected goals and relation closures excluded.')
+        if game_edge_groups is not None:
+            edge_summary.update(operation_balance_fraction=balance_game_edges,
+                                three_to_two_edges=len(game_edge_groups[1]),
+                                operation_groups=len(game_edge_groups[2])-1)
+        atomic_json(out/'action_edges.json',edge_summary)
     validation=[k[6:] for k in data if k.startswith('tasks_') and (k=='tasks_validation' or k.endswith('_validation'))]
+    arithmetic_validation=None
+    if options.get('game_two_step_validation'):
+        if config['task']!='game24':raise ValueError('Two-step validation requires arithmetic')
+        from .relation_data import materialize
+        rows=data['tasks_unseen_goal_validation'][data['distances_unseen_goal_validation']==2]
+        rows=np.unique(rows,axis=0)
+        keep=np.zeros(len(rows),dtype=bool)
+        for sid,mask in corpus._scene_groups(rows[:,1]):
+            scene=corpus.scenes[sid];offset=corpus.offsets[sid]
+            keep[mask]=[len(scene.values[g-offset])==2 for g in rows[mask,1]]
+        rows=rows[keep]
+        if len(rows)!=options['game_two_step_validation']:raise ValueError('Frozen two-step development cohort changed')
+        arithmetic_validation={key+'_two_step_validation':value for key,value in materialize(corpus,rows).items()}
+        arithmetic_evaluation=deepcopy(config)
+        arithmetic_evaluation['evaluation'].update(decision_count=len(rows),rollout_count=len(rows))
     start_step,best,best_step,prior_seconds=0,float('inf'),0,0.
     probe_batches=[];loss_window=np.zeros(3,dtype=np.float64)
     token_replay=np.empty((0,2),dtype=np.int64)
     branch_replay=None
     if options.get('token_branch_replay'):
-        from .token_branches import BranchReplay
+        from .token_branches import BranchReplay, COUPLED_POINT_ORIGIN, PRIORITY_POINT_ORIGIN
         import shutil
         branch_options=options['token_branch_replay']
         if config['task']!='token_swapping' or not options.get('online_goals') or options.get('token_cycle_replay'):
@@ -454,6 +569,8 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 cuda_rng_restoration=cuda_restoration,
                 rank_weight=dict(previous=saved['config']['training']['rank_weight'],current=options['rank_weight']),
                 batch_sizes={k:dict(previous=saved['config']['training'][k],current=options[k]) for k in ('batch_size','decision_batch_size')},
+                point_sampling=(dict(previous=saved['config']['training']['relation_sampling'],current=options['relation_sampling'])
+                    if continuation.get('mode')=='game_point_sampling' else None),
                 meaning=('Original optimizer/samplers/RNG/counters restored; add current failure forks with a separate recoverable stream.'
                     if continuation.get('mode')=='current_failure_replay' else
                     'Full optimizer/samplers/RNG/counters restored; include upstream nonoptimal decisions whose current policy fails, together with walking cycles and irreversible dead branches.'
@@ -476,6 +593,13 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
             saved=torch.load(initial_path,map_location=device,weights_only=False)
             widening=options.get('initialize_widen_factor',1)
             expected_model=deepcopy(saved['config']['model'])
+            refit=options.get('metric_refit')
+            if refit:
+                if refit != {'source_metric':expected_model['metric'],'target_metric':config['model']['metric']}:
+                    raise ValueError('Readout refit must explicitly name the old and new metrics')
+                if config['model']['metric'] not in ('linf','directed_max') or options.get('initialize_optimizer',False):
+                    raise ValueError('Readout refit uses max geometry with a fresh optimizer')
+                expected_model['metric']=config['model']['metric']
             if widening!=1:
                 if expected_model.get('architecture','mlp')!='mlp':raise ValueError('Only the existing MLP supports widening')
                 expected_model['hidden']*=widening
@@ -483,10 +607,21 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                     or saved['config'].get('input_encoding','identity')!=config.get('input_encoding','identity')):
                 raise ValueError('Warm-start model scope mismatch')
             initial_weights=saved['model']
+            projection=options.get('initialize_projection','parent')
+            if projection not in ('parent','fresh'):
+                raise ValueError('Unknown coordinate projection initialization')
+            if projection=='fresh':
+                if not refit or widening!=1 or config['model'].get('architecture','mlp')!='mlp':
+                    raise ValueError('Fresh projection requires a metric refit of the unchanged MLP')
+                initial_weights=dict(initial_weights,**{key:value for key,value in model.state_dict().items()
+                    if key.startswith('network.4.')})
             if widening!=1:
                 from grounded_llm.core.qmap.model import widen_mlp_weights
                 initial_weights=widen_mlp_weights(initial_weights,widening,config['seed']+91003)
             model.load_state_dict(initial_weights)
+            if projection=='fresh':
+                atomic_save(dict(model=model.state_dict(),config=config,input_dim=corpus.input_dim,
+                                 parent=str(initial_path),source_commit=source_commit),out/'initial_model.pt')
             restore_initial_optimizer=options.get('initialize_optimizer',False)
             if restore_initial_optimizer:
                 if widening!=1:raise ValueError('Cannot restore optimizer into a widened model')
@@ -501,9 +636,15 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 if difference>.001:raise ValueError(('Widened initial function drift exceeds tolerance',difference))
                 initialization_match=dict(widen_factor=widening,maximum_coordinate_drift=difference,tolerance=.001)
                 del old,x
-            if not structure_options:
+            transfer_exposure=not structure_options and 'exposure' in saved
+            if not structure_options and not transfer_exposure and not refit:
+                raise ValueError('A compact weight export can only warm-start an explicit new metric-refit phase')
+            if transfer_exposure:
                 prior=saved['exposure']
                 if len(prior)==corpus.size:exposure=prior.copy()
+                elif (options.get('game_supplemental_relations') and len(prior)==base_corpus_size
+                      and config['data']==saved['config']['data'] and config['relations']==saved['config']['relations']):
+                    exposure[:base_corpus_size]=prior
                 elif (config['task'] in ('bridge','game24') and len(prior)<corpus.size
                       and config['data'].get('additional_training_scenes',0)>saved['config']['data'].get('additional_training_scenes',0)
                       and {k:v for k,v in config['data'].items() if k!='additional_training_scenes'}
@@ -512,8 +653,9 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 else:raise ValueError('Warm-start exposure IDs do not match the prepared corpus')
             atomic_json(out/'initialization.json',dict(checkpoint=str(initial_path),source_commit=saved['source_commit'],
                 step=saved['step'],optimizer_restored=restore_initial_optimizer,sampler_restored=False,
+                coordinate_projection_initialization=projection,
                 function_match=initialization_match,
-                prior_exposure_transferred=not bool(structure_options),
+                prior_exposure_transferred=transfer_exposure,
                 meaning=(('Weights and optimizer restored; fresh sampling phase, not an exact continuation. ' if restore_initial_optimizer
                           else 'Weights warm start; fresh optimizer and sampling phase, not an exact continuation. ')
                     + ('Small corpus has remapped state IDs; prior endpoint counters are not transferable.' if structure_options
@@ -627,7 +769,26 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
             best_score=best,best_step=best_step,
             seconds=prior_seconds+time.monotonic()-started),path)
     step=start_step
+    acceptance_steps = set(options.get('acceptance_checkpoint_steps', ()))
+    if acceptance_steps and (not config.get('acceptance') or
+                             any(s < 1 or s > options['steps'] for s in acceptance_steps)):
+        raise ValueError('Acceptance selection requires fixed cohorts and checkpoint steps in the training budget')
     window_started=time.monotonic();window_batches=window_points=window_decisions=0
+    plateau=options.get('game_validation_plateau')
+    if plateau and (arithmetic_validation is None or not options.get('validation_only_final')):
+        raise ValueError('Arithmetic stopping requires two-step validation and development-only final evaluation')
+    best_completion=-1
+    last_completion_gain=start_step
+    if plateau and resume and (out/'progress.jsonl').exists():
+        for line in (out/'progress.jsonl').read_text().splitlines():
+            record=json.loads(line)
+            score=(-float(np.floor(record['validation_score'])) if reach_options else
+                -record['validation_score'] if relative_options else record['two_step_validation']['solved'])
+            if retention_options and best_completion==-1:best_completion=-float('inf')
+            if (record['step']<=start_step and record['full_source_coverage']
+                    and score>best_completion):
+                best_completion=score
+                last_completion_gain=record['step']
     for step in range(start_step+1,options['steps']+1):
         model.train()
         epoch=relation_sampler.ranking_epochs if relation_sampler and relation_sampler.coverage_sampler is not None else 0.
@@ -643,8 +804,11 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
             p=pair_sampler.draw(options['batch_size']); r=rank_sampler.draw(options['decision_batch_size'])
             pair=data['pairs_train'][p]; tasks=data['tasks_train'][r]
             children=data['children_train'][r]
-        pair,p,point_origin=decision_neighborhood_points(pair,p,tasks,children,
-            relation_sampler.point_index if neighborhood_fraction else None,neighborhood_fraction,neighborhood_rng)
+        if game_neighborhood:
+            point_origin=np.zeros(len(pair),dtype=np.uint8)
+        else:
+            pair,p,point_origin=decision_neighborhood_points(pair,p,tasks,children,
+                relation_sampler.point_index if neighborhood_fraction else None,neighborhood_fraction,neighborhood_rng)
         rank_origin=np.zeros(len(tasks),dtype=np.uint8);replay_ids=np.full(len(tasks),-1,dtype=np.int64)
         if replay_sampler:
             pair,p,tasks,r,point_origin,rank_origin,replay_ids=replay_sampler.apply(pair,p,tasks,r,
@@ -664,7 +828,9 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
             extra=dict(local_fraction=options.get('local_goal_fraction',0.),walk_max=options.get('goal_walk_max'),
                        distance_bins=options.get('goal_distance_bins'),proposal=options.get('goal_proposal','walk'))
             if not relation_sampler:
-                pair=sample_goals(corpus,pair[:,0],rng,data['reserved_relations'],allowed=allowed,fallback=pair[:,1],**extra)
+                point_proposal = dict(extra, distance_bins=options.get('point_goal_distance_bins', extra['distance_bins']))
+                pair=sample_goals(corpus,pair[:,0],rng,data['reserved_relations'],allowed=allowed,
+                                  fallback=pair[:,1],**point_proposal)
                 tasks=sample_goals(corpus,tasks[:,0],rng,data['reserved_relations'],ranking=True,allowed=allowed,fallback=tasks[:,1],**extra)
                 if len(token_replay):
                     count=round(len(tasks)*options['token_cycle_replay']['fraction'])
@@ -674,10 +840,20 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                     rank_origin[slots]=5
                     children=corpus.successors(tasks[:,0]);valid=children>=0
                     costs=edge_costs(corpus,tasks[:,0])
-            point_true=corpus.distance(pair[:,0],pair[:,1])
-            point_target=np.where(np.isfinite(point_true),point_true,options['unreachable_target'])
             child_truth=np.full(children.shape,np.inf,dtype=np.float32)
             child_truth[valid]=corpus.distance(children[valid],np.broadcast_to(tasks[:,1,None],children.shape)[valid])
+            if game_neighborhood:
+                feasible=np.isfinite(child_truth)&valid
+                eligible=((game_arity[tasks[:,0]]==4)&(game_arity[tasks[:,1]]==2)
+                          &feasible.any(axis=1)&(valid&~feasible).any(axis=1))
+                if game_hard_points:
+                    # Reserve the existing point quota before unit edges are drawn.
+                    point_origin[-2*round(len(pair)*neighborhood_fraction/2):]=1
+                else:
+                    pair,p,point_origin=decision_neighborhood_points(pair,p,tasks,children,relation_sampler.point_index,
+                        neighborhood_fraction,neighborhood_rng,feasible=feasible,eligible=eligible)
+            point_true=corpus.distance(pair[:,0],pair[:,1])
+            point_target=np.where(np.isfinite(point_true),point_true,options['unreachable_target'])
         else: point_true=point_truth[p]
         if branch_replay:
             pair,p,point_true,point_target,tasks,r,point_origin,rank_origin=branch_replay.apply(
@@ -694,11 +870,21 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 available=available[point_origin[available]==0]
                 if nedge>len(available):raise ValueError('Action edges would overwrite broad, negative or replay point labels')
                 slots=rng.choice(available,nedge,replace=False)
+            elif branch_replay and branch_replay.coupled_fraction:
+                available=np.flatnonzero((point_origin!=COUPLED_POINT_ORIGIN)&(point_origin!=PRIORITY_POINT_ORIGIN))
+                if nedge>len(available):raise ValueError('Unit edges would overwrite coupled branch supervision')
+                slots=rng.choice(available,nedge,replace=False)
             else:slots=rng.choice(len(pair),nedge,replace=False)
             pair=pair.copy();p=p.copy();point_true=point_true.copy();point_target=point_target.copy()
-            pair[slots]=edge_bank[rng.integers(len(edge_bank),size=nedge)]
+            edge_ids=rng.integers(len(edge_bank),size=nedge)
+            if game_edge_groups is not None:
+                three_to_two,grouped,offsets=game_edge_groups
+                replace=three_to_two[edge_ids] & (rng.random(nedge)<balance_game_edges)
+                groups=rng.integers(len(offsets)-1,size=int(replace.sum()))
+                edge_ids[replace]=grouped[offsets[groups]+rng.integers(np.diff(offsets)[groups])]
+            pair[slots]=edge_bank[edge_ids]
             p[slots]=-1;point_origin[slots]=4;point_true[slots]=1;point_target[slots]=1
-        if len(probe_batches)<options.get('training_probe_batches',0):
+        if not game_hard_points and len(probe_batches)<options.get('training_probe_batches',0):
             probe_batches.append(dict(pairs=pair.copy(),point_truth=point_true.copy(),tasks=tasks.copy(),
                 children=children.copy(),child_truth=child_truth.copy()))
         if trace_path is not None:
@@ -730,19 +916,73 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
             shifts=torch.arange(8,device=device,dtype=torch.uint8)
             features=((features[:,:,None]>>shifts)&1).flatten(1)[:,:corpus.input_dim]
         features=features.float()
-        vectors=model.encode(features)
+        if game_slot_shuffle:
+            slots=features.reshape(len(features),-1,34)
+            # Sort only the occupied slots. Each state gets one view per batch,
+            # shared by all point and ranking occurrences of that state ID.
+            occupied=slots[:,:,0].bool()
+            random_order=torch.rand(occupied.shape,device=device).masked_fill(~occupied,2.)
+            canonical=torch.arange(slots.shape[1],device=device)[None,:]
+            shuffled=torch.rand((len(slots),1),device=device)<game_slot_shuffle
+            order=torch.where(shuffled,random_order.argsort(dim=1,stable=True),canonical)
+            features=slots.gather(1,order[:,:,None].expand_as(slots)).flatten(1)
+        vectors=encode_states(features)
         b,n=len(pair),len(tasks); nchild=int(valid.sum())
         qa,qg=vectors[inverse[:b]],vectors[inverse[b:2*b]]
-        pointwise=F.smooth_l1_loss(model.distance(qa,qg),torch.as_tensor(point_target,device=device))
         child=vectors[inverse[2*b:2*b+nchild]]; goal=vectors[inverse[2*b+nchild:2*b+nchild+n]]
         mask=torch.as_tensor(valid,device=device)
         scores=torch.zeros(children.shape,device=device)
         goals=goal[:,None].expand(-1,children.shape[1],-1)[mask]
         scores[mask]=torch.as_tensor(costs,device=device)[mask]+model.distance(child,goals)
-        truth=np.where(np.isfinite(child_truth),child_truth,options['unreachable_target'])
-        ranking=soft_rank_loss(scores,torch.as_tensor(costs+truth,device=device),mask,options['rank_temperature'],
-            target_mode=options.get('rank_target_mode','soft_distance'))
-        loss=pointwise+options['rank_weight']*ranking
+        if game_hard_points:
+            pair,p,mined_origin=decision_neighborhood_points(pair,p,tasks,children,relation_sampler.point_index,
+                neighborhood_fraction,neighborhood_rng,feasible=feasible,eligible=eligible,
+                scores=scores.detach().cpu().numpy())
+            changed=mined_origin>0
+            point_origin[changed]=mined_origin[changed]
+            point_true=point_true.copy();point_target=point_target.copy()
+            point_true[changed]=corpus.distance(pair[changed,0],pair[changed,1])
+            point_target[changed]=np.where(np.isfinite(point_true[changed]),point_true[changed],options['unreachable_target'])
+            qa=vectors[np.searchsorted(unique,pair[:,0])]
+            qg=vectors[np.searchsorted(unique,pair[:,1])]
+            ids=np.concatenate([pair[:,0],pair[:,1],children[valid],tasks[:,1]])
+            if transition_weight:ids=np.r_[ids,tasks[:,0]]
+            if len(probe_batches)<options.get('training_probe_batches',0):
+                probe_batches.append(dict(pairs=pair.copy(),point_truth=point_true.copy(),tasks=tasks.copy(),
+                    children=children.copy(),child_truth=child_truth.copy()))
+        point_prediction=model.distance(qa,qg)
+        relative_point=None;relative_sampling=None
+        reachability_point=None
+        if reach_options:
+            labels=torch.as_tensor(point_true,device=device)
+            finite=torch.isfinite(labels)
+            pointwise=(F.smooth_l1_loss(point_prediction[finite],labels[finite]) if bool(finite.any()) else point_prediction.sum()*0)
+            reachability_point=arithmetic_reachability_loss(point_prediction,labels,
+                reach_options['threshold'],reach_options['temperature'])
+            ranking=arithmetic_feasible_rank_loss(scores,torch.as_tensor(costs+child_truth,device=device),mask,reach_options['margin'])
+            loss=reachability_point+reach_options['finite_weight']*pointwise+options['rank_weight']*ranking
+        elif relative_options:
+            finite=torch.as_tensor(np.isfinite(point_true),device=device)
+            pointwise=F.smooth_l1_loss(point_prediction[finite],torch.as_tensor(point_true,device=device)[finite])
+            positions,anchors,relative_sampling=relative_anchors.draw(pair,point_true,rng)
+            if len(anchors):
+                anchor_ids,anchor_inverse=np.unique(anchors,return_inverse=True)
+                encoded=encode_states(feature_cache[torch.as_tensor(anchor_ids,device=device)].float())
+                anchor_vectors=encoded[torch.as_tensor(anchor_inverse,device=device)].reshape(len(anchors),2,-1)
+                reference=model.distance(anchor_vectors[:,0],anchor_vectors[:,1])
+                violation=(relative_options['margin']+reference-point_prediction[torch.as_tensor(positions,device=device)]).clamp_min(0)
+                relative_point=F.smooth_l1_loss(violation,torch.zeros_like(violation))
+                ids=np.r_[ids,anchors.ravel()]
+            else:relative_point=point_prediction.sum()*0
+            ranking=relative_candidate_loss(scores,torch.as_tensor(costs+child_truth,device=device),mask,
+                options['rank_temperature'],relative_options['margin'])
+            loss=pointwise+relative_options['point_weight']*relative_point+options['rank_weight']*ranking
+        else:
+            pointwise=F.smooth_l1_loss(point_prediction,torch.as_tensor(point_target,device=device))
+            truth=np.where(np.isfinite(child_truth),child_truth,options['unreachable_target'])
+            ranking=soft_rank_loss(scores,torch.as_tensor(costs+truth,device=device),mask,options['rank_temperature'],
+                target_mode=options.get('rank_target_mode','soft_distance'))
+            loss=pointwise+options['rank_weight']*ranking
         transition_loss=None
         if transition_weight:
             parent_vectors=vectors[inverse[-n:]]
@@ -793,6 +1033,29 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 atomic_json(out/'token_cycle_replay.json',dict(step=step,relations=len(token_replay),
                     queries=len(queries),cycling_queries=len(repeated),scope='Full candidate decisions from training-only cyclic trajectories; all endpoint and relationship exclusions retained.'))
             objective=float(np.mean([row['finite_huber']+row['candidate_soft_rank_loss'] for row in values['cohorts'].values()]))
+            arithmetic_result=None
+            if arithmetic_validation is not None:
+                metrics=evaluate(model,corpus,arithmetic_validation,arithmetic_evaluation)['cohorts']['two_step_validation']
+                arithmetic_result=dict(count=metrics['count'],first_action=metrics['shortest_action_rate'],
+                    strict_pairs=metrics['strict_candidate_order_accuracy'],solved=metrics['planning']['q']['solved'],
+                    finite_mae=metrics['finite_mae'])
+                objective=(metrics['count']-arithmetic_result['solved'])+objective/(1+objective)
+            retention_result=None
+            if retention_options:
+                retention_config=deepcopy(config)
+                retention_config['evaluation'].update(decision_count=12448,rollout_count=12448,horizon=4)
+                retained=evaluate(model,corpus,retention_data,retention_config,
+                    threshold=values['reachability_threshold'])['cohorts']
+                retention_result={name:dict(solved=row['planning']['q']['solved'],count=row['planning']['q']['count'],
+                    unreachable_recall=row['unreachable']['recall'],finite_false_positive=row['unreachable']['finite_false_positive'],
+                    finite_mae=row['finite_mae']) for name,row in retained.items()}
+                gate=all(row['solved']>=retention_options['retention_solved'][name]
+                    and row['unreachable_recall']>=retention_options['minimum_unreachable_recall']
+                    and row['finite_false_positive']<=retention_options['maximum_finite_false_positive']
+                    for name,row in retention_result.items())
+                tie=(float(np.mean([row['reachability_loss'] for row in values['cohorts'].values()]))
+                     if reach_options else arithmetic_result['finite_mae'])
+                objective=(0 if gate else 10000)+(arithmetic_result['count']-arithmetic_result['solved'])+tie/(1+tie)
             covered=bool((pair_draws>0).all())
             relation_options=config.get('relations',{})
             require_coverage=relation_options.get('complete_training_sources',False) or bool(relation_options.get('training_sources_per_scene'))
@@ -814,12 +1077,30 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                         loss_window_batches=int(loss_window[2]),training_probe=training_probe(model,corpus,probe_batches,options),
                         validation={name:dict(mae=row['finite_mae'],shortest_action_rate=row['shortest_action_rate'],
                             **(dict(success_rate=row['planning']['q']['success_rate']) if planning else {})) for name,row in values['cohorts'].items()})
+            if arithmetic_result is not None:record['two_step_validation']=arithmetic_result
+            if retention_result is not None:
+                record['retention']=retention_result;record['retention_passed']=gate
+            if relative_options:
+                record['relative_unreachable']=dict(point_loss=float(relative_point.detach()),sampling=relative_sampling,
+                    margin=relative_options['margin'],absolute_unreachable_regression=False)
+            if reach_options:
+                record['reachability_supervision']=dict(loss=float(reachability_point.detach()),
+                    finite_auxiliary_weight=reach_options['finite_weight'],training_threshold=reach_options['threshold'],
+                    rank_margin=reach_options['margin'],rank_margin_normalized=True)
+            if options.get('point_goal_distance_bins'):
+                labels, counts = np.unique(point_true[np.isfinite(point_true)], return_counts=True)
+                record['point_distance_counts_in_batch'] = {str(int(label)): int(count)
+                                                            for label, count in zip(labels, counts)}
             if profiles:
                 record['anchor_profile_loss_mean']=float(profile_window[0]/max(profile_window[1],1))
                 record['anchor_profile_probe']=profiles.probe(model,corpus,profile_probe_ids)
                 profile_window[:]=0
             if transition_loss is not None:record['transition_difference_loss']=float(transition_loss.detach())
             if branch_replay:
+                if branch_replay.coupled_fraction:
+                    record['coupled_supervision'] = dict(groups_per_batch=int((point_origin==COUPLED_POINT_ORIGIN).sum())//(corpus.max_candidates+1),
+                        cumulative_groups=branch_replay.coupled_groups, unit_edges_per_batch=int((point_origin==4).sum()),
+                        cumulative_teacher_pairs=branch_replay.teacher_pairs)
                 fitting=evaluate(model,corpus,branch_replay.fit,config,planning=True)
                 record['branch_fit']={name:dict(mae=row['finite_mae'],shortest_action_rate=row['shortest_action_rate'],
                     **{k:row['planning']['q'][k] for k in ('count','solved','success_rate','cycles')}) for name,row in fitting['cohorts'].items()}
@@ -838,6 +1119,8 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                 save(step,out/'best.pt')
                 if eligible: atomic_json(out/'best_eligible.json',dict(step=step))
             save(step,out/'last.pt')
+            if step in acceptance_steps:
+                retain_checkpoint(out/'last.pt', out/f'acceptance_step_{step:06d}.pt')
             if convergence:
                 convergence.retain_policy_bests(out/'last.pt',step,values)
                 if step in config['convergence']['checkpoints']:
@@ -845,13 +1128,59 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
                     convergence.inspect(model,step,pair_draws,rank_draws,values,out/f'checkpoint-{step}.pt')
             print(json.dumps(record),flush=True)
             window_started=time.monotonic();window_batches=window_points=window_decisions=0
+            if plateau and covered:
+                solved=(-float(np.floor(objective)) if reach_options else -objective if relative_options else arithmetic_result['solved'])
+                if retention_options and best_completion==-1:best_completion=-float('inf')
+                if solved>best_completion:
+                    best_completion=solved
+                    last_completion_gain=step
+                if step>=plateau['minimum_steps'] and step-last_completion_gain>=plateau['patience_steps']:
+                    atomic_json(out/'early_stop.json',dict(step=step,best_completion=best_completion,
+                        last_completion_gain=last_completion_gain,reason=('Retention-gated development completion/distance plateau'
+                            if retention_options else 'Two-step development completion plateau')))
+                    break
     if trace_executor:trace_executor.shutdown(wait=True)
     final_checkpoint=options.get('evaluation_checkpoint','best.pt')
     if final_checkpoint not in ('best.pt','last.pt'): raise ValueError('Unknown final evaluation checkpoint')
+    acceptance_comparison = []
+    if acceptance_steps:
+        required = criteria['required_test_cohorts'][config['task']]
+        upper = options.get('acceptance_distance_upper_bounds', [])
+        for candidate_step in sorted(acceptance_steps):
+            name = f'acceptance_step_{candidate_step:06d}.pt'
+            candidate = torch.load(out/name, map_location=device, weights_only=False)
+            model.load_state_dict(candidate['model'])
+            values = evaluate(model, corpus, data, config, cohorts=required, exposure=candidate['exposure'])
+            coverage = bool((candidate['pair_draws'] > 0).all())
+            judged = completion_acceptance(values, required, criteria, coverage)
+            rates = dict(judged['rates'])
+            strata = {}
+            if upper:
+                for cohort in required:
+                    distances = values['cohorts'][cohort]['planning']['q']['by_distance']
+                    lower = 0
+                    for boundary in [*upper, float('inf')]:
+                        rows = [row for depth, row in distances.items() if lower < float(depth) <= boundary]
+                        count = sum(row['count'] for row in rows)
+                        if count:
+                            solved = sum(row['solved'] for row in rows)
+                            label = f'{cohort}/{lower + 1}_{boundary}'
+                            strata[label] = dict(count=count, solved=solved, rate=solved/count)
+                        lower = boundary
+            scores = [*rates.values(), *[row['rate'] for row in strata.values()]]
+            complete = coverage and not judged['missing_required_cohorts']
+            acceptance_comparison.append(dict(step=candidate_step, checkpoint=name, rates=rates, by_distance=strata,
+                                              complete=complete, minimum=min(scores, default=0),
+                                              passed=bool(complete and scores and min(scores) >= .90)))
+        best = max(acceptance_comparison, key=lambda row: (row['complete'], row['minimum']))
+        final_checkpoint = best['checkpoint']
+        atomic_json(out/'fixed_acceptance_selection.json', dict(best=best, checkpoints=acceptance_comparison))
     saved=torch.load(out/final_checkpoint,map_location=device,weights_only=False)
     model.load_state_dict(saved['model'])
     final_started=time.monotonic()
-    final=evaluate(model,corpus,data,config,exposure=saved['exposure'])
+    final=evaluate(model,corpus,data,config,
+                   cohorts=validation if options.get('validation_only_final') else None,
+                   exposure=saved['exposure'])
     summary=dict(task=config['task'],source_commit=source_commit,best_step=best_step,evaluated_step=saved['step'],
                  evaluated_checkpoint=final_checkpoint,last_step=step,
                  preparation_seconds=preparation_seconds,training_seconds=prior_seconds+time.monotonic()-started,
@@ -885,6 +1214,11 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
         required=criteria['required_test_cohorts'][config['task']]
         coverage=bool((saved['pair_draws']>0).all())
         summary['acceptance']=completion_acceptance(final,required,criteria,coverage)
+        if acceptance_comparison:
+            summary['acceptance'].update(
+                target_reached=best['passed'], passed=best['passed'],
+                by_distance=best['by_distance'], minimum_across_subsets=best['minimum'],
+                selection_file='fixed_acceptance_selection.json')
     if config['task']=='game24':
         exact_exposure={}
         for sid,scene in enumerate(corpus.scenes):
@@ -912,7 +1246,7 @@ def main():
     parser.add_argument('--source-commit',required=True); parser.add_argument('--device',default='cpu')
     parser.add_argument('--resume',action='store_true'); parser.add_argument('--prepare-only',action='store_true')
     args=parser.parse_args()
-    train(json.loads(args.config.read_text()),args.out,args.source_commit,args.device,args.resume,args.prepare_only)
+    train(read_config(args.config),args.out,args.source_commit,args.device,args.resume,args.prepare_only)
 
 
 if __name__=='__main__': main()

@@ -9,6 +9,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.relation_data import build
 from grounded_llm.tasks.cube2.evaluate import decisions, encode, evaluate, pair_metrics, ranking_loss, task_indices
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, QMap, soft_rank_loss
@@ -257,12 +258,12 @@ def main():
     parser.add_argument("--prepared-run", type=Path, help="Reuse this frozen data/oracle instead of rebuilding")
     parser.add_argument("--checkpoint", type=Path, help="Continue matching pure Q and Adam; start a new sampling stream")
     args = parser.parse_args()
-    config = json.loads(args.config.read_text(encoding="utf-8"))
+    config = read_config(args.config)
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     if args.prepared_run is not None:
         source = args.prepared_run.resolve()
-        prepared_config = json.loads((source / "config.json").read_text())
+        prepared_config = read_config(source / "config.json")
         if any(config[key] != prepared_config[key] for key in ("task", "rules", "data", "augmentation")):
             raise ValueError("Prepared data does not match this contract")
         for name in ("data.npz", "oracle_depth.npy"):

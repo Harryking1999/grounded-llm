@@ -1,0 +1,393 @@
+{
+  "config_matrix": 1,
+  "description": "历史新点集与真实地图混合",
+  "groups": {
+    "encoder": {
+      "description": "历史新点集与真实地图混合",
+      "entrypoint": "experiments/map_encoder_sft/src/three_stage.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "status": "approved_fresh_geometry_diagnostic_or_mixture",
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261104,
+        "task": "multitask",
+        "graph_sft": true,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 450320,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "path",
+            "bridge",
+            "puzzle8"
+          ]
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "encoder": {
+            "layers": 4,
+            "heads": 4,
+            "hidden_dim": 512,
+            "reference_frame": "current_relative",
+            "coordinate_augmentation": {
+              "axis_permutation": true,
+              "positive_scale": [
+                0.25,
+                4.0
+              ],
+              "scale_distribution": "log_uniform",
+              "mixture": {
+                "original": 0.25,
+                "permutation": 0.25,
+                "scale": 0.25,
+                "permutation_and_scale": 0.25
+              }
+            }
+          }
+        },
+        "relations": {
+          "trajectory_sampling": {
+            "other_nonterminal_snapshots": 2,
+            "arrival_negatives": 3,
+            "comparison_states": 4,
+            "comparisons_per_state": 4,
+            "nonterminal_selection": "nearest_and_stratified"
+          },
+          "kind_cycle": [
+            "arrival",
+            "candidate",
+            "current"
+          ],
+          "train_prompt_indices": [
+            0,
+            1,
+            2
+          ],
+          "heldout_prompt_indices": [
+            3
+          ],
+          "geometry_mixture": {
+            "order": [
+              "uniform_real",
+              "fresh_geometry",
+              "broad_hard_real"
+            ],
+            "fresh_each_epoch": true,
+            "width": 128,
+            "density_counts": [
+              1,
+              4,
+              16,
+              64,
+              128
+            ],
+            "radius_levels": [
+              1,
+              2,
+              4,
+              8,
+              16,
+              24,
+              32
+            ],
+            "candidate_bins": [
+              [
+                1,
+                64
+              ],
+              [
+                65,
+                192
+              ],
+              [
+                193,
+                664
+              ]
+            ],
+            "held_density_radius_pairs": [
+              [
+                4,
+                24
+              ],
+              [
+                64,
+                4
+              ],
+              [
+                128,
+                2
+              ]
+            ],
+            "hard_wrong_to_inconsistent": [
+              2,
+              1
+            ]
+          }
+        },
+        "training": {
+          "epochs": 20,
+          "world_size": 1,
+          "micro_batch": 8,
+          "gradient_accumulation_steps": 2,
+          "global_batch": 16,
+          "learning_rate": 0.0001,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "save_steps": 1000000000,
+          "log_steps": 50,
+          "keep_resume_checkpoints": 100,
+          "record_initialization": true,
+          "save_initial_weights": true,
+          "save_epoch_end": true,
+          "wait_for_fixed_evaluation": true,
+          "checkpoint_steps": [
+            14073,
+            28145,
+            42218,
+            56290,
+            70363,
+            84435,
+            98508,
+            112580,
+            126653,
+            140725,
+            154798,
+            168870,
+            182943,
+            197015,
+            211088,
+            225160,
+            239233,
+            253305,
+            267378,
+            281450,
+            295523,
+            309595,
+            323668,
+            337740,
+            351813,
+            365885,
+            379958,
+            394030,
+            408103,
+            422175,
+            436248,
+            450320,
+            464393,
+            478465,
+            492538,
+            506610,
+            520683,
+            534755,
+            548828,
+            562900
+          ]
+        },
+        "baselines": {
+          "abstraction": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "abstraction",
+            "loss": {
+              "temperature": 1.0,
+              "weights": {
+                "identity": 1.0,
+                "arrival": 1.0,
+                "ranking": 1.0
+              }
+            },
+            "training": {
+              "epochs": 20,
+              "learning_rate": 0.0001
+            },
+            "readout": {
+              "kind": "linear"
+            }
+          }
+        },
+        "diagnostic": {
+          "distribution": "approved_geometric_mixture",
+          "sampling": "uniform",
+          "ranking_target": "distance_of_supplied_unified_Qmap_vectors",
+          "holdout": "physical_query_and_source_split; no coordinate variant split",
+          "evaluation_every_epochs": 0.5,
+          "minimum_training_epochs": 10,
+          "maximum_training_epochs": 20,
+          "patience_evaluations": 4,
+          "source_maps": "frozen registry under runtime; checkpoints are versions, not maps"
+        }
+      },
+      "conditions": {
+        "paired_geometry": {
+          "label": "配对；纯新点集",
+          "overrides": {
+            "study": "paired_geometry",
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "relations": {
+              "geometry_mixture": {
+                "plan": "/tmp/grounded_llm_weng_20261110/runs/geometry_encoder_20261112/geometry_schedule.json",
+                "fractions": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_geometry",
+              "gpu": 0,
+              "selection": "fixed new geometry only (diagnostic)"
+            }
+          }
+        },
+        "paired_mixed": {
+          "label": "配对；真实与新点集各半",
+          "overrides": {
+            "study": "paired_mixed",
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "relations": {
+              "geometry_mixture": {
+                "plan": "/tmp/grounded_llm_weng_20261110/runs/geometry_encoder_20261112/mixed_schedule.json",
+                "fractions": [
+                  0.5,
+                  0.5,
+                  0
+                ]
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_mixed",
+              "gpu": 1,
+              "selection": "original real task minimum with 90-percent cell retention"
+            }
+          }
+        },
+        "paired_hard": {
+          "label": "配对；真实、新点集与困难关系",
+          "overrides": {
+            "study": "paired_hard",
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "relations": {
+              "geometry_mixture": {
+                "plan": "/tmp/grounded_llm_weng_20261110/runs/geometry_encoder_20261112/hard_schedule.json",
+                "fractions": [
+                  0.5,
+                  0.25,
+                  0.25
+                ]
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_hard",
+              "gpu": 2,
+              "selection": "original real task minimum with 90-percent cell retention"
+            }
+          }
+        },
+        "joint_geometry": {
+          "label": "共同；纯新点集",
+          "overrides": {
+            "study": "joint_geometry",
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "relations": {
+              "geometry_mixture": {
+                "plan": "/tmp/grounded_llm_weng_20261110/runs/geometry_encoder_20261112/geometry_schedule.json",
+                "fractions": [
+                  0,
+                  1,
+                  0
+                ]
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_geometry",
+              "gpu": 3,
+              "selection": "fixed new geometry only (diagnostic)"
+            }
+          }
+        },
+        "joint_mixed": {
+          "label": "共同；真实与新点集各半",
+          "overrides": {
+            "study": "joint_mixed",
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "relations": {
+              "geometry_mixture": {
+                "plan": "/tmp/grounded_llm_weng_20261110/runs/geometry_encoder_20261112/mixed_schedule.json",
+                "fractions": [
+                  0.5,
+                  0.5,
+                  0
+                ]
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_mixed",
+              "gpu": 4,
+              "selection": "original real task minimum with 90-percent cell retention"
+            }
+          }
+        },
+        "joint_hard": {
+          "label": "共同；真实、新点集与困难关系",
+          "overrides": {
+            "study": "joint_hard",
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "relations": {
+              "geometry_mixture": {
+                "plan": "/tmp/grounded_llm_weng_20261110/runs/geometry_encoder_20261112/hard_schedule.json",
+                "fractions": [
+                  0.5,
+                  0.25,
+                  0.25
+                ]
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_hard",
+              "gpu": 5,
+              "selection": "original real task minimum with 90-percent cell retention"
+            }
+          }
+        }
+      }
+    }
+  }
+}

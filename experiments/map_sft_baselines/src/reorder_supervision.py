@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import torch
 from transformers import AutoTokenizer
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.sft import demonstration, atomic_json
 from grounded_llm.core.sft.transcript import encode_trajectory
 
@@ -40,7 +41,7 @@ def main():
     ready=json.loads((args.source/'ready.json').read_text())
     if ready['smoke']:raise ValueError('Source data must be complete')
     data=json.loads((args.source/'dataset.json').read_text())
-    config=json.loads(args.config.read_text())
+    config=read_config(args.config)
     (args.out/'trajectories').mkdir(parents=True)
     rows=[]
     with ProcessPoolExecutor(max_workers=args.workers,mp_context=mp.get_context('spawn'),

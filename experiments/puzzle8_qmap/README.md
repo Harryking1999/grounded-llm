@@ -2,14 +2,15 @@
 
 研究共享状态编码器Q能否表达状态关系并支持连续求解。规则为3×3棋盘，空格沿上下左右移动，每次一步；标准复原态所在分量共有181440个状态。
 
-## 当前优化问题
+## 研究范围与结果
 
-采用图的标准复原率为98.28%，中间目标仍弱。当前优先处理实际编号1–999目标族和中央空格目标，同时保持复原及旧关系。已知棋盘对称与数字重命名可将目标归为角、边、中央三类，其读取结果与绝对状态编码分别比较。数值和机制见[结果报告](results/report.md)，采用身份见[selection](../../tasks/puzzle8/Qmap/selection.json)。
+比较标准复原、编号1–999目标族和中央空格目标。已知棋盘对称与数字重命名可将目标归为角、边、中央三类，其读取结果与绝对状态编码分别比较。数值和机制见[结果报告](results/report.md)，采用身份见[selection](../../tasks/puzzle8/Qmap/selection.json)，当前工作顺序见[项目状态](../../docs/PROJECT_STATUS_AND_TODO.md)。
 
 ## 实现入口
 
 | 内容 | 入口 |
 |---|---|
+| L∞ 候选与历史覆盖条件 | [配置矩阵](configs/matrix.json)，采用配置和数据合同继续单列 |
 | 状态图、特征和目标坐标变换 | [environment.py](../../grounded_llm/tasks/puzzle8/environment.py) |
 | 原共享MLP和冻结读取 | [model.py](../../grounded_llm/tasks/puzzle8/model.py) |
 | 独立训练与恢复 | [run.py](src/run.py) |

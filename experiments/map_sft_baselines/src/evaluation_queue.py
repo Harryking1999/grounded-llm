@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 from filelock import FileLock
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .shard_pool import ShardPool
 
@@ -38,7 +39,7 @@ def evaluation_completed(path):
     """Require all configured modes and cases in an exact checkpoint summary."""
     if not path.exists():
         return False
-    config = json.loads((path.parents[3] / 'config.json').read_text())
+    config = read_config(path.parents[3] / 'config.json')
     from .contract import cohort_size, evaluation_modes
     summary = json.loads(path.read_text())
     step = int(path.parent.name.split('-')[-1])

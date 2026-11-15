@@ -178,3 +178,28 @@ def meeting_ranking_scores(distances, ranks):
     return {name: ndcg(distances, ranks, k=k, gain=gain)[0]
             for name, k, gain in zip(MEETING_METRICS, (10, 10, 1, 1),
                 ('inverse_rank', 'minmax_distance', 'inverse_rank', 'minmax_distance'))}
+
+
+def generated_ndcg(distances, items, output, k=None):
+    """Inverse-true-rank gains; invalid positions earn zero without closing gaps.
+
+    ``distances`` may be distance-level IDs when only ordinal labels were saved.
+    The first occurrence of a known item earns its gain. Missing items are never
+    appended, and duplicates/unknown tokens still consume a predicted position.
+    """
+    if len(distances) != len(items) or len(set(items)) != len(items):
+        raise ValueError('Need one distance per unique item')
+    if not distances or any(not math.isfinite(float(d)) or d < 0 for d in distances):
+        raise ValueError('NDCG requires finite nonnegative distances')
+    if all(math.isclose(float(d), float(distances[0]), rel_tol=1e-10, abs_tol=1e-12) for d in distances):
+        return None
+    gains = inverse_rank_gains(distances)
+    cutoff = len(items) if k is None else min(k, len(items))
+    if cutoff < 1:raise ValueError('NDCG cutoff must be positive')
+    weights = [1 / math.log2(i+2) for i in range(cutoff)]
+    ideal = sum(g*w for g,w in zip(sorted(gains, reverse=True),weights))
+    mapping = dict(zip(items,gains));seen=set();value=0.
+    for token,weight in zip(output.split(),weights):
+        if token in mapping and token not in seen:value+=mapping[token]*weight
+        seen.add(token)
+    return value/ideal

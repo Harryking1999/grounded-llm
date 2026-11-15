@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.sft import atomic_json
 from .contract import training_steps
 from .train import validate_resume_contract
@@ -20,7 +21,7 @@ def main():
     parser.add_argument('--previous-step',required=True,type=int)
     parser.add_argument('--gpus',required=True)
     args=parser.parse_args()
-    cfg=json.loads(args.config.read_text())
+    cfg=read_config(args.config)
     root=args.root.resolve();out=root/'training'/args.baseline
     gpus=[int(value) for value in args.gpus.split(',')]
     if len(gpus)!=cfg['training']['world_size'] or len(set(gpus))!=len(gpus):

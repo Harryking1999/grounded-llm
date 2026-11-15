@@ -14,6 +14,7 @@ import numpy as np
 import torch
 from transformers import AutoTokenizer
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.sft.transcript import encode_trajectory
 from grounded_llm.tasks.state_graph_sft import StateTask, Step, demonstration
@@ -336,7 +337,7 @@ def main():
     for name in ['config','sources','out']:p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--device',default='cpu');p.add_argument('--workers',type=int,default=8);p.add_argument('--smoke',type=int,default=0)
     p.add_argument('--tasks',nargs='+',help='Small validation only; formal preparation uses the configured order')
-    args=p.parse_args();cfg=json.loads(args.config.read_text());sources=json.loads(args.sources.read_text())
+    args=p.parse_args();cfg=read_config(args.config);sources=json.loads(args.sources.read_text())
     if args.smoke:cfg=dict(cfg,evaluation_per_group=min(args.smoke,cfg['evaluation_per_group']),
         evaluation_source_per_group=min(args.smoke,cfg.get('evaluation_source_per_group',cfg['evaluation_per_group'])))
     torch.set_num_threads(1);pool=args.out/'pool';pool.mkdir(parents=True,exist_ok=True)

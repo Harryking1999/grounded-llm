@@ -1,0 +1,449 @@
+{
+  "config_matrix": 1,
+  "description": "历史统一距离与坐标增强",
+  "groups": {
+    "encoder": {
+      "description": "历史统一距离与坐标增强",
+      "entrypoint": "experiments/map_encoder_sft/src/three_stage.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "status": "fresh_train_wide_relations",
+        "abstraction_readouts": {
+          "linear": {
+            "kind": "linear"
+          },
+          "mlp": {
+            "kind": "mlp",
+            "hidden_dim": 256
+          }
+        },
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261104,
+        "task": "multitask",
+        "graph_sft": true,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 450320,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "path",
+            "bridge",
+            "puzzle8"
+          ],
+          "dev_fraction": 0.1,
+          "split_sha256": "016c74818ac39a5e7115328fdf2b4f38db8dc36970a63f3f002ecba1d361c556",
+          "relations": {
+            "trajectory_sampling": {
+              "other_nonterminal_snapshots": 2,
+              "arrival_negatives": 3,
+              "comparison_states": 4,
+              "comparisons_per_state": 4,
+              "nonterminal_selection": "nearest_and_stratified"
+            },
+            "kind_cycle": [
+              "arrival",
+              "candidate",
+              "current"
+            ],
+            "train_prompt_indices": [
+              0,
+              1,
+              2
+            ],
+            "heldout_prompt_indices": [
+              3
+            ]
+          },
+          "relation_prompts_sha256": "9f056417db7416d09224aae8e618ea8e6b00a5a81d59f5234be1a4092dfc5904",
+          "batch_unit": "source_trajectory",
+          "trimmed_sources": 3
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "encoder": {
+            "layers": 4,
+            "heads": 4,
+            "hidden_dim": 512,
+            "reference_frame": "current_relative"
+          }
+        },
+        "relations": {
+          "trajectory_sampling": {
+            "other_nonterminal_snapshots": 2,
+            "arrival_negatives": 3,
+            "comparison_states": 4,
+            "comparisons_per_state": 4,
+            "nonterminal_selection": "nearest_and_stratified"
+          },
+          "kind_cycle": [
+            "arrival",
+            "candidate",
+            "current"
+          ],
+          "train_prompt_indices": [
+            0,
+            1,
+            2
+          ],
+          "heldout_prompt_indices": [
+            3
+          ]
+        },
+        "training": {
+          "epochs": 20,
+          "world_size": 1,
+          "micro_batch": 8,
+          "gradient_accumulation_steps": 2,
+          "global_batch": 16,
+          "learning_rate": 0.0001,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "save_steps": 1000000000,
+          "log_steps": 50,
+          "keep_resume_checkpoints": 100,
+          "record_initialization": true,
+          "save_initial_weights": true,
+          "save_epoch_end": true,
+          "wait_for_fixed_evaluation": true,
+          "checkpoint_steps": [
+            14073,
+            28145,
+            42218,
+            56290,
+            70363,
+            84435,
+            98508,
+            112580,
+            126653,
+            140725,
+            154798,
+            168870,
+            182943,
+            197015,
+            211088,
+            225160,
+            239233,
+            253305,
+            267378,
+            281450,
+            295523,
+            309595,
+            323668,
+            337740,
+            351813,
+            365885,
+            379958,
+            394030,
+            408103,
+            422175,
+            436248,
+            450320,
+            464393,
+            478465,
+            492538,
+            506610,
+            520683,
+            534755,
+            548828,
+            562900
+          ]
+        },
+        "baselines": {
+          "abstraction": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "abstraction",
+            "loss": {
+              "temperature": 1.0,
+              "weights": {
+                "identity": 1.0,
+                "arrival": 1.0,
+                "ranking": 1.0
+              }
+            },
+            "training": {
+              "epochs": 20,
+              "learning_rate": 0.0001
+            },
+            "readout": {
+              "kind": "linear"
+            }
+          },
+          "alignment": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "alignment",
+            "training": {
+              "epochs": 5,
+              "learning_rate": 2e-05
+            }
+          },
+          "execution": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "execution",
+            "renumber_each_epoch": true,
+            "lora": {
+              "rank": 16,
+              "alpha": 32,
+              "targets": [
+                "q_proj",
+                "k_proj",
+                "v_proj",
+                "o_proj",
+                "gate_proj",
+                "up_proj",
+                "down_proj"
+              ]
+            },
+            "training": {
+              "learning_rate": 0.0001
+            }
+          }
+        },
+        "evaluation": {
+          "tasks": 1250,
+          "modes": [
+            "RO"
+          ],
+          "shard_tasks": 32,
+          "max_new_tokens": 256,
+          "action_budget": 32,
+          "main_metric": "arrival",
+          "subset_seed": 2026102102,
+          "tasks_per_task": 250
+        },
+        "augmentation": {
+          "samples_per_task": {
+            "blocks": 200000,
+            "cube2": 105000,
+            "puzzle8": 105000,
+            "path": 45000,
+            "bridge": 45000
+          },
+          "blocks_candidate_bins": [
+            [
+              1,
+              32
+            ],
+            [
+              33,
+              96
+            ],
+            [
+              97,
+              192
+            ],
+            [
+              193,
+              384
+            ],
+            [
+              385,
+              664
+            ]
+          ],
+          "maximum_per_family": 128,
+          "maximum_attempts": 4000000,
+          "maximum_cache_bytes": 96636764160,
+          "minimum_free_bytes": 107374182400,
+          "minimum_eligible_dev_per_task": 300,
+          "minimum_normalized_relations": {
+            "blocks": 110000,
+            "cube2": 100000,
+            "puzzle8": 75000,
+            "path": 45000,
+            "bridge": 100000
+          },
+          "minimum_goal_switch_pairs": {
+            "blocks": 500,
+            "cube2": 500,
+            "puzzle8": 500,
+            "path": 250,
+            "bridge": 250
+          }
+        },
+        "diagnostic": {
+          "distribution": "task_equal_map_equal",
+          "ranking_target": "distance_of_supplied_unified_Qmap_vectors",
+          "holdout": "physical_query_and_source_split; no coordinate variant split",
+          "evaluation_every_epochs": 0.5,
+          "minimum_training_epochs": 10,
+          "maximum_training_epochs": 20,
+          "patience_evaluations": 4,
+          "selection": "lowest task/map/coordinate first-hit, retaining cells already at 90 percent",
+          "source_maps": "frozen registry under runtime; checkpoints are versions, not maps"
+        }
+      },
+      "conditions": {
+        "paired_native": {
+          "label": "配对；原坐标",
+          "overrides": {
+            "study": "paired_native",
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_native",
+              "gpu": 0,
+              "sampling": "uniform"
+            }
+          }
+        },
+        "paired_mixed": {
+          "label": "配对；混合坐标增强",
+          "overrides": {
+            "study": "paired_mixed",
+            "map": {
+              "encoder": {
+                "grouping": "paired",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_mixed",
+              "gpu": 1,
+              "sampling": "uniform"
+            }
+          }
+        },
+        "paired_hard": {
+          "label": "配对；增强与困难关系",
+          "overrides": {
+            "study": "paired_hard",
+            "map": {
+              "encoder": {
+                "grouping": "paired",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_hard",
+              "gpu": 2,
+              "sampling": "70_uniform_20_wrong_10_inconsistent"
+            }
+          }
+        },
+        "joint_native": {
+          "label": "共同；原坐标",
+          "overrides": {
+            "study": "joint_native",
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_native",
+              "gpu": 3,
+              "sampling": "uniform"
+            }
+          }
+        },
+        "joint_mixed": {
+          "label": "共同；混合坐标增强",
+          "overrides": {
+            "study": "joint_mixed",
+            "map": {
+              "encoder": {
+                "grouping": "joint",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_mixed",
+              "gpu": 4,
+              "sampling": "uniform"
+            }
+          }
+        },
+        "joint_hard": {
+          "label": "共同；增强与困难关系",
+          "overrides": {
+            "study": "joint_hard",
+            "map": {
+              "encoder": {
+                "grouping": "joint",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_hard",
+              "gpu": 5,
+              "sampling": "70_uniform_20_wrong_10_inconsistent"
+            }
+          }
+        }
+      }
+    }
+  }
+}

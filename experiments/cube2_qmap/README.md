@@ -2,9 +2,9 @@
 
 研究共享状态编码器 Q 能否用固定向量距离表达状态关系，并支持连续求解。规则为 U、U′、R、R′、F、F′ 六动作，每次四分之一转计一步；固定 DBL 角块参考系，共3,674,160个状态，最远距离14步。
 
-## 当前优化问题
+## 研究范围与结果
 
-优先改善非复原目标及同起点换目标，同时保留复原能力。FLAN 的非复原目标来自编号1–999，实际距复原态6–13步；旧的1–3步近目标结果单列。当前成绩、机制诊断与证据见[结果报告](results/report.md)，采用地图见[selection](../../tasks/cube2/Qmap/selection.json)。
+比较复原、非复原目标及同起点换目标的能力。FLAN 的非复原目标来自编号1–999，实际距复原态6–13步；旧的1–3步近目标结果单列。成绩、机制诊断与证据见[结果报告](results/report.md)，采用地图见[selection](../../tasks/cube2/Qmap/selection.json)，本项目当前工作顺序见[状态页](../../docs/PROJECT_STATUS_AND_TODO.md)。
 
 目标相对坐标可通过现有读取器直接复用原复原权重；其任务规则变换与绝对状态对编码分项比较，数值及调用方式见结果报告。
 
@@ -12,6 +12,7 @@
 
 | 内容 | 入口 |
 |---|---|
+| 深层候选与历史近目标条件 | [配置矩阵](configs/matrix.json)，按组查看共同参数和条件差异 |
 | 任务规则、精确距离和状态特征 | [environment.py](../../grounded_llm/tasks/cube2/environment.py) |
 | 共享MLP、轴对称适配与冻结读取 | [model.py](../../grounded_llm/tasks/cube2/model.py) |
 | 当前目标相对坐标训练 | [fixed_goal.py](src/fixed_goal.py)、[配置](configs/relative_goal.json) |

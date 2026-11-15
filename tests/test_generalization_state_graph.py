@@ -6,6 +6,7 @@ import torch
 from grounded_llm.tasks.blocks import rules
 from grounded_llm.tasks.state_graph_sft import StateTask, demonstration, prompt, score
 from grounded_llm.core.reader.numbering import numbered_step
+from grounded_llm.core.config import read_config
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -114,7 +115,7 @@ def test_evaluation_half_preserves_strata_and_ignores_model_outcomes():
 
 def test_evaluation_collect_reports_subclasses_with_actual_denominators(tmp_path):
     from experiments.map_sft_baselines.src.queue import collect
-    cfg=json.loads((ROOT/'experiments/map_sft_baselines/configs/flan_generalization_4_50k_map.json').read_text())
+    cfg=read_config(ROOT/'experiments/map_sft_baselines/configs/flan_generalization_4_50k_map.json')
     cfg['data']['tasks']=['bridge'];cfg['evaluation'].update(tasks=3,shard_tasks=3)
     base='B2_flan_four';checkpoint=tmp_path/'evaluation'/base/'checkpoint-12500'
     cases=[dict(trajectory_id=str(i),task='bridge',variant=variant,cohort='id',arrived=success,

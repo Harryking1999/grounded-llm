@@ -1,6 +1,7 @@
 """Independent training lanes and latest-first four-GPU evaluation workers."""
 import argparse,json,os,subprocess,sys,time
 from pathlib import Path
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .metrics import summarize
 from .contract import steps_per_epoch,checkpoint_steps,cohort_size,evaluation_modes,checkpoint_priority
@@ -148,7 +149,7 @@ def main():
     p.add_argument('--training-queue',type=Path,help='Use only released training GPUs, after pending training jobs are assigned')
     p.add_argument('--after-training',type=Path,help='Wait for this training finished.json to report completed before evaluating')
     p.add_argument('--after-evaluation',type=Path,nargs='+',help='Wait for complete checkpoint summaries before evaluating')
-    a=p.parse_args();cfg=json.loads(a.config.read_text());a.root.mkdir(parents=True,exist_ok=True)
+    a=p.parse_args();cfg=read_config(a.config);a.root.mkdir(parents=True,exist_ok=True)
     if a.role=='evaluate':
         from .evaluation_queue import run
         return run(a,cfg)

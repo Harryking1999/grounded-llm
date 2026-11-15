@@ -1,4 +1,5 @@
 """Continue the original Q/Adam on exact multi-root graph relations and full forks."""
+from grounded_llm.core.config import read_config
 import argparse
 import json
 import os
@@ -71,17 +72,29 @@ def run(config, out, source_commit, smoke_steps=None, resume=None):
     torch.manual_seed(options["seed"])
     parent = torch.load(config["parent_checkpoint"], map_location=device, weights_only=False)
     old = parent["config"]["training"]
-    if options["original_cap"] != parent["cap"]:
+    refit = config.get('metric_refit')
+    if options["original_cap"] != parent["cap"] and not refit:
         raise ValueError("Original encoder coordinate scale changed")
-    for key in ("temperature", "listwise_weight", "learning_rate"):
+    for key in ("temperature", "listwise_weight"):
         if options[key] != old[key]:
             raise ValueError(f"Original loss setting changed: {key}")
+    if options['learning_rate'] <= 0:
+        raise ValueError('Learning rate must be positive')
     model_config = parent["config"]["model"]
+    metric = refit['target_metric'] if refit else parent['metric']
+    cap = options['original_cap']
+    if refit:
+        model_config = dict(model_config, metric=metric)
+    if refit and (refit['source_metric'] != parent['metric'] or metric not in ('directed_max', 'linf')):
+        raise ValueError('Explicit blocks refit requires its recorded source and a supported maximum-distance metric')
+    if refit and metric == 'linf' and not options.get('canonical_clear_supervision'):
+        raise ValueError('Symmetric blocks refit requires the explicitly declared canonical clearing supervision')
     raw = BoardEncoder(model_config["state_dim"], model_config["encoder_hidden_dim"],
-                       parent["cap"], parent["metric"]).to(device)
+                       cap, metric).to(device)
     raw.load_state_dict(parent["model"])
     optimizer = torch.optim.Adam(raw.parameters(), lr=options["learning_rate"])
-    optimizer.load_state_dict(parent["optimizer"])
+    if not refit:
+        optimizer.load_state_dict(parent["optimizer"])
     for group in optimizer.param_groups:
         group["lr"] = options["learning_rate"]
     model = DistributedDataParallel(raw, device_ids=[local]) if world > 1 else raw
@@ -99,7 +112,7 @@ def run(config, out, source_commit, smoke_steps=None, resume=None):
     if not schedule or set(schedule) - {'original', 'repair'} or ('original' in schedule and original is None):
         raise ValueError('Data schedule requires the declared original and repair streams')
     if original is not None:
-        original_config = json.loads(Path(original['config']).read_text())
+        original_config = read_config(Path(original['config']))
         original_options = {**original_config['training'], **original.get('overrides', {})}
         original_world = original['sampler_shards']
         if original_world % world:
@@ -110,7 +123,9 @@ def run(config, out, source_commit, smoke_steps=None, resume=None):
     all_samplers = samplers + originals
     sampler = samplers[0]
     out = Path(out)
-    first_step = 0
+    first_step = int(config.get('continuation_start_step', 0))
+    if first_step and parent.get('continuation_step') != first_step:
+        raise ValueError('Hardware handoff step differs from the complete parent checkpoint')
     if resume is not None:
         restored = torch.load(resume, map_location=device, weights_only=False)
         first_step = restored["continuation_step"]
@@ -148,6 +163,8 @@ def run(config, out, source_commit, smoke_steps=None, resume=None):
         stream_options = original_options if stream == 'original' else options
         begin = time.monotonic()
         arrays = sampler.batch(options["batch_size_per_rank"], options["rank_contexts_per_rank"])
+        if options.get('canonical_clear_supervision') and (arrays[1].any() or arrays[4].any()):
+            raise ValueError('Canonical clearing batch contains a nonempty goal; stop instead of mixing directed relation labels')
         bits, pairs, truth, rt, order, slots, shape = relation_batch(
             arrays, device, options.get("unreachable_label", parent.get("unreachable_label", parent["cap"])))
         prepared = time.monotonic()
@@ -252,8 +269,9 @@ def run(config, out, source_commit, smoke_steps=None, resume=None):
             if rank == 0:
                 path = out / "checkpoints" / f"step_{step:06d}.pt"
                 atomic_save({"model_type": "board_mlp", "model": raw.state_dict(),
-                             "optimizer": optimizer.state_dict(), "step": parent["step"] + step,
-                             "continuation_step": step, "metric": parent["metric"], "cap": parent["cap"],
+                             "optimizer": optimizer.state_dict(),
+                             "step": parent["step"] + step - int(config.get('continuation_start_step', 0)),
+                             "continuation_step": step, "metric": metric, "cap": cap,
                              "unreachable_label": options.get("unreachable_label", parent.get("unreachable_label", parent["cap"])),
                              "config": {"model": model_config, "training": options},
                              "source_commit": source_commit}, path)
@@ -303,7 +321,7 @@ def main():
     parser.add_argument("--smoke-steps", type=int)
     parser.add_argument("--resume", type=Path)
     args = parser.parse_args()
-    run(json.loads(args.config.read_text()), args.out, args.source_commit, args.smoke_steps, args.resume)
+    run(read_config(args.config), args.out, args.source_commit, args.smoke_steps, args.resume)
 
 
 if __name__ == "__main__":

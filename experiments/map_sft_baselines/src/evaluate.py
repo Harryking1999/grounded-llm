@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 import torch
 from transformers import AutoTokenizer,StoppingCriteria,StoppingCriteriaList
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.protocol import parse_control,action_from_key,legal_actions,action_key
 from grounded_llm.tasks.blocks.oracle import DistanceOracle
 from grounded_llm.core.reader.batching import to_device
@@ -29,7 +30,7 @@ def main():
     for name in ('config','data','model-path','q-checkpoint','checkpoint','out'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--baseline',required=True);p.add_argument('--mode',choices=['TF','RO','RO_MAP_OFF','probe'],required=True)
     p.add_argument('--start',type=int,default=0);p.add_argument('--stop',type=int)
-    a=p.parse_args();cfg=json.loads(a.config.read_text());spec=cfg['baselines'][a.baseline];torch.set_num_threads(1)
+    a=p.parse_args();cfg=read_config(a.config);spec=cfg['baselines'][a.baseline];torch.set_num_threads(1)
     if cfg.get('task') == 'multitask':
         from .multitask_evaluate import evaluate
         return evaluate(a, cfg)

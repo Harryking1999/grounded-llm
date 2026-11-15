@@ -1,0 +1,354 @@
+{
+  "config_matrix": 1,
+  "description": "魔方：深层候选与历史近目标比较",
+  "groups": {
+    "qmap": {
+      "description": "魔方 L∞ 深层候选修正",
+      "entrypoint": "experiments/cube2_qmap/src/fixed_goal.py",
+      "results": "experiments/cube2_qmap/results/report.md",
+      "base": {
+        "rules": {
+          "metric": "QTM_URF_6",
+          "fixed_goal": 0
+        },
+        "model": {
+          "dimension": 128,
+          "hidden": 256,
+          "metric": "linf",
+          "symmetry": "cube_axis_permutation_average",
+          "inverse_symmetry": true
+        },
+        "seed": 2026102821,
+        "data": {
+          "seed": 20261023,
+          "first_heldout_depth": 4,
+          "heldout_fraction_per_split": 0.01,
+          "minimum_heldout_per_layer": 16
+        },
+        "training": {
+          "parent_batch_size": 65536,
+          "balanced_replay_size": 32768,
+          "paths_per_batch": 0,
+          "learning_rate": 3e-05,
+          "rank_weight": 1.0,
+          "temperature": 1.0,
+          "clip_norm": 5.0,
+          "log_every": 10,
+          "stop_on_target": false,
+          "failure_replay_size": 32768,
+          "failure_refresh_every_epochs": 5,
+          "failure_retention_fraction": 0.25,
+          "failure_cycle_fraction": 0.3333333333333333,
+          "failure_retention_limit": 32768,
+          "failure_retention_max_margin": 0.5,
+          "protect_fixed_relative_cohorts": true,
+          "acceptance_every_epochs": 5,
+          "mine_full_candidate_order": true,
+          "failure_distance_error_threshold": 1.0,
+          "unique_failure_draws": true,
+          "failure_order_focus_depths": [
+            11,
+            12
+          ],
+          "failure_order_focus_fraction": 0.75,
+          "failure_cycle_basin_minimum_depth": 13
+        },
+        "evaluation": {
+          "states_per_layer": 128,
+          "horizon": 32,
+          "final_exhaustive_policy": true,
+          "encode_batch_size": 65536,
+          "exhaustive_every_epochs": 5,
+          "relative_tasks": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/cube_fixed_relative_quality_cohorts.npz",
+          "minimum_success_rate": 0.9
+        },
+        "supervision": "Every epoch traverses physical parents with depth-balanced replay. Within the fixed extra replay quota, mix current wrong complete stars weighted by1+log(1+cycle basin size) with depth-balanced fragile-correct stars; refresh every5epochs. All replay stars omit heldout parent and candidate labels. The same distance Huber and complete six-candidate soft-rank supervise every source.",
+        "split": "Fixed state-to-solved validation and test relations are omitted from continuation supervision. The warm-start model has already seen states from the original training distribution.",
+        "selection": "validation"
+      },
+      "conditions": {
+        "deep_candidate": {
+          "label": "深层严格候选排序",
+          "overrides": {
+            "hypothesis": "Fixed audits show the largest strict candidate ordering gap at depths 11 and 12. Within the unchanged failure quota reserve noncycle training decisions from these two exact depths, and increase coverage of current two-cycle exits trapping depth-13/14 starts. Keep all depths in broad coverage, fragile correct retention, exact labels, L-infinity and the original loss.",
+            "training": {
+              "epochs": 100,
+              "minimum_epochs": 100
+            },
+            "initialization": "Complete Q, Adam and sampling RNG from the fixed-arrival-selected epoch95; independent phase, all baselines retained.",
+            "scope": "Goal-relative coordinates, six QTM actions, frozen-Q greedy execution. Continue complete Q, Adam and sampling RNG from the preceding complete epoch; train20to500 complete epochs, checking the90percent target for every fixed cohort and all-state restoration.",
+            "purpose": "Arrival reached all original cohorts and deep layers, but held candidate strict order remains84-86percent. Keep the model, original Huber+six-candidate soft rank and original total batch. Expand only training replay eligibility to full-candidate inversions and distances wrong by more than one move, including relations that currently reach the goal. Keep correct complete-order retention; prioritize no-replacement replay inside the existing quota. Dynamically refresh every5epochs and retain all original broad/depth coverage."
+          },
+          "legacy_names": [
+            "cube_linf_deep_candidate_20261112"
+          ]
+        },
+        "underestimated": {
+          "label": "低估后继修正",
+          "overrides": {
+            "hypothesis": "The extra coordinates reduced depth-14 distance error but the depth-12 candidate gap is unchanged. Within the same replay budget, cover underestimated more-expensive children that actually invert a depth-12 training decision, with a bounded number of exposures per epoch.",
+            "training": {
+              "epochs": 25,
+              "minimum_epochs": 25,
+              "trainable_output_coordinates": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23
+              ],
+              "underestimated_successor_replay": {
+                "parent_depth": 12,
+                "maximum_passes_per_epoch": 6,
+                "maximum_balanced_fraction": 0.5
+              }
+            },
+            "initialization": "Warm start the unchanged 24-coordinate restricted fit from its completed epoch 50. Preserve incumbent coordinates and optimizer.",
+            "scope": "Same Qmap architecture, symmetry, L-infinity readout, exact rule labels and train/heldout split. Independent bounded phase, original checkpoints retained.",
+            "purpose": "Improve strict depth-12 candidate order while preserving all fixed arrivals and the old readout function. Every supervised parent and successor remains in the original protected training split."
+          },
+          "legacy_names": [
+            "cube_linf_underestimated_successors_20261112"
+          ]
+        }
+      }
+    },
+    "near_goal": {
+      "description": "历史近目标监督、重放与更新约束",
+      "entrypoint": "experiments/cube2_qmap/src/near_goal_continuation.py",
+      "results": "experiments/cube2_qmap/results/report.md",
+      "base": {},
+      "conditions": {
+        "near_base": {
+          "label": "近目标接续基线",
+          "overrides": {
+            "hypothesis": "Direct complete-star supervision to goals near solved can improve the retained restoration Q on nearby non-restoration targets.",
+            "initial_selection": "tasks/cube2/Qmap/selection.json",
+            "base_contract": "experiments/cube2_qmap/configs/fixed_goal.json",
+            "seed": 2026102302,
+            "data": {
+              "goal_depths": [
+                1,
+                2,
+                3
+              ],
+              "validation_tasks": 500,
+              "test_tasks": 500,
+              "source_evaluation": "paired FLAN original and small_ood cube2 cohorts",
+              "protect_fixed_goal_state_mask": true,
+              "protect_axis_symmetry_orbits_of_evaluation_stars": true
+            },
+            "training": {
+              "steps": 5000,
+              "near_goal_batch_size": 256,
+              "restoration_batch_size": 128,
+              "learning_rate": 3e-05,
+              "near_goal_weight": 0.5,
+              "rank_weight": 1.0,
+              "temperature": 1.0,
+              "clip_norm": 5.0,
+              "log_every": 100,
+              "evaluate_every": 1000,
+              "cpu_threads": 2
+            },
+            "evaluation": {
+              "horizon": 32,
+              "final_exhaustive_restoration": true
+            },
+            "initialization": "Continue the selected symmetric Q with its saved Adam moments and a lower learning rate. New sampling stream and supervision phase; not an exact resumption of the historical run.",
+            "supervision": "Uniform physical parents, depth-balanced absolute near-solved goals, and separate solved-goal replay. Reuse fixed_batch, Huber and the existing complete-candidate soft rank. No new head, changed norm, search or waypoint selection at inference.",
+            "split": "Protect the historical fixed-goal heldout state mask closed under axis symmetry. Exclude original FLAN regression, fresh validation and fresh test parent/candidate-to-goal relations, in both directions and all six axis presentations. Evaluation may contain pretraining exposures, so report continuation transfer rather than globally unseen relations.",
+            "selection": "Fixed 5000 updates, primary final checkpoint; validation every 1000, fresh test and original small OOD only before and after training. No automatic extension or adoption. Preserve the original selected Q and all FLAN evaluation maps."
+          },
+          "legacy_names": [
+            "near_goal_continuation"
+          ]
+        },
+        "near_refine": {
+          "label": "近目标局部监督",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_continuation.json",
+            "hypothesis": "Uniform-state supervision misses goal entry neighborhoods. Add exact local-distance stars while retaining distant parents, lower the learning rate, and protect training-only correct restoration decisions.",
+            "starting_step": 1000,
+            "data": {
+              "local_distance_levels": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "local_fraction": 0.5,
+              "final_test_tasks": 500
+            },
+            "training": {
+              "steps": 4000,
+              "seed": 2026102303,
+              "learning_rate": 1e-05,
+              "evaluate_every": 500
+            },
+            "guard": {
+              "count": 512,
+              "fragile_fraction": 0.75,
+              "retain_fraction": 0.5,
+              "floor_cap": 0.25,
+              "scales": [
+                1.0,
+                0.5,
+                0.25,
+                0.125,
+                0.0625,
+                0.03125,
+                0.015625
+              ]
+            },
+            "initialization": "Reproduce the original 1000-step weights and Adam from the original initialization and sampling stream; verify the original logs and 168/500 validation, 383/500 restoration regression before continuing. This phase retains Adam but starts the declared new sampling stream.",
+            "selection": {
+              "metric": "validation_near_goal_solved",
+              "constraint": "original_restoration_solved_at_least_initial_1000_step_count",
+              "ties": "more_original_restoration_solved_then_earlier_checkpoint",
+              "retain_initial_as_candidate": true,
+              "save_all_evaluation_checkpoints": true,
+              "adoption": "not_automatic"
+            },
+            "split": "Retain the original protected state mask, paired regressions and validation/test star exclusions under axis symmetry. Add a fresh final monitor excluded throughout this refinement, opened only after validation-based selection. Its exposure in earlier training phases is unaudited; the previously inspected test is a regression cohort. Guard stars are training-only and never use evaluation labels.",
+            "scope": "One bounded refinement from step 1000. Local coverage, lower learning rate and Adam-displacement guard change together; this is not an isolated causal ablation. Do not extend automatically or replace the selected map or FLAN frozen maps."
+          },
+          "legacy_names": [
+            "near_goal_refinement"
+          ]
+        },
+        "near_low_lr": {
+          "label": "低学习率接续",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_local_replay.json",
+            "hypothesis": "Continue the stronger step-1000 model with the original uniform-parent target sampling and a smaller update size, avoiding the harmful shift toward local-distance calibration.",
+            "data": {
+              "local_distance_levels": [],
+              "local_fraction": 0.0
+            },
+            "training": {
+              "steps": 2000,
+              "learning_rate": 3e-06,
+              "evaluate_every": 250,
+              "resume_sampler": true
+            },
+            "initialization": "Restore step-1000 Q, Adam and original training RNG; advance depth balancing from the cumulative step. Learning rate and additional final-monitor exclusions define the new phase, so this is not an unchanged historical run.",
+            "scope": "Bounded low-learning-rate uniform-sampling baseline from step 1000. Preserve all validation checkpoints, retain original-restoration selection constraint, no automatic extension or adoption."
+          },
+          "legacy_names": [
+            "near_goal_low_lr"
+          ]
+        },
+        "near_local": {
+          "label": "局部与远目标重放",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_refinement.json",
+            "hypothesis": "Test local and distant target supervision at the lower learning rate without an update-level hard guard, separating poor learning from guard-induced stalling.",
+            "guard": null,
+            "comparison": "Same reproduced step-1000 weights and Adam, training stream, local/distant and restoration sampling, learning rate and attempted update budget as near_goal_refinement. Disable only the per-update displacement guard. Retain checkpoint selection by near validation with original restoration regression at least its starting score.",
+            "scope": "Bounded local-coverage baseline on an idle 4090 GPU; inspect all-state restoration after validation selection. No automatic extension or adoption."
+          },
+          "legacy_names": [
+            "near_goal_local_replay"
+          ]
+        },
+        "near_path": {
+          "label": "完整路径重放",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_low_lr.json",
+            "hypothesis": "Train complete linked shortest routes and all competitors toward near-solved goals, rather than isolated parent stars, to connect distant choices with goal-entry decisions.",
+            "data": {
+              "route_pool": {
+                "pool_size": 3072,
+                "candidate_batch_size": 1024,
+                "maximum_candidate_batches": 2048,
+                "paths_per_batch": 24
+              }
+            },
+            "supervision": "Reuse fixed_goal.shortest_paths and exact common-left action-preserving translation to construct paths to absolute nearby goals. Admit a route only when every parent/candidate-to-goal relation is outside all protected sets. Use every route parent with its complete legal candidate star in a common batch; no oracle or route retrieval at inference.",
+            "comparison": "Same step-1000 Q and Adam, learning rate, Huber and rank weights, restoration replay, validation/retention selection and update budget as near_goal_low_lr. Near-goal stars are grouped into complete routes from a fixed admissible training pool. Actual star counts, pool acceptance and goal coverage must be reported; this changes sampling and repeated exposure, not only grouping.",
+            "scope": "One bounded route-supervision check from step 1000. Previously inspected evaluation sets remain regression evidence; no automatic extension or adoption."
+          },
+          "legacy_names": [
+            "near_goal_path_replay"
+          ]
+        },
+        "near_segment": {
+          "label": "连续路径片段重放",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_path_replay.json",
+            "hypothesis": "Where whole routes are too constrained by the protected state mask, test contiguous admissible 5-10-parent segments linking near-target decisions without exposing protected stars.",
+            "data": {
+              "route_pool": {
+                "pool_size": 3072,
+                "candidate_batch_size": 1024,
+                "maximum_candidate_batches": 2048,
+                "paths_per_batch": 24,
+                "minimum_segment_parents": 5,
+                "maximum_segment_parents": 10
+              }
+            },
+            "supervision": "Exact shortest-path segments translated toward absolute near-solved targets. Every parent and all candidates in every segment satisfy the original relation and state exclusions. A segment can end before the target; report it as segment supervision, not a complete-route success.",
+            "comparison": "Keep the low-learning-rate baseline's Q, Adam, losses, restoration replay, update budget and candidate-selection rule. Change only near-target sampling to a fixed admissible segment pool, including repeated exposure; report its actual support and sampled star counts.",
+            "scope": "Bounded segment-data continuation from step 1000, with all stage checkpoints retained. No automatic extension, loosening of heldout exclusions or adoption."
+          },
+          "legacy_names": [
+            "near_goal_segment_replay"
+          ]
+        },
+        "near_projected": {
+          "label": "更新投影",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_refinement.json",
+            "hypothesis": "A restoration displacement guard can stall inherited Adam. Correct violated restoration margins before the same backtracking check, allowing local-target supervision to update the Q while retaining the fixed training guard.",
+            "projection": {
+              "max_corrections": 8,
+              "slack": 1e-05
+            },
+            "comparison": "Same reproduced step-1000 weights, Adam, local/distant sampling, learning rate, finite restoration guard and attempted update budget as near_goal_refinement. Only the existing cycle-repair direction correction is enabled. Guard acceptance and effective updates must be reported.",
+            "scope": "Bounded projected continuation. Evaluation remains validation-selected with the original restoration constraint; previously inspected tests are regression evidence. No automatic extension or adoption."
+          },
+          "legacy_names": [
+            "near_goal_projected"
+          ]
+        },
+        "near_rank": {
+          "label": "排序与距离权重调整",
+          "overrides": {
+            "parent_contract": "experiments/cube2_qmap/configs/near_goal_low_lr.json",
+            "hypothesis": "Reduce near-target absolute-distance calibration pressure while retaining its complete-candidate soft ranking and unchanged restoration loss.",
+            "training": {
+              "near_huber_weight": 0.1
+            },
+            "comparison": "Same step-1000 Q, Adam and sampling RNG, uniform physical parents, goals, learning rate, rank weight, restoration loss and update budget as near_goal_low_lr. Only multiply the near-target Huber term by 0.1; soft-rank itself is unchanged.",
+            "scope": "Matched calibration-weight control; report tradeoffs and complete rollout rather than treating lower loss as success. No automatic extension or adoption."
+          },
+          "legacy_names": [
+            "near_goal_rank_refinement"
+          ]
+        }
+      }
+    }
+  }
+}

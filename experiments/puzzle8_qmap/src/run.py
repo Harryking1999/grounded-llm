@@ -6,6 +6,7 @@ import time
 import numpy as np
 import torch
 from torch.nn import functional as F
+from grounded_llm.core.config import read_config
 from grounded_llm.core.qmap.sampling import CoverageSampler, task_indices
 from grounded_llm.core.qmap.metrics import pair_metrics, decisions, ranking_loss
 from grounded_llm.tasks.puzzle8.environment import Puzzle8
@@ -20,6 +21,15 @@ from .failure_sampling import FailureGraphData
 from .checkpoint_audit import same_tasks, cycle_ranking
 from grounded_llm.core.qmap.metrics import rollout
 from .batch_parallel import BatchParallel
+
+
+def normalized_cohorts(env, data, config):
+    cohorts = {split: data[f'tasks_{split}'][task_indices(env, data, split,
+                config['evaluation']['rollout_count'], config)] for split in ('validation', 'test')}
+    rng = np.random.default_rng(20261028)
+    cohorts['actual_goal_family'] = np.column_stack((rng.integers(1, env.size, 1024),
+                                                     rng.integers(1, 1000, 1024)))
+    return cohorts
 
 
 def intermediate_stage(model, env, data, config, device, reference=None):
@@ -37,12 +47,18 @@ def intermediate_stage(model, env, data, config, device, reference=None):
         result['goal_anchors'] = {str(goal):audit(model,env,device,goal=int(goal))[0]
                                   for goal in config['evaluation']['goal_anchors']}
     if config['evaluation'].get('goal_normalized'):
-        cohorts={split:data[f'tasks_{split}'][task_indices(env,data,split,
-                 config['evaluation']['rollout_count'],config)] for split in ('validation','test')}
-        rng=np.random.default_rng(20261028)
-        cohorts['actual_goal_family']=np.column_stack((rng.integers(1,env.size,1024),rng.integers(1,1000,1024)))
-        result['goal_normalized']=goal_normalized_rollouts(model,env,cohorts,device)
+        result['goal_normalized'] = goal_normalized_rollouts(model, env, normalized_cohorts(env, data, config), device)
     return result
+
+
+def canonical_rates(policy, intermediate, splits):
+    rates = {'restoration': policy['within_budget_rate']}
+    rates.update({f'anchor_{g}': a['within_budget_rate'] for g, a in intermediate['goal_anchors'].items()})
+    for split in splits:
+        rates.update({f'{split}_{kind}': a['solved'] / a['count']
+                      for kind, a in intermediate['goal_normalized'][split]['by_blank_orbit'].items()
+                      if a['count']})
+    return rates
 
 
 def train(env, config, data, out, device, source_commit, checkpoint=None, resume=False, parallel_devices=None):
@@ -52,15 +68,39 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
     rng = np.random.default_rng(config["seed"] + 1)
     model = QMap(**config["model"]).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=options["learning_rate"])
+    refit = config.get('metric_refit')
+    anchor_training = config.get('failure_sampling', {}).get('canonical_anchors')
+    if anchor_training and (checkpoint is None or not config['evaluation'].get('goal_normalized')
+                            or set(config['evaluation'].get('goal_anchors', [])) != set(anchor_training) - {0}):
+        raise ValueError('Canonical refit requires original weights and normalized evaluation of every anchor')
+    protected_queries = None
+    holdout_policy = config.get('failure_sampling', {}).get('canonical_holdout_policy', 'canonical_equivalence')
+    if holdout_policy not in ('canonical_equivalence', 'physical_relations'):
+        raise ValueError('Unknown canonical holdout policy: '+str(holdout_policy))
+    # GraphData always preserves the original physical train/held-out split.
+    # Equivalence closure is a separate, stricter protocol and can remove most
+    # short-distance canonical decisions; do not apply it implicitly when
+    # reproducing the original physical-relation training protocol.
+    if anchor_training and holdout_policy == 'canonical_equivalence':
+        held = np.concatenate([*normalized_cohorts(env, data, config).values(),
+                               data['pairs_validation'][:, :2], data['pairs_test'][:, :2]])
+        protected_queries = np.unique(np.column_stack(env.goal_frame(held[:, 0], held[:, 1])), axis=0)
     parent = None
     start_step = 0
     if checkpoint is not None:
         saved = torch.load(checkpoint, map_location=device, weights_only=False)
+        expected_model = dict(saved['config']['model'])
+        refit = config.get('metric_refit')
+        if refit and not resume:
+            if refit != {'source_metric': expected_model['metric'], 'target_metric': config['model']['metric']}:
+                raise ValueError('Metric refit is an explicit fresh optimization phase')
+            expected_model['metric'] = config['model']['metric']
         if (saved.get("model_type") != MODEL_TYPE or saved["actions"] != list(env.actions)
-                or saved["config"]["model"] != config["model"] or "repair_config" in saved):
+                or expected_model != config["model"] or "repair_config" in saved):
             raise ValueError("Continuation must use a matching original-objective Q checkpoint")
         model.load_state_dict(saved["model"])
-        optimizer.load_state_dict(saved["optimizer"])
+        if not refit or resume:
+            optimizer.load_state_dict(saved["optimizer"])
         for group in optimizer.param_groups:
             group["lr"] = options["learning_rate"]
         parent = {"checkpoint": str(checkpoint), "source_commit": saved["source_commit"], "step": saved["step"]}
@@ -75,12 +115,12 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
     for sampler, batch in ((ps, options["batch_size"]), (rs, options["decision_batch_size"])):
         if checkpoint is None and options["steps"] * round(batch * .5) < sampler.broad_count:
             raise ValueError("Budget must cover every training relation and decision")
-    mixture = (FailureGraphData(env, data, config["graph_data"], rng, out, config["failure_sampling"])
+    mixture = (FailureGraphData(env, data, config["graph_data"], rng, out, config["failure_sampling"], protected_queries)
                if "failure_sampling" in config else
                GraphData(env, data, config["graph_data"], rng, out) if "graph_data" in config else
                BranchData(env, data, config["branch_data"], rng, out) if "branch_data" in config else
                DataMix(env, data, config["data_sampling"], rng) if "data_sampling" in config else None)
-    if checkpoint is not None and isinstance(mixture, GraphData):
+    if checkpoint is not None and isinstance(mixture, GraphData) and (resume or (not refit and not anchor_training)):
         if "graph_sampler_state" in saved:
             adjustable = {"fractions", "route_fraction", "hard_fraction", "edge_fraction"}
             if (config["seed"] != saved["config"]["seed"] or
@@ -112,6 +152,23 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
         return encoded[index] if encoded is not None else model.encode(features[index])
     idx = task_indices(env, data, "validation", config["evaluation"]["decision_count"], config)
     vt = data["tasks_validation"][idx]
+    validation_pairs = data['pairs_validation']
+    validation_children = data['child_distances_validation'][idx]
+    if anchor_training:
+        validation_pairs = np.column_stack((*env.goal_frame(validation_pairs[:, 0], validation_pairs[:, 1]),
+                                            validation_pairs[:, 2]))
+        vt = np.column_stack(env.goal_frame(vt[:, 0], vt[:, 1]))
+        validation_children = env.distance(np.maximum(env.successors(vt[:, 0]), 0), vt[:, 1, None])
+
+    def selection_value(policy, intermediate):
+        if anchor_training:
+            return -min(canonical_rates(policy, intermediate, ('validation',)).values())
+        return -policy['within_budget']
+
+    def validation_solved(intermediate):
+        return (intermediate['goal_normalized']['validation']['solved'] if anchor_training
+                else intermediate['validation']['solved'])
+
     best, best_step = float("inf"), 0
     elapsed_before = (json.loads((out / "progress.jsonl").read_text().splitlines()[-1])["seconds"]
                       if resume else 0.)
@@ -140,12 +197,12 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
             mixture.refresh(state["hard_parents"])
             if isinstance(mixture, FailureGraphData):
                 mixture.mine(model, features, state)
-        initial_validation_mae = pair_metrics(model, env, data["pairs_validation"], device)["mae"]
+        initial_validation_mae = pair_metrics(model, env, validation_pairs, device)["mae"]
         if isinstance(mixture, GraphData):
             monitor_reference = intermediate_stage(model, env, data, config, device)
-        best = -initial_policy["within_budget"]
+        best = selection_value(initial_policy, monitor_reference)
         minimum_middle = config["continuation"].get("minimum_validation_intermediate_solved")
-        if minimum_middle is not None and monitor_reference["validation"]["solved"] < minimum_middle:
+        if minimum_middle is not None and validation_solved(monitor_reference) < minimum_middle:
             best = float("inf")
         if not resume:
             save(0, out / "best.pt")
@@ -154,11 +211,13 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
         best_saved = torch.load(out / "best.pt", map_location=device, weights_only=False)
         model.load_state_dict(best_saved["model"])
         best_policy, _ = audit(model, env, device)
-        best, best_step = -best_policy["within_budget"], best_saved["continuation_step"]
+        kept_middle = intermediate_stage(model, env, data, config, device) if anchor_training else None
+        best, best_step = selection_value(best_policy, kept_middle), best_saved["continuation_step"]
         minimum_middle = config.get("continuation", {}).get("minimum_validation_intermediate_solved")
         if minimum_middle is not None:
-            kept_middle = intermediate_stage(model, env, data, config, device)
-            if kept_middle["validation"]["solved"] < minimum_middle:
+            if kept_middle is None:
+                kept_middle = intermediate_stage(model, env, data, config, device)
+            if validation_solved(kept_middle) < minimum_middle:
                 best = float("inf")
         model.load_state_dict(resumed_model)
         print(json.dumps({"resumed_step": start_step, "best_step": best_step,
@@ -216,8 +275,8 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
                 mixture.mine(model, features, refresh_state)
             if step == start_step + 1 or step % options["eval_every"] == 0 or step == options["steps"]:
                 model.eval()
-                pm = pair_metrics(model, env, data["pairs_validation"], device)
-                rank = ranking_loss(model, env, vt, data["child_distances_validation"][idx],
+                pm = pair_metrics(model, env, validation_pairs, device)
+                rank = ranking_loss(model, env, vt, validation_children,
                                      device, options["rank_temperature"])
                 score = pm["huber"] + options["rank_weight"] * rank
                 eligible = min(ps.passes, rs.passes) >= 1
@@ -230,7 +289,6 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
                         mixture.refresh(state["hard_parents"])
                         if isinstance(mixture, FailureGraphData):
                             mixture.mine(model, features, state)
-                    selection_score = -policy["within_budget"]
                     eligible = pm["mae"] <= initial_validation_mae + config["continuation"]["maximum_validation_mae_increase"]
                     minimum_restore = config["continuation"].get("minimum_full_state_restoration_solved")
                     if minimum_restore is not None:
@@ -239,7 +297,9 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
                     intermediate = intermediate_stage(model, env, data, config, device, monitor_reference)
                     minimum_middle = config.get("continuation", {}).get("minimum_validation_intermediate_solved")
                     if minimum_middle is not None:
-                        eligible = eligible and intermediate["validation"]["solved"] >= minimum_middle
+                        eligible = eligible and validation_solved(intermediate) >= minimum_middle
+                if parent is not None:
+                    selection_score = selection_value(policy, intermediate)
                 if eligible and selection_score < best:
                     best, best_step = selection_score, step
                     save(step, out / "best.pt")
@@ -255,6 +315,8 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
                         record.update(pair_passes=mixture.ps.passes, decision_passes=mixture.rs.passes)
                 if isinstance(mixture, GraphData):
                     record["intermediate"] = intermediate
+                    if anchor_training:
+                        record['canonical_rates'] = canonical_rates(policy, intermediate, ('validation',))
                     record["validation_pairs_by_distance"] = pm["by_distance"]
                     # Compact stage outcomes survive later last.pt overwrites.
                     # All candidates and basin sizes live in a separate result.
@@ -273,7 +335,8 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
     model.load_state_dict(saved["model"])
     summary = {"task": env.name, "source_commit": source_commit, "best_step": best_step,
                "last_step": step, "training_seconds": round(elapsed_before + time.monotonic() - started, 2),
-               "selection": ("all-state restoration subject to validation MAE and configured validation intermediate success guards"
+               "selection": ("worst canonical anchor and normalized validation orbit, subject to validation guards"
+                             if anchor_training else "all-state restoration subject to validation MAE and configured validation intermediate success guards"
                              if parent else "heldout intermediate goal distance Huber + full soft rank cross entropy after one coverage pass"),
                "parent": parent, "initial_policy": initial_policy,
                "best_model_training_coverage": saved["coverage"],
@@ -283,6 +346,12 @@ def train(env, config, data, out, device, source_commit, checkpoint=None, resume
                "final": evaluate(model, env, data, config, device)}
     if parent is not None:
         summary["all_state_policy"], _ = audit(model, env, device, reference=reference, cohort=data["tasks_restoration"][:, 0])
+    if anchor_training:
+        intermediate = intermediate_stage(model, env, data, config, device)
+        rates = canonical_rates(summary['all_state_policy'], intermediate, ('validation', 'test', 'actual_goal_family'))
+        minimum = config['metric_refit_acceptance']['minimum_arrival_rate']
+        summary['normalized_acceptance'] = dict(rates=rates, minimum=minimum,
+            passed=all(rate >= minimum for rate in rates.values()), results=intermediate)
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return summary
 
@@ -299,11 +368,11 @@ def main():
     parser.add_argument("--full-distance-table", type=Path)
     parser.add_argument("--resume-run", action="store_true", help="Append to an interrupted run from its last published complete checkpoint")
     args = parser.parse_args()
-    config = json.loads(args.config.read_text(encoding="utf-8"))
+    config = read_config(args.config)
     if config["task"] != "puzzle8":
         raise ValueError("Puzzle8 trainer requires its own task contract")
     if args.resume_run:
-        if json.loads((args.out / "config.json").read_text()) != config:
+        if read_config(args.out / "config.json") != config:
             raise ValueError("Resume must preserve the original run contract")
         if args.checkpoint is not None:
             raise ValueError("--resume-run uses the existing run's last.pt")
@@ -319,8 +388,11 @@ def main():
     if args.prepared_run is None:
         data, summary = build(env, config, args.out)
     else:
-        parent_config = json.loads((args.prepared_run / "config.json").read_text())
-        if any(config[k] != parent_config[k] for k in ("task", "rules", "data", "model")):
+        parent_config = read_config(args.prepared_run / "config.json")
+        expected_model=dict(parent_config['model'])
+        if config.get('metric_refit'):
+            expected_model['metric']=config['metric_refit']['target_metric']
+        if any(config[k] != parent_config[k] for k in ("task", "rules", "data")) or config['model']!=expected_model:
             raise ValueError("Prepared labels must match the base contract")
         oracle = np.load(args.prepared_run / "oracle.npz")
         env.tables = oracle["distances"]

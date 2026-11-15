@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.blocks import rules
 from grounded_llm.tasks.blocks.protocol import action_from_key
@@ -37,7 +38,7 @@ def main():
     for name in ('config', 'source', 'out'):
         parser.add_argument('--' + name, required=True, type=Path)
     args = parser.parse_args()
-    cfg = json.loads(args.config.read_text())
+    cfg = read_config(args.config)
     if args.out.exists():
         raise ValueError('Use a fresh OOD data directory')
     source = json.loads((args.source / 'evaluation.json').read_text())

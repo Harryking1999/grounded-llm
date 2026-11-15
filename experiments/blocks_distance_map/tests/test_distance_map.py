@@ -1,3 +1,4 @@
+from grounded_llm.core.config import read_config
 from collections import deque
 import json
 from pathlib import Path
@@ -113,7 +114,7 @@ class DistanceMapTests(unittest.TestCase):
         self.assertEqual(result["deep_dead_pairs"], 1)
 
     def test_landmark_supervision_adds_non_goal_hard_relations_without_goal_leak(self):
-        config = json.loads((Path(__file__).parents[1] / "configs/landmark_probe.json").read_text())
+        config = read_config(Path(__file__).parents[1] / "configs/landmark_probe.json")
         config["data"].update(episodes=30, target_pairs=3000, random_pair_attempts=3000,
                               subset_pair_attempts=3000, decision_parents=8)
         with tempfile.TemporaryDirectory() as work:

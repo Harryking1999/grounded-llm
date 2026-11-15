@@ -120,3 +120,33 @@ Reason: The current list contains only 24; no further operation is needed.
   "final_status": "solved"
 }
 ```
+
+## 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+## 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+## 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
+```

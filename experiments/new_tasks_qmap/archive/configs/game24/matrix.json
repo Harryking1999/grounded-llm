@@ -1,0 +1,574 @@
+{
+  "config_matrix": 1,
+  "description": "已结束的算术 L∞ 条件对照",
+  "groups": {
+    "arithmetic": {
+      "description": "有限域、采样与监督对照",
+      "entrypoint": "experiments/new_tasks_qmap/src/run.py",
+      "results": "experiments/new_tasks_qmap/results/game24/report.md",
+      "base": {
+        "schema": "exact_state_pairs",
+        "seed": 2026102610,
+        "model": {
+          "dimension": 128,
+          "hidden": 1024,
+          "cap": 16,
+          "metric": "linf"
+        },
+        "training": {
+          "batch_size": 32768,
+          "decision_batch_size": 8192,
+          "learning_rate": 0.0003,
+          "rank_weight": 4.0,
+          "eval_every": 500,
+          "rollout_eval_every": 1000,
+          "cpu_threads": 1,
+          "features_on_device": "float32",
+          "broad_fraction": 0.5,
+          "online_goals": false,
+          "record_training_samples": false,
+          "validation_only_initial": true,
+          "action_edge_fraction": 0.25,
+          "training_probe_batches": 4,
+          "relation_sampling": {
+            "boundary_rank_fraction": 1.0,
+            "distance_bin_upper_bounds": [
+              1,
+              2,
+              3
+            ],
+            "balance_layouts": false,
+            "preparation_workers": 1,
+            "game_layer_balance": true,
+            "ranking_coverage_fraction": 0.5,
+            "coverage_seed": 2026102611
+          },
+          "trace_write_workers": 1,
+          "compact_point_sources": true,
+          "action_edges_replace_finite_only": true,
+          "sampling_seed_offset": 2026102602,
+          "game_two_step_validation": 420,
+          "game_supplemental_relations": "/tmp/grounded_game_linf_40645_20261113/supplement"
+        },
+        "relations": {
+          "holdout_per_goal": 1,
+          "evaluation_per_goal": 32,
+          "unreachable_eval_per_goal": 16,
+          "complete_training_sources": true,
+          "evaluation_training_goals": 2,
+          "exhaustive_training_goals": true,
+          "holdout_goal_endpoints": false,
+          "preserve_goal_execution": [
+            "24",
+            "21"
+          ],
+          "preserve_original_held_queries": true
+        },
+        "evaluation": {
+          "decision_count": 512,
+          "rollout_count": 128,
+          "horizon": 4
+        },
+        "scope": "All210 distinct four-number roots from1..10 and their exact arithmetic states; independent Q(s),Q(g) with rational_bits. Complete21/24 and ordinary intermediate goals, identical frozen held queries. No unseen-root, globally unseen numerical-target or LLM claim.",
+        "task": "game24",
+        "data": {
+          "max_numbers": 4,
+          "initial_numbers": 4,
+          "scenes": {
+            "train": 210,
+            "validation": 0,
+            "test": 0
+          },
+          "goals_per_scene": 20,
+          "heldout_goals": 8,
+          "minimum_reachable_per_goal": 2,
+          "initial_sampling": "exhaustive_distinct",
+          "source_values": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "root_targets": [
+            24,
+            21
+          ],
+          "heldout_goal_arities": [
+            2,
+            3,
+            2,
+            3,
+            2,
+            3,
+            2,
+            3
+          ],
+          "graphs_from": "/tmp/grounded_qmap_followup_5d41460/runs/game21_24_finite20_reference/data/graphs",
+          "prepared_from": "/tmp/grounded_game_linf_40645_20261113/reference/data",
+          "complete_training_goal_arities": [
+            2
+          ]
+        },
+        "input_encoding": "rational_bits"
+      },
+      "conditions": {
+        "relation_coverage": {
+          "label": "扩展训练关系覆盖",
+          "overrides": {
+            "training": {
+              "steps": 10000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.5,
+                "unreachable_point_fraction": 0.25
+              },
+              "initialize_from": "../linf_four_gpus/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Broader training-only arithmetic relations improve held two-step decisions with the unchanged symmetric Linf Qmap and existing supervision."
+          },
+          "legacy_names": [
+            "game21_24_linf_relation_coverage"
+          ]
+        },
+        "candidate_points": {
+          "label": "候选点对补样",
+          "overrides": {
+            "training": {
+              "steps": 10000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.5,
+                "unreachable_point_fraction": 0.25
+              },
+              "initialize_from": "../linf_relation_coverage/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Allocate part of the existing point batch to feasible and unreachable successors at the same two-number training goal, preserving the existing distance and ranking losses."
+          },
+          "legacy_names": [
+            "game21_24_linf_candidate_points"
+          ]
+        },
+        "hard_candidate_points": {
+          "label": "困难死路候选补样",
+          "overrides": {
+            "training": {
+              "steps": 10000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.5,
+                "unreachable_point_fraction": 0.25
+              },
+              "initialize_from": "../linf_candidate_points/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Prioritize the nearest unreachable successor within each permitted training decision in the existing distance-regression quota."
+          },
+          "legacy_names": [
+            "game21_24_linf_hard_candidate_points"
+          ]
+        },
+        "hard_candidate_points_corrected": {
+          "label": "修正多步距离配额",
+          "overrides": {
+            "training": {
+              "steps": 10000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.75,
+                "unreachable_point_fraction": 0.0
+              },
+              "initialize_from": "../linf_candidate_points/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Prioritize the nearest unreachable successor within each permitted training decision in the existing distance-regression quota.",
+            "continuation": {
+              "checkpoint": "/zhanghanyue/experiment/grounded_llm_new_tasks_qmap/runs/game_linf_40645_20261113/linf_hard_candidate_points/last.pt",
+              "mode": "game_point_sampling",
+              "reason": "Restore ordinary finite cost-2/3 supervision displaced by candidate points and unit edges. Keep the same model, losses, broad source coverage, RNG and total 10000-update budget."
+            }
+          },
+          "legacy_names": [
+            "game21_24_linf_hard_candidate_points_corrected"
+          ]
+        },
+        "hard_candidate_points_continue": {
+          "label": "相同配额延长训练",
+          "overrides": {
+            "training": {
+              "steps": 20000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.75,
+                "unreachable_point_fraction": 0.0
+              },
+              "initialize_from": "../linf_candidate_points/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Prioritize the nearest unreachable successor within each permitted training decision in the existing distance-regression quota.",
+            "continuation": {
+              "checkpoint": "/zhanghanyue/experiment/grounded_llm_new_tasks_qmap/runs/game_linf_40645_20261113/linf_hard_candidate_points_corrected/last.pt",
+              "mode": "budget_extension",
+              "reason": "Continue the corrected finite-relation coverage with unchanged model, losses, sampler and fixed evaluation; restore the full optimizer and random states."
+            }
+          },
+          "legacy_names": [
+            "game21_24_linf_hard_candidate_points_continue"
+          ]
+        },
+        "unreachable4": {
+          "label": "不可达代理值 4",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 4.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.75,
+                "unreachable_point_fraction": 0.0
+              },
+              "initialize_from": "../linf_hard_candidate_points_continue/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              }
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Use a single unreachable proxy of 4, immediately above the maximum finite cost of 3, in existing Huber regression and soft distance ranking. The previous value of 12 violates the upper bound 1 + 2 for any dead successor of a reachable two-step root when the finite labels are fitted. Measure finite distance error, candidate order and frozen development completion before independent test."
+          },
+          "legacy_names": [
+            "game21_24_linf_unreachable4"
+          ]
+        },
+        "unreachable4_calibrated_rank": {
+          "label": "代理值 4 与排序温度校准",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 0.2727272727272727,
+              "unreachable_target": 4.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.75,
+                "unreachable_point_fraction": 0.0
+              },
+              "initialize_from": "../linf_hard_candidate_points_continue/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              }
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Preserve the original soft-distance target odds on two-step candidate sets: with finite child cost 1 and unreachable proxy 4, temperature 3/11 gives the same exp(-11) dead-to-feasible odds as proxy 12 and temperature 1. Keep all point samples and exact finite labels."
+          },
+          "legacy_names": [
+            "game21_24_linf_unreachable4_calibrated_rank"
+          ]
+        },
+        "operation_balanced_edges": {
+          "label": "算式边均衡",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 0.2727272727272727,
+              "unreachable_target": 4.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.75,
+                "unreachable_point_fraction": 0.0
+              },
+              "initialize_from": "../linf_hard_candidate_points_continue/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              },
+              "game_operation_edge_balance": 0.5
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "Replace half of the sampled three-to-two unit edges by equal-probability operation facts, then sample an existing legal context for each fact. This tests transfer across spectator values without changing the number of direct edges, ordinary multi-step examples, or complete candidate decisions. Compare against the identical calibrated rank run using only development."
+          },
+          "legacy_names": [
+            "game21_24_linf_operation_balanced_edges"
+          ]
+        },
+        "slot_augmentation": {
+          "label": "输入槽位增强",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.75,
+                "unreachable_point_fraction": 0.0
+              },
+              "initialize_from": "../linf_hard_candidate_points_continue/best.pt",
+              "initialize_optimizer": true,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.25,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              },
+              "game_slot_shuffle_fraction": 0.25
+            },
+            "selection": "Maximum greedy completion on the original 420 unique two-step validation queries, with the original validation objective breaking ties. The frozen test never selects a checkpoint.",
+            "hypothesis": "The same numerical multiset can appear in several operand slot orders. Use a random occupied-slot order for a quarter of training states while keeping the canonical order at evaluation. Start from the strongest development checkpoint and retain its original regression and ranking settings, training data and sample counts."
+          },
+          "legacy_names": [
+            "game21_24_linf_slot_augmentation"
+          ]
+        },
+        "relative_unreachable": {
+          "label": "不可达相对监督",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.625,
+                "unreachable_point_fraction": 0.125
+              },
+              "initialize_from": "../linf_retained_unreachable/best.pt",
+              "initialize_optimizer": false,
+              "encode_devices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "decision_neighborhood_point_fraction": 0.125,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              },
+              "game_relative_unreachable": {
+                "margin": 0.25,
+                "point_weight": 1.0,
+                "minimum_unreachable_recall": 0.8,
+                "maximum_finite_false_positive": 0.2,
+                "retention_solved": {
+                  "root4_to_21": 185,
+                  "root4_to_24": 197,
+                  "suffix2_to_21": 92,
+                  "suffix2_to_24": 94,
+                  "suffix3_to_21": 431,
+                  "suffix3_to_24": 462
+                }
+              }
+            },
+            "selection": "Development only: retention completion counts and original reachability gates first, then maximum completion on the original 420 two-step development queries, then minimum finite-distance MAE. One final frozen test after selection. Failed retention remains a failure, not an adoption.",
+            "hypothesis": "Keep the MLP, symmetric Linf, true finite 1/2/3-step regression and all sampling quotas. Replace unreachable=12 regression with a same-numerical-goal/same-source-arity finite comparator and a 0.25-step Huber hinge. Candidate ranking is finite-only soft ranking at temperature 1 plus the same hinge on the worst unreachable versus farthest finite candidate. Neither term pushes negatives farther once the margin holds. No finite comparator means explicitly counted unsupported relative examples, not fabricated targets. Initialize weights from retained-unreachable best step5500, reset Adam because the supervised objective changes.",
+            "unreachable_target_note": "Legacy metadata used by shared evaluation diagnostics only; no unreachable=12 point or ranking training target in this configuration. Frozen evaluation thresholds and acceptance rules unchanged."
+          },
+          "legacy_names": [
+            "game21_24_linf_relative_unreachable"
+          ]
+        },
+        "reachability_weak_distance": {
+          "label": "可达性为主，步数权重 0.05",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.625,
+                "unreachable_point_fraction": 0.125
+              },
+              "initialize_from": "../linf_retained_unreachable/best.pt",
+              "initialize_optimizer": false,
+              "encode_devices": [
+                0,
+                1
+              ],
+              "decision_neighborhood_point_fraction": 0.125,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              },
+              "game_reachability_objective": {
+                "margin": 0.25,
+                "minimum_unreachable_recall": 0.8,
+                "maximum_finite_false_positive": 0.2,
+                "retention_solved": {
+                  "root4_to_21": 185,
+                  "root4_to_24": 197,
+                  "suffix2_to_21": 92,
+                  "suffix2_to_24": 94,
+                  "suffix3_to_21": 431,
+                  "suffix3_to_24": 462
+                },
+                "finite_weight": 0.05,
+                "threshold": 8.012592887878421,
+                "temperature": 1.0,
+                "threshold_source": "Starting checkpoint step5500 original validation-calibrated threshold. Used for training only; evaluation still calibrates on the unchanged development set."
+              }
+            },
+            "selection": "Original retention completion counts and reachability gates first; then original420 two-step development completion; ties use balanced validation reachability loss, not step regression error. A plateau means no gain in completion or retention eligibility for2500 steps after at least3500 steps. Once selected, run original frozen evaluation once.",
+            "hypothesis": "For arithmetic, feasible step count is determined by number-count difference. Prior strong distance regression collapsed feasible/dead candidate separation. Train one two-GPU model from retained step5500 with class-balanced reachable/dead BCE on (threshold-distance), normalized same-query feasible-versus-dead margin ranking, and only0.05 weight on exact finite-step Huber. No forced ordering among feasible candidates. Keep MLP, symmetric Linf, data, all sampling quotas and frozen evaluation unchanged. Reset Adam for the changed objective.",
+            "unreachable_target_note": "Legacy shared diagnostic metadata; neither point nor candidate training regresses unreachable pairs to12."
+          },
+          "legacy_names": [
+            "game21_24_linf_reachability_weak_distance"
+          ]
+        },
+        "reachability_no_distance": {
+          "label": "可达性为主，步数权重 0",
+          "overrides": {
+            "training": {
+              "steps": 8000,
+              "rank_temperature": 1.0,
+              "unreachable_target": 12.0,
+              "relation_sampling": {
+                "finite_point_fraction": 0.625,
+                "unreachable_point_fraction": 0.125
+              },
+              "initialize_from": "../linf_retained_unreachable/best.pt",
+              "initialize_optimizer": false,
+              "encode_devices": [
+                0,
+                1
+              ],
+              "decision_neighborhood_point_fraction": 0.125,
+              "game_balanced_candidate_points": true,
+              "game_hard_candidate_points": true,
+              "validation_only_final": true,
+              "game_validation_plateau": {
+                "minimum_steps": 3500,
+                "patience_steps": 2500
+              },
+              "game_reachability_objective": {
+                "margin": 0.25,
+                "minimum_unreachable_recall": 0.8,
+                "maximum_finite_false_positive": 0.2,
+                "retention_solved": {
+                  "root4_to_21": 185,
+                  "root4_to_24": 197,
+                  "suffix2_to_21": 92,
+                  "suffix2_to_24": 94,
+                  "suffix3_to_21": 431,
+                  "suffix3_to_24": 462
+                },
+                "finite_weight": 0.0,
+                "threshold": 8.012592887878421,
+                "temperature": 1.0,
+                "threshold_source": "Starting checkpoint step5500 original validation-calibrated threshold. Used for training only; evaluation still calibrates on the unchanged development set."
+              }
+            },
+            "selection": "Original retention completion counts and reachability gates first; then original420 two-step development completion; ties use balanced validation reachability loss, not step regression error. A plateau means no gain in completion or retention eligibility for2500 steps after at least3500 steps. Once selected, run original frozen evaluation once.",
+            "hypothesis": "Matched no-step-regression comparison to reachability_weak_distance: change only finite_weight from0.05 to0. Same step5500 starting weights, fresh Adam, seed, two GPUs, learning rate, data, sampling quotas, reachability BCE, normalized feasible/dead ranking, stopping and development selection. Step MAE remains diagnostic only. No network, metric or acceptance change.",
+            "unreachable_target_note": "Legacy shared diagnostic metadata; neither point nor candidate training regresses unreachable pairs to12."
+          },
+          "legacy_names": [
+            "game21_24_linf_reachability_no_distance"
+          ]
+        }
+      }
+    }
+  }
+}

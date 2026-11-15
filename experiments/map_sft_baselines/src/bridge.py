@@ -8,6 +8,7 @@ from pathlib import Path
 from filelock import FileLock
 import paramiko
 from experiments.llm_task_sft.src.bridge import connect, execute
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .contract import plateau_status, checkpoint_priority
 from .retention import prune_completed, has_capacity, prioritize_pending
@@ -136,10 +137,12 @@ def prune_source(profile, config, ready):
         newest=max(json.loads(p.read_text())['step'] for p in markers)
         best=max(complete,key=lambda row:(row['metrics']['RO']['arrival'],row['step']))['step']
         scored={row['step'] for row in complete}
+        finished = profile['run_path'] / 'training' / base / 'finished.json'
+        endpoint = json.loads(finished.read_text()).get('step') if finished.exists() else None
         for marker in markers:
             step=json.loads(marker.read_text())['step']
             weight=marker.parent/'weights.pt'
-            if step in scored and step not in (newest,best) and weight.exists():
+            if step in scored and step not in (newest,best,endpoint) and weight.exists():
                 weight.unlink()
                 deleted.append(dict(baseline=base,step=step))
     return deleted
@@ -154,7 +157,7 @@ def run(profile_path, credentials, cycles=None):
             count += 1
             profile = json.loads(profile_path.read_text())
             profile['run_path'] = root
-            config = json.loads(Path(profile['config']).read_text())
+            config = read_config(Path(profile['config']))
             policy_path = Path(profile.get('retention_config', Path(__file__).parents[1] / 'configs/bridge_retention.json'))
             policy = json.loads(policy_path.read_text())
             interval = profile.get('interval_seconds', 60)

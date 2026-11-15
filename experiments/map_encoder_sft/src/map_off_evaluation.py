@@ -14,6 +14,7 @@ import sys
 import time
 
 from filelock import FileLock
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .final_evaluation import drain_id, spawn, stop_dispatcher, QUEUE
 from experiments.map_sft_baselines.src.queue import collect
@@ -37,7 +38,7 @@ def run(args, credentials):
     work = root / policy['output_subdirectory']
     work.mkdir(exist_ok=True)
     status = work / 'controller.json'
-    config = configuration(json.loads((root/'config.json').read_text()), policy)
+    config = configuration(read_config(root/'config.json'), policy)
     atomic_json(work/'config.json', config)
     runtime = json.loads((root/'final_evaluation_runtime.json').read_text())
     normal_policy = json.loads(Path(runtime['policy']).read_text())
@@ -69,10 +70,10 @@ def run(args, credentials):
         for where, profile_path in [(root, root/'bridge_profile.json'),
                                     (root/'final_evaluation', root/'final_evaluation/coordination_profile.json')]:
             if (where/'evaluation_queue.json').exists():
-                c = json.loads((where/'config.json').read_text())
+                c = read_config(where/'config.json')
                 p = dict(json.loads(profile_path.read_text()), run_path=where)
                 drain_id(where, c, p, credentials, normal_policy, lambda phase, **kw: report(phase, **kw))
-        c = json.loads((root/'config.json').read_text())
+        c = read_config(root/'config.json')
         c['execution']['evaluation_gpus'] = [] if enabled else policy['gpus']
         atomic_json(root/'config.json', c)
         hpath = root/'final_evaluation/id_handoff.json'

@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from .hardbranch_failure import summarize, trace
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.multiboard_data import official_boards, sample_paths
 from grounded_llm.tasks.blocks.oracle import DistanceOracle
 from .tree_step_eval import inspect_tasks
@@ -16,7 +17,7 @@ def evaluate(data_path, config_path, official_path, comparison_path,
              checkpoint_path, output_path, device="cuda:0"):
     data = dict(np.load(data_path, allow_pickle=False))
     comparison = json.loads(Path(comparison_path).read_text())
-    config = json.loads(Path(config_path).read_text())
+    config = read_config(Path(config_path))
     old_ood = len(data["ood_board_rows"])
     skip = int(comparison.get("skip_fresh_boards", 0))
     count = len(comparison["board_rows"])

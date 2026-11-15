@@ -5,12 +5,13 @@ import gzip
 import json
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 
 
 def diagnose(run):
     run = Path(run)
-    config = json.loads((run / 'config.json').read_text())
+    config = read_config(run / 'config.json')
     with np.load(run / 'data.npz') as archive:
         data = dict(archive)
     with np.load(run / 'predictions.npz') as archive:

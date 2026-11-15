@@ -1,6 +1,6 @@
 # Token Swapping：任务文字与监督格式
 
-采用[顺序Token Swapping](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2016.66)，公开实例来源为[tket固定问题](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.hpp)。每点恰有一个不同棋子，目标为题目指定的完整排列；归位是其中一种目标。一次只交换一条边的两端，不使用并行轮数、部分映射或颜色等价规则。完整计划与指定目标裁判已接入；Qmap当前采用范围见[selection](../Qmap/selection.json)，逐轮LLM训练尚未开展。历史Flash筛查的归位提示冻结在原suite中。
+采用[顺序Token Swapping](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2016.66)，公开实例来源为[tket固定问题](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.hpp)。每点恰有一个不同棋子，目标为题目指定的完整排列；归位是其中一种目标。一次只交换一条边的两端，不使用并行轮数、部分映射或颜色等价规则。完整计划与指定目标裁判已接入；Qmap当前采用范围见[selection](../Qmap/selection.json)，逐轮 LLM 的训练与留出评测见[多任务结果](../../../experiments/map_sft_baselines/results/report.md)。历史Flash筛查的归位提示冻结在原suite中。
 
 ## 共享任务描述与规则
 
@@ -80,4 +80,34 @@ Reason: The placement already matches the specified goal; no further swap is nee
 
 ```json
 {"actions": [[0, 1]], "final_status": "solved"}
+```
+
+## 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+## 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+## 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
 ```

@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from transformers import AutoTokenizer
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.sft.transcript import encode_trajectory
 from grounded_llm.tasks.state_graph_sft import StateTask, demonstration
@@ -145,7 +146,7 @@ def main():
     parser.add_argument('--skip-final-evaluation', action='store_true',
                         help='Prepare training/ID first; final-only assets may be staged separately')
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = read_config(args.config)
     args.out.mkdir(parents=True, exist_ok=True)
     if (args.out / 'ready.json').exists():
         raise FileExistsError('Prepared cache is already complete; do not overwrite')

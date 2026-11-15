@@ -1,0 +1,200 @@
+{
+  "config_matrix": 1,
+  "description": "棋子交换 L∞ 候选",
+  "groups": {
+    "token": {
+      "description": "两棵树的候选排序与长距离修正",
+      "entrypoint": "experiments/new_tasks_qmap/src/run.py",
+      "results": "experiments/new_tasks_qmap/results/token_swapping/report.md",
+      "base": {
+        "task": "token_swapping",
+        "seed": 2026102304,
+        "data": {},
+        "model": {
+          "dimension": 128,
+          "hidden": 1024,
+          "cap": 64,
+          "metric": "linf"
+        },
+        "training": {
+          "steps": 6000,
+          "batch_size": 32768,
+          "decision_batch_size": 8192,
+          "learning_rate": 0.0001,
+          "rank_weight": 4.0,
+          "rank_temperature": 1.0,
+          "eval_every": 500,
+          "cpu_threads": 4,
+          "unreachable_target": 60.0,
+          "features_on_device": true,
+          "broad_fraction": 0.5,
+          "online_goals": true,
+          "record_training_samples": false,
+          "local_goal_fraction": 0.0,
+          "rollout_eval_every": 1000,
+          "goal_walk_max": 8,
+          "validation_only_initial": true,
+          "token_branch_replay": {
+            "kind": "branches",
+            "decision_fraction": 0.25,
+            "point_count": 8192,
+            "fit_gate": {
+              "maximum_mae": 0.5,
+              "minimum_shortest_action_rate": 0.99,
+              "minimum_completion_rate": 0.9,
+              "maximum_cycle_rate": 0.01
+            },
+            "coupled_point_fraction": 0.25
+          },
+          "training_probe_batches": 4,
+          "trace_write_workers": 1,
+          "initialize_optimizer": true,
+          "acceptance_checkpoint_steps": [
+            1000,
+            2000,
+            3000,
+            4000,
+            5000,
+            6000
+          ],
+          "acceptance_distance_upper_bounds": [
+            5,
+            10,
+            15,
+            20,
+            25
+          ],
+          "action_edge_fraction": 0.2,
+          "goal_proposal": "exact_layers",
+          "goal_distance_bins": [
+            5,
+            10,
+            15,
+            20,
+            64
+          ],
+          "point_goal_distance_bins": [
+            2,
+            5,
+            10,
+            15,
+            20,
+            64
+          ]
+        },
+        "relations": {
+          "endpoint_holdout_fraction": 0.075,
+          "evaluation_count": 2048,
+          "complete_training_sources": true
+        },
+        "evaluation": {
+          "decision_count": 1024,
+          "rollout_count": 1024,
+          "horizon": 128,
+          "landmarks": 128
+        },
+        "schema": "exact_state_pairs",
+        "selection": "Lowest validation finite Huber plus candidate soft-rank CE, equally averaging predeclared validation cohorts; no test checkpoint selection.",
+        "scope": "Original architecture and objective, independent Q(S), Q(G), L-infinity. No inference search or action filtering. Fixed original test suites and old weights retained.",
+        "acceptance": "experiments/new_tasks_qmap/configs/token_swapping/token_unified_fixed_acceptance_20261111.json",
+        "metric_refit_acceptance": {
+          "minimum_arrival_rate": 0.9,
+          "retain_previous_selection": true,
+          "scope": "Original fixed task/map cohorts; report familiar, held goal and new topology/layout separately."
+        }
+      },
+      "conditions": {
+        "original_targeted": {
+          "label": "原树；针对性候选修正",
+          "overrides": {
+            "data": {
+              "tree": "tasks/token_swapping/data/tree10.json",
+              "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json",
+              "prepared_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data"
+            },
+            "training": {
+              "token_branch_replay": {
+                "bank": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_original_targeted_merged/branch_bank.npz",
+                "paired_cycle_bank": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz"
+              },
+              "initialize_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_point_distance_balance/acceptance_step_003000.pt",
+              "sampling_seed_offset": 20261111
+            },
+            "hypothesis": "Recent failures are middle/long-distance cycles. Refresh whole training-only cycle branches from the retained map, mix exact teacher continuations and original broad/unit relations, balance ranking distance bands as well as point bands, and reduce learning rate to preserve successful relations."
+          },
+          "legacy_names": [
+            "token_linf_targeted_20261112_original"
+          ]
+        },
+        "alternate_targeted": {
+          "label": "第二棵树；针对性候选修正",
+          "overrides": {
+            "data": {
+              "tree": "tasks/token_swapping/data/tree10_alternate.json",
+              "prepared_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_alternate_linf_refit_fixed_reference/data"
+            },
+            "training": {
+              "token_branch_replay": {
+                "bank": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_alternate_targeted_merged/branch_bank.npz",
+                "paired_cycle_bank": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_alternate_long_teacher_pairs/pairs.npz"
+              },
+              "initialize_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_alternate_projection_refit/acceptance_step_004000.pt",
+              "sampling_seed_offset": 20261111
+            },
+            "hypothesis": "Recent failures are middle/long-distance cycles. Refresh whole training-only cycle branches from the retained map, mix exact teacher continuations and original broad/unit relations, balance ranking distance bands as well as point bands, and reduce learning rate to preserve successful relations."
+          },
+          "legacy_names": [
+            "token_linf_targeted_20261112_alternate"
+          ]
+        },
+        "original_long": {
+          "label": "原树；长距离低估修正",
+          "overrides": {
+            "data": {
+              "tree": "tasks/token_swapping/data/tree10.json",
+              "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json",
+              "prepared_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data"
+            },
+            "training": {
+              "token_branch_replay": {
+                "bank": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_original_targeted_r2_merged/branch_bank.npz",
+                "paired_cycle_bank": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz",
+                "priority_point_fraction": 0.5,
+                "priority_pairs": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_original_long_underestimate_priority.npz"
+              },
+              "initialize_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_point_distance_balance/acceptance_step_003000.pt",
+              "sampling_seed_offset": 20261113
+            },
+            "hypothesis": "Keep total point/rank batches, original objective and model. Spend half of independent supplemental point draws on exact training relations at distance >=11 underestimated by more than one step by the retained parent, protecting coupled points and unit-edge coverage."
+          },
+          "legacy_names": [
+            "token_linf_long_underestimate_20261112_original"
+          ]
+        },
+        "alternate_long": {
+          "label": "第二棵树；长距离低估修正",
+          "overrides": {
+            "data": {
+              "tree": "tasks/token_swapping/data/tree10_alternate.json",
+              "prepared_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_alternate_linf_refit_fixed_reference/data"
+            },
+            "training": {
+              "token_branch_replay": {
+                "bank": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_alternate_targeted_r2_merged/branch_bank.npz",
+                "paired_cycle_bank": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_alternate_long_teacher_pairs/pairs.npz",
+                "priority_point_fraction": 0.5,
+                "priority_pairs": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_alternate_long_underestimate_priority.npz"
+              },
+              "initialize_from": "/tmp/grounded_llm_weng_20261110/runs/unified_encoder_20261112/token_alternate_targeted/acceptance_step_003000.pt",
+              "sampling_seed_offset": 20261113
+            },
+            "hypothesis": "Keep total point/rank batches, original objective and model. Spend half of independent supplemental point draws on exact training relations at distance >=11 underestimated by more than one step by the retained parent, protecting coupled points and unit-edge coverage."
+          },
+          "legacy_names": [
+            "token_linf_long_underestimate_20261112_alternate"
+          ]
+        }
+      }
+    }
+  }
+}

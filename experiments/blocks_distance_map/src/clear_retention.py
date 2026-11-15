@@ -6,14 +6,15 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.oracle import successors
 from .tree_supervision_eval import QScorer
 
 
 def prepare(config):
     torch.set_num_threads(2)
-    records = json.loads((Path(config["graph_data"]) / "roots.json").read_text())
-    excluded = {row["source"] for row in json.loads(Path(config["baseline_cases"]).read_text())["cases"]}
+    records = read_config(Path(config["graph_data"]) / "roots.json")
+    excluded = {row["source"] for row in read_config(Path(config["baseline_cases"]))["cases"]}
     scorer = QScorer(config["parent_checkpoint"], "cpu")
     selected = np.linspace(0, len(records) - 1, config["retention_training_roots"], dtype=int)
     rows, graphs, completed = [], {}, 0
@@ -73,4 +74,4 @@ def prepare(config):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    prepare(json.loads(parser.parse_args().config.read_text()))
+    prepare(read_config(parser.parse_args().config))

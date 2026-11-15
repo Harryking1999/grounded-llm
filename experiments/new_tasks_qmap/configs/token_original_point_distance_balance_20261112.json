@@ -1,0 +1,112 @@
+{
+  "task": "token_swapping",
+  "seed": 2026102304,
+  "data": {
+    "tree": "tasks/token_swapping/data/tree10.json",
+    "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json",
+    "prepared_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data"
+  },
+  "model": {
+    "dimension": 128,
+    "hidden": 1024,
+    "cap": 64,
+    "metric": "linf"
+  },
+  "training": {
+    "steps": 4000,
+    "batch_size": 32768,
+    "decision_batch_size": 8192,
+    "learning_rate": 0.0003,
+    "rank_weight": 4.0,
+    "rank_temperature": 1.0,
+    "eval_every": 500,
+    "cpu_threads": 4,
+    "unreachable_target": 60.0,
+    "features_on_device": true,
+    "broad_fraction": 0.5,
+    "online_goals": true,
+    "record_training_samples": false,
+    "local_goal_fraction": 0.0,
+    "rollout_eval_every": 1000,
+    "goal_walk_max": 8,
+    "validation_only_initial": true,
+    "token_branch_replay": {
+      "bank": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_long_teacher_data/branch_bank.npz",
+      "kind": "branches",
+      "decision_fraction": 0.25,
+      "point_count": 8192,
+      "fit_gate": {
+        "maximum_mae": 0.5,
+        "minimum_shortest_action_rate": 0.99,
+        "minimum_completion_rate": 0.9,
+        "maximum_cycle_rate": 0.01
+      },
+      "coupled_point_fraction": 0.25,
+      "paired_cycle_bank": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz"
+    },
+    "training_probe_batches": 4,
+    "trace_write_workers": 1,
+    "initialize_from": "/tmp/grounded_llm_weng_20261110/runs/four_encoder_four_linf_20261111/token_original_projection_paired_cycles/acceptance_step_005000.pt",
+    "initialize_optimizer": true,
+    "acceptance_checkpoint_steps": [
+      1000,
+      2000,
+      3000,
+      4000
+    ],
+    "acceptance_distance_upper_bounds": [
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "action_edge_fraction": 0.2,
+    "goal_proposal": "exact_layers",
+    "goal_distance_bins": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      12,
+      16,
+      20,
+      64
+    ],
+    "sampling_seed_offset": 20261111,
+    "point_goal_distance_bins": [
+      2,
+      5,
+      8,
+      12,
+      16,
+      20,
+      64
+    ]
+  },
+  "relations": {
+    "endpoint_holdout_fraction": 0.075,
+    "evaluation_count": 2048,
+    "complete_training_sources": true
+  },
+  "evaluation": {
+    "decision_count": 1024,
+    "rollout_count": 1024,
+    "horizon": 128,
+    "landmarks": 128
+  },
+  "schema": "exact_state_pairs",
+  "selection": "Lowest validation finite Huber plus candidate soft-rank CE, equally averaging predeclared validation cohorts; no test checkpoint selection.",
+  "scope": "Independent Q(S), Q(G); exact complete goals only; no oracle in inference features, no pruning, no search, no LLM retraining.",
+  "hypothesis": "In the observed 40,960-point batch, more than 21,000 labels are distance 1-5 and about 2,650 are 21-25. These bands have opposing gradients and long distances are underestimated. Rebalance online point distance bands alone while keeping the same parent, unit-edge quota, complete ranking sampling, exact teacher branches, model and objective.",
+  "acceptance": "experiments/new_tasks_qmap/configs/token_swapping/token_unified_fixed_acceptance_20261111.json",
+  "metric_refit_acceptance": {
+    "minimum_arrival_rate": 0.9,
+    "retain_previous_selection": true,
+    "scope": "Original fixed task/map cohorts; report familiar, held goal and new topology/layout separately."
+  }
+}

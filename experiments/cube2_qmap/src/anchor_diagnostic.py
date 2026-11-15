@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.evaluate import evaluate
 from .run import make_environment
 from grounded_llm.tasks.cube2.environment import POWERS, SLOTS, permutation_rank
@@ -41,10 +42,10 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
-    contract = json.loads(args.contract.read_text())
+    contract = read_config(args.contract)
     torch.set_num_threads(2)
     root = args.prepared_run
-    config = json.loads((root / "config.json").read_text())
+    config = read_config(root / "config.json")
     data = dict(np.load(root / "data.npz", allow_pickle=False))
     env = make_environment(config["task"], root / "oracle_depth.npy")
     available = np.setdiff1d(np.arange(env.size), data["protected_states"])

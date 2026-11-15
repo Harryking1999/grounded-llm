@@ -8,6 +8,7 @@ from pathlib import Path
 import time
 import numpy as np
 import torch
+from grounded_llm.core.config import read_config
 from grounded_llm.core.qmap.reader import CachedQMap as CachedMap
 from grounded_llm.tasks.blocks.multiboard_data import sample_paths
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, OracleBudgetExceeded
@@ -96,7 +97,7 @@ def main():
     p=argparse.ArgumentParser()
     for arg in ('config','sources','model-path','out'):p.add_argument('--'+arg,type=Path,required=True)
     p.add_argument('--workers',type=int,default=24);p.add_argument('--smoke-boards',type=int)
-    a=p.parse_args();cfg=json.loads(a.config.read_text());src=a.sources
+    a=p.parse_args();cfg=read_config(a.config);src=a.sources
     boards=json.loads((src/'boards.json').read_text());source=json.loads((src/'source_manifest.json').read_text())
     refs=json.loads((src/'evaluation.json').read_text());test=[r for r in refs if r['split']=='test' and int(r['start'])!=int(r['goal'])]
     if len(test)!=cfg['evaluation']['tasks']:raise ValueError('Evaluation cohort differs from configuration')

@@ -1,4 +1,5 @@
 """Retrain the unchanged Q/loss on base pairs plus hard sibling branches."""
+from grounded_llm.core.config import read_config
 import argparse
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ def run(contract, out, source_commit, device):
     checkpoint = torch.load(base / "best.pt", map_location="cpu", weights_only=True)
     if checkpoint["source_commit"] != contract["base_source_commit"]:
         raise ValueError("Base checkpoint does not match the hard-branch contract")
-    base_config = json.loads((base / "config.json").read_text())
+    base_config = read_config(base / "config.json")
     config = {**base_config, "hardbranch": contract}
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
@@ -31,7 +32,7 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
-    run(json.loads(args.config.read_text()), args.out, args.source_commit, args.device)
+    run(read_config(args.config), args.out, args.source_commit, args.device)
 
 
 if __name__ == "__main__":

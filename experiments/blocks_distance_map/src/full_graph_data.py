@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from .blocks12_eval import construct
 
@@ -247,7 +248,7 @@ def prepare(config, out):
     if previous_roots and roots[:len(previous_roots)] != previous_roots:
         raise ValueError("Expansion must preserve the exact previous root/index prefix")
     if config.get("forbidden_roots"):
-        frozen = json.loads(Path(config["forbidden_roots"]).read_text())
+        frozen = read_config(Path(config["forbidden_roots"]))
         heldout = {int(r["source"]) for r in frozen["cases"]}
         if any(int(r["initial"]) in heldout for r in roots):
             raise ValueError("Fixed clearing benchmark roots must not enter training")
@@ -304,7 +305,7 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    prepare(json.loads(args.config.read_text()), args.out)
+    prepare(read_config(args.config), args.out)
 
 
 if __name__ == "__main__":

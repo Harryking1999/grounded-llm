@@ -1,0 +1,11 @@
+{
+  "maximum_rounds": 2,
+  "steps_per_round": 6000,
+  "gpus": {
+    "original": 6,
+    "alternate": 7
+  },
+  "followup": "After fixed acceptance, retain a candidate only if the lowest distance-group completion improves and previously passing groups remain at least 90 percent. Otherwise retain the previous parent. Re-mine fresh training-only cycles and first uphill branches, merge previous exact branches, preserve model, loss, batch and optimization settings.",
+  "mining_queries_per_round": 12288,
+  "mining_seed_increment": 1
+}

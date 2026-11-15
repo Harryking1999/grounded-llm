@@ -8,6 +8,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.cube2.environment import Cube2
 from grounded_llm.tasks.cube2.evaluate import decisions, rollout
@@ -23,7 +24,7 @@ def axis_pairs(env, pairs):
 
 
 def load_config(path):
-    config=json.loads(Path(path).read_text())
+    config=read_config(path)
     if 'parent_contract' not in config:
         return config
     parent=load_config(config['parent_contract'])
@@ -107,7 +108,7 @@ def run(args):
     env = Cube2(args.oracle, metric='QTM_URF_6')
     if env.depth is None:
         raise ValueError('Reuse the existing exact QTM oracle')
-    base = json.loads(Path(config['base_contract']).read_text())
+    base = read_config(Path(config['base_contract']))
     mask, _, _ = prepare(env, base)
     state_mask = close_axis_mask(env, mask > 0)
     records = json.loads((args.evaluation_data/'evaluation.json').read_text())

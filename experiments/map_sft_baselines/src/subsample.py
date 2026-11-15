@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import random
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.sft import atomic_json
 
 
@@ -46,7 +47,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--config', type=Path, required=True)
     args = parser.parse_args()
-    cfg = json.loads(args.config.read_text())
+    cfg = read_config(args.config)
     meta = json.loads((args.source / 'dataset.json').read_text())
     rows = select_rows(meta['rows'], cfg['seed'])
     if args.out.exists():

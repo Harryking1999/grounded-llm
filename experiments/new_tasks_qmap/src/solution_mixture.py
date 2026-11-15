@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .relation_data import keys
 from .solution_structure import context_points
@@ -284,4 +285,4 @@ def prepare_joint(config, out):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--config',type=Path,required=True);parser.add_argument('--out',type=Path,required=True)
-    args=parser.parse_args();prepare_joint(json.loads(args.config.read_text()),args.out)
+    args=parser.parse_args();prepare_joint(read_config(args.config),args.out)

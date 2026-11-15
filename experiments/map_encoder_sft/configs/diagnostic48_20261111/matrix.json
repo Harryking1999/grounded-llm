@@ -1,0 +1,780 @@
+{
+  "config_matrix": 1,
+  "description": "历史关系诊断：数据覆盖、坐标增强与前 32 项",
+  "groups": {
+    "encoder": {
+      "description": "阶段一：配对／共同、原分布／地图均衡、坐标增强",
+      "entrypoint": "experiments/map_encoder_sft/src/three_stage.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "status": "fresh_train_wide_relations",
+        "abstraction_readouts": {
+          "linear": {
+            "kind": "linear"
+          },
+          "mlp": {
+            "kind": "mlp",
+            "hidden_dim": 256
+          }
+        },
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261104,
+        "task": "multitask",
+        "graph_sft": true,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 450320,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "path",
+            "bridge",
+            "puzzle8"
+          ],
+          "dev_fraction": 0.1,
+          "split_sha256": "016c74818ac39a5e7115328fdf2b4f38db8dc36970a63f3f002ecba1d361c556",
+          "relations": {
+            "trajectory_sampling": {
+              "other_nonterminal_snapshots": 2,
+              "arrival_negatives": 3,
+              "comparison_states": 4,
+              "comparisons_per_state": 4,
+              "nonterminal_selection": "nearest_and_stratified"
+            },
+            "kind_cycle": [
+              "arrival",
+              "candidate",
+              "current"
+            ],
+            "train_prompt_indices": [
+              0,
+              1,
+              2
+            ],
+            "heldout_prompt_indices": [
+              3
+            ]
+          },
+          "relation_prompts_sha256": "9f056417db7416d09224aae8e618ea8e6b00a5a81d59f5234be1a4092dfc5904",
+          "batch_unit": "source_trajectory",
+          "trimmed_sources": 3
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "encoder": {
+            "layers": 4,
+            "heads": 4,
+            "hidden_dim": 512,
+            "reference_frame": "current_relative"
+          }
+        },
+        "relations": {
+          "trajectory_sampling": {
+            "other_nonterminal_snapshots": 2,
+            "arrival_negatives": 3,
+            "comparison_states": 4,
+            "comparisons_per_state": 4,
+            "nonterminal_selection": "nearest_and_stratified"
+          },
+          "kind_cycle": [
+            "arrival",
+            "candidate",
+            "current"
+          ],
+          "train_prompt_indices": [
+            0,
+            1,
+            2
+          ],
+          "heldout_prompt_indices": [
+            3
+          ]
+        },
+        "training": {
+          "epochs": 10,
+          "world_size": 1,
+          "micro_batch": 8,
+          "gradient_accumulation_steps": 2,
+          "global_batch": 16,
+          "learning_rate": 0.0001,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "save_steps": 1000000000,
+          "log_steps": 10,
+          "keep_resume_checkpoints": 100,
+          "record_initialization": true,
+          "save_initial_weights": true,
+          "save_epoch_end": true,
+          "wait_for_fixed_evaluation": true,
+          "checkpoint_steps": [
+            14073,
+            28145,
+            42218,
+            56290,
+            70363,
+            84435,
+            98508,
+            112580,
+            126653,
+            140725,
+            154798,
+            168870,
+            182943,
+            197015,
+            211088,
+            225160,
+            239233,
+            253305,
+            267378,
+            281450
+          ]
+        },
+        "baselines": {
+          "abstraction": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "abstraction",
+            "loss": {
+              "temperature": 1.0,
+              "weights": {
+                "identity": 1.0,
+                "arrival": 1.0,
+                "ranking": 1.0
+              }
+            },
+            "training": {
+              "epochs": 10,
+              "learning_rate": 0.0001
+            },
+            "readout": {
+              "kind": "linear"
+            }
+          },
+          "alignment": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "alignment",
+            "training": {
+              "epochs": 5,
+              "learning_rate": 2e-05
+            }
+          },
+          "execution": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "execution",
+            "renumber_each_epoch": true,
+            "lora": {
+              "rank": 16,
+              "alpha": 32,
+              "targets": [
+                "q_proj",
+                "k_proj",
+                "v_proj",
+                "o_proj",
+                "gate_proj",
+                "up_proj",
+                "down_proj"
+              ]
+            },
+            "training": {
+              "learning_rate": 0.0001
+            }
+          }
+        },
+        "evaluation": {
+          "tasks": 1250,
+          "modes": [
+            "RO"
+          ],
+          "shard_tasks": 32,
+          "max_new_tokens": 256,
+          "action_budget": 32,
+          "main_metric": "arrival",
+          "subset_seed": 2026102102,
+          "tasks_per_task": 250
+        },
+        "augmentation": {
+          "samples_per_task": {
+            "blocks": 200000,
+            "cube2": 105000,
+            "puzzle8": 105000,
+            "path": 45000,
+            "bridge": 45000
+          },
+          "blocks_candidate_bins": [
+            [
+              1,
+              32
+            ],
+            [
+              33,
+              96
+            ],
+            [
+              97,
+              192
+            ],
+            [
+              193,
+              384
+            ],
+            [
+              385,
+              664
+            ]
+          ],
+          "maximum_per_family": 128,
+          "maximum_attempts": 4000000,
+          "maximum_cache_bytes": 96636764160,
+          "minimum_free_bytes": 107374182400,
+          "minimum_eligible_dev_per_task": 300,
+          "minimum_normalized_relations": {
+            "blocks": 110000,
+            "cube2": 100000,
+            "puzzle8": 75000,
+            "path": 45000,
+            "bridge": 100000
+          },
+          "minimum_goal_switch_pairs": {
+            "blocks": 500,
+            "cube2": 500,
+            "puzzle8": 500,
+            "path": 250,
+            "bridge": 250
+          }
+        },
+        "diagnostic": {
+          "stage": 1,
+          "balanced_task_fractions": {
+            "blocks": 0.2,
+            "cube2": 0.2,
+            "puzzle8": 0.2,
+            "bridge": 0.2,
+            "path": 0.2
+          },
+          "within_task": "equal_real_map_quota",
+          "samples_per_epoch": 450320,
+          "updates_per_epoch": 28145,
+          "maximum_updates": 281450,
+          "fixed_acceptance": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/fixed_acceptance.json",
+          "initialization": "same_original_seed_and_parameter_hash_for_all_eight",
+          "evaluation_every_epochs": 0.5,
+          "patience_evaluations": 4,
+          "selection": "lowest_fixed_task_map_coordinate_first_hit; retain_previously_90percent_cells"
+        }
+      },
+      "conditions": {
+        "P1": {
+          "label": "配对；原分布，无增强",
+          "overrides": {
+            "study": "P1",
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "diagnostic": {
+              "condition": "P1",
+              "distribution": "old",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/old.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/P1"
+            }
+          }
+        },
+        "P2": {
+          "label": "配对；原分布，坐标增强",
+          "overrides": {
+            "study": "P2",
+            "map": {
+              "encoder": {
+                "grouping": "paired",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "P2",
+              "distribution": "old",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/old.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/P2"
+            }
+          }
+        },
+        "P3": {
+          "label": "配对；地图均衡，无增强",
+          "overrides": {
+            "study": "P3",
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "diagnostic": {
+              "condition": "P3",
+              "distribution": "all_maps_balanced",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/all_maps_balanced.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/P3"
+            }
+          }
+        },
+        "P4": {
+          "label": "配对；地图均衡，坐标增强",
+          "overrides": {
+            "study": "P4",
+            "map": {
+              "encoder": {
+                "grouping": "paired",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "P4",
+              "distribution": "all_maps_balanced",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/all_maps_balanced.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/P4"
+            }
+          }
+        },
+        "J1": {
+          "label": "共同；原分布，无增强",
+          "overrides": {
+            "study": "J1",
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "diagnostic": {
+              "condition": "J1",
+              "distribution": "old",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/old.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/J1"
+            }
+          }
+        },
+        "J2": {
+          "label": "共同；原分布，坐标增强",
+          "overrides": {
+            "study": "J2",
+            "map": {
+              "encoder": {
+                "grouping": "joint",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "J2",
+              "distribution": "old",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/old/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/old.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/J2"
+            }
+          }
+        },
+        "J3": {
+          "label": "共同；地图均衡，无增强",
+          "overrides": {
+            "study": "J3",
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "diagnostic": {
+              "condition": "J3",
+              "distribution": "all_maps_balanced",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/all_maps_balanced.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/J3"
+            }
+          }
+        },
+        "J4": {
+          "label": "共同；地图均衡，坐标增强",
+          "overrides": {
+            "study": "J4",
+            "map": {
+              "encoder": {
+                "grouping": "joint",
+                "coordinate_augmentation": {
+                  "axis_permutation": true,
+                  "positive_scale": [
+                    0.25,
+                    4.0
+                  ],
+                  "scale_distribution": "log_uniform",
+                  "mixture": {
+                    "original": 0.25,
+                    "permutation": 0.25,
+                    "scale": 0.25,
+                    "permutation_and_scale": 0.25
+                  }
+                }
+              }
+            },
+            "diagnostic": {
+              "condition": "J4",
+              "distribution": "all_maps_balanced",
+              "data": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced",
+              "manifest": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/data/all_maps_balanced/split.json",
+              "required_audit": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/audits/all_maps_balanced.json",
+              "output": "/tmp/grounded_llm_weng_20261110/runs/diagnostic48_20261111/runs/J4"
+            }
+          }
+        }
+      }
+    },
+    "reader": {
+      "description": "阶段二：前 32 项输出与候选规模采样",
+      "entrypoint": "experiments/map_encoder_sft/src/sequence_ranking.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "status": "sequence_ranking",
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261106,
+        "task": "multitask",
+        "graph_sft": true,
+        "maximum_sequence_tokens": 8192,
+        "data": {
+          "samples_per_epoch": 3453280,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "path",
+            "bridge",
+            "puzzle8"
+          ],
+          "dev_fraction": 0.1,
+          "real_steps": 3453273,
+          "sequence_dataset_sha256": "47be28d43cfda62e987b96f9c39f93fae02a9912b4a9ca5960f747e59a4efa49",
+          "batch_unit": "real_decision_step",
+          "prompt_sha256": "9c9854b451e913bef90f5329ca4db79ba6caba1aa0e18e14dbc0a8460068d103"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "encoder": {
+            "layers": 4,
+            "heads": 4,
+            "hidden_dim": 512,
+            "reference_frame": "current_relative"
+          }
+        },
+        "relations": {
+          "sequence_ranking": true,
+          "include_current": true,
+          "supervise_separators": true,
+          "train_prompt_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "dev_prompt_indices": [
+            8,
+            9
+          ],
+          "test_prompt_indices": [
+            10,
+            11
+          ],
+          "prompt_layouts": [
+            "paragraph",
+            "question_first"
+          ],
+          "example_prefix": "Example:",
+          "example_style": "single_line",
+          "teacher": "frozen_qmap_remaining_distance",
+          "output_limit_by_task": {
+            "blocks": 32
+          },
+          "prefix_output_prompt": true
+        },
+        "training": {
+          "epochs": 2,
+          "world_size": 1,
+          "micro_batch": 4,
+          "gradient_accumulation_steps": 4,
+          "global_batch": 16,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "save_steps": 431660,
+          "log_steps": 10,
+          "keep_resume_checkpoints": 100,
+          "save_epoch_end": true,
+          "sequence_mean_loss": true,
+          "record_initialization": true,
+          "checkpoint_steps": [
+            53958,
+            107915,
+            161873,
+            215830,
+            269788,
+            323745,
+            377703
+          ],
+          "save_initial_weights": true,
+          "wait_for_fixed_evaluation": true
+        },
+        "baselines": {
+          "alignment": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "alignment",
+            "training": {
+              "epochs": 2,
+              "learning_rate": 2e-05
+            }
+          }
+        },
+        "evaluation": {
+          "dev_examples": 2000,
+          "test_examples": 1300,
+          "test_cohorts": {
+            "id": 500,
+            "small_ood": 500,
+            "big_ood": 300
+          },
+          "special_examples": 100,
+          "goal_pairs": 25,
+          "generation": "autoregressive_greedy",
+          "main_metrics": [
+            "first_hit",
+            "whole_correct",
+            "topk_membership",
+            "ndcg_at_output_limit"
+          ],
+          "checkpoint_epoch_fractions": [
+            0.25,
+            0.5,
+            0.75,
+            1.0
+          ]
+        },
+        "diagnostic": {
+          "stage": 2,
+          "preserve_other_task_distribution": true,
+          "blocks_candidate_bins": [
+            [
+              1,
+              64
+            ],
+            [
+              65,
+              192
+            ],
+            [
+              193,
+              664
+            ]
+          ],
+          "initialization": "same_stage1_weights_within_encoder_group",
+          "data": "/dev/shm/grounded_llm_stage2_sequence_20261106",
+          "fixed_acceptance": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/fixed_acceptance.json",
+          "evaluation_every_epochs": 0.25,
+          "patience_evaluations": 4,
+          "selection": "whole_correct, first_hit, valid_rate; report_all_candidate_bins"
+        }
+      },
+      "conditions": {
+        "paired_S1": {
+          "label": "配对；原采样",
+          "overrides": {
+            "study": "paired_S1",
+            "data": {
+              "training_indices": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/data/S1.npy"
+            },
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "baselines": {
+              "alignment": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/paired_relative_500k_20261105/linear/abstraction/checkpoint-281450"
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_S1",
+              "distribution": "S1",
+              "blocks_bin_probabilities": "original",
+              "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/paired_relative_500k_20261105/linear/abstraction/checkpoint-281450",
+              "required_audit": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/audits/S1.json",
+              "output": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/runs/paired_S1"
+            }
+          }
+        },
+        "paired_S2": {
+          "label": "配对；候选数均衡",
+          "overrides": {
+            "study": "paired_S2",
+            "data": {
+              "training_indices": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/data/S2.npy"
+            },
+            "map": {
+              "encoder": {
+                "grouping": "paired"
+              }
+            },
+            "baselines": {
+              "alignment": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/paired_relative_500k_20261105/linear/abstraction/checkpoint-281450"
+              }
+            },
+            "diagnostic": {
+              "condition": "paired_S2",
+              "distribution": "S2",
+              "blocks_bin_probabilities": [
+                0.3333333333333333,
+                0.3333333333333333,
+                0.3333333333333333
+              ],
+              "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/paired_relative_500k_20261105/linear/abstraction/checkpoint-281450",
+              "required_audit": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/audits/S2.json",
+              "output": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/runs/paired_S2"
+            }
+          }
+        },
+        "joint_S1": {
+          "label": "共同；原采样",
+          "overrides": {
+            "study": "joint_S1",
+            "data": {
+              "training_indices": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/data/S1.npy"
+            },
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "baselines": {
+              "alignment": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/joint_relative_500k_20261106/linear/abstraction/checkpoint-281450"
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_S1",
+              "distribution": "S1",
+              "blocks_bin_probabilities": "original",
+              "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/joint_relative_500k_20261106/linear/abstraction/checkpoint-281450",
+              "required_audit": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/audits/S1.json",
+              "output": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/runs/joint_S1"
+            }
+          }
+        },
+        "joint_S2": {
+          "label": "共同；候选数均衡",
+          "overrides": {
+            "study": "joint_S2",
+            "data": {
+              "training_indices": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/data/S2.npy"
+            },
+            "map": {
+              "encoder": {
+                "grouping": "joint"
+              }
+            },
+            "baselines": {
+              "alignment": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/joint_relative_500k_20261106/linear/abstraction/checkpoint-281450"
+              }
+            },
+            "diagnostic": {
+              "condition": "joint_S2",
+              "distribution": "S2",
+              "blocks_bin_probabilities": [
+                0.3333333333333333,
+                0.3333333333333333,
+                0.3333333333333333
+              ],
+              "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/joint_relative_500k_20261106/linear/abstraction/checkpoint-281450",
+              "required_audit": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/audits/S2.json",
+              "output": "/home/zhanghanyue/grounded_llm/runs/diagnostic48_20261111/runs/joint_S2"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 """Matched first-step generation and input interventions; never optimize weights."""
+from grounded_llm.core.config import read_config
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import replace
@@ -84,10 +85,10 @@ def main():
     parser.add_argument('--split', choices=['all', 'train', 'test'], default='all')
     parser.add_argument('--prepare-only', action='store_true')
     args = parser.parse_args()
-    policy = json.loads(args.config.read_text())
+    policy = read_config(args.config)
     if args.epoch not in policy['epochs']:
         raise ValueError('Epoch is outside the committed audit contract')
-    study = json.loads(args.study_config.read_text())
+    study = read_config(args.study_config)
     base = policy['baseline']
     step_number = args.epoch*study['data']['samples_per_epoch']//study['training']['global_batch']
     checkpoint = args.training_root/f'checkpoint-{step_number}'

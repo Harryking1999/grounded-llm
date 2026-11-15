@@ -276,6 +276,9 @@ class MapReader(nn.Module):
                 layer.condition(None, None)
 
     def forward(self, map_batch: MapBatch | MapTimeline, **model_inputs):
+        sample_weights = model_inputs.pop('sample_weights', None)
+        if sample_weights is not None and not self.sequence_mean_loss:
+            raise ValueError('Sample weights require sequence-mean loss')
         with self.conditioned(map_batch):
             if self.loss_chunk_tokens and self.training and "labels" in model_inputs:
                 from transformers.modeling_outputs import CausalLMOutputWithPast
@@ -291,7 +294,10 @@ class MapReader(nn.Module):
                     counts = selected.sum(dim=1)
                     if bool((counts == 0).any()):
                         raise ValueError("Sequence-mean loss requires supervision in every example")
-                    weights = (1 / (len(counts) * counts.float()))[:, None].expand_as(labels)[selected]
+                    per_sample = torch.ones_like(counts,dtype=torch.float32) if sample_weights is None else sample_weights.float()
+                    if per_sample.shape != counts.shape or not torch.isfinite(per_sample).all() or (per_sample < 0).any():
+                        raise ValueError('Invalid sample loss weights')
+                    weights = (per_sample / (len(counts) * counts.float()))[:, None].expand_as(labels)[selected]
                 def token_loss(features, target, weight):
                     if weight is not None:
                         return (F.cross_entropy(self.base_model.lm_head(features).float(), target,

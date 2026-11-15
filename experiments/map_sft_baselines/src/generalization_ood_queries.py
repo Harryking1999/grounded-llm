@@ -9,6 +9,7 @@ from itertools import combinations
 import json
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.qmap.exact_graph import UnitGraphOracle
 from grounded_llm.core.qmap.physical_data import enumerate_component,group_split
@@ -42,7 +43,7 @@ def game_queries(cfg,out,rng):
 
 
 def rush_queries(cfg,out,rng):
-    base=json.loads(Path(cfg['rush_original_config']).read_text())
+    base=read_config(Path(cfg['rush_original_config']))
     source=Path(cfg['rush_source']);lines=source.read_text().splitlines()
     diagnostic=set(base['data']['diagnostic_rows']);known_keys={catalogue_key(RushHour(line.split()[1])) for i,line in enumerate(lines,1) if i in diagnostic}
     boards=[];seen=set();rows=[];scopes=[];oracles=out/'rush_oracles';oracles.mkdir(exist_ok=True)
@@ -81,7 +82,7 @@ def rush_queries(cfg,out,rng):
 
 def main():
     p=argparse.ArgumentParser(__doc__);p.add_argument('--config',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    a=p.parse_args();cfg=json.loads(a.config.read_text());a.out.mkdir(parents=True,exist_ok=False);rng=np.random.default_rng(cfg['seed'])
+    a=p.parse_args();cfg=read_config(a.config);a.out.mkdir(parents=True,exist_ok=False);rng=np.random.default_rng(cfg['seed'])
     game_queries(cfg,a.out,rng);rush_queries(cfg,a.out,rng)
     atomic_json(a.out/'ready.json',dict(whole_category_ood=['rush_hour','game24'],no_llm_training=True,no_Q_filter=True))
 

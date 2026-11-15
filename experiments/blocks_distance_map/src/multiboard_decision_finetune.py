@@ -11,6 +11,7 @@ from .model import BoardEncoder, board_bits, distance, strata
 from .multiboard_eval import encoded_values, goal_rollouts, listwise_groups, pair_scores, split_metrics
 from .multiboard_post_eval import matched_supported_tasks
 from .multiboard_run import rank_loss, atomic_save
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, successors
 from .train import draw
 
@@ -191,7 +192,7 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
-    run(args.base_run, args.out, json.loads(args.config.read_text()), args.source_commit,
+    run(args.base_run, args.out, read_config(args.config), args.source_commit,
         args.device)
 
 

@@ -1,0 +1,191 @@
+{
+  "study": "stage1_augmented_bs16_fresh20",
+  "status": "fresh_initialization_full_twenty_epochs_batch16",
+  "abstraction_readouts": {
+    "linear": {
+      "kind": "linear"
+    },
+    "mlp": {
+      "kind": "mlp",
+      "hidden_dim": 256
+    }
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "seed": 20261104,
+  "task": "multitask",
+  "graph_sft": true,
+  "maximum_sequence_tokens": 32768,
+  "data": {
+    "samples_per_epoch": 89952,
+    "tasks": [
+      "blocks",
+      "cube2",
+      "path",
+      "bridge",
+      "puzzle8"
+    ],
+    "dev_fraction": 0.1
+  },
+  "map": {
+    "memory_mode": "address_key_state_value",
+    "state_dim": 128,
+    "projection_dim": 256,
+    "role_and_id_dim": 32,
+    "attention_heads": 4,
+    "attention_head_dim": 64,
+    "cross_attention_every_n_layers": 1,
+    "maximum_candidates": 664,
+    "encoder": {
+      "layers": 4,
+      "heads": 4,
+      "hidden_dim": 512,
+      "grouping": "joint",
+      "reference_frame": "absolute"
+    }
+  },
+  "relations": {
+    "trajectory_sampling": {
+      "other_nonterminal_snapshots": 2,
+      "arrival_negatives": 3,
+      "comparison_states": 4,
+      "comparisons_per_state": 4
+    },
+    "kind_cycle": [
+      "arrival",
+      "candidate",
+      "current"
+    ],
+    "train_prompt_indices": [
+      0,
+      1,
+      2
+    ],
+    "heldout_prompt_indices": [
+      3
+    ]
+  },
+  "training": {
+    "epochs": 20,
+    "world_size": 1,
+    "micro_batch": 16,
+    "gradient_accumulation_steps": 1,
+    "global_batch": 16,
+    "learning_rate": 2e-05,
+    "weight_decay": 0.01,
+    "warmup_fraction": 0.05,
+    "cosine_minimum_ratio": 0.1,
+    "gradient_clip_norm": 1.0,
+    "checkpoint_layers": true,
+    "loss_chunk_tokens": 128,
+    "save_steps": 1000,
+    "log_steps": 10,
+    "keep_resume_checkpoints": 2
+  },
+  "baselines": {
+    "abstraction": {
+      "interface": true,
+      "real_map": true,
+      "full_llm": false,
+      "stage": "abstraction",
+      "loss": {
+        "temperature": 1.0,
+        "weights": {
+          "identity": 1.0,
+          "arrival": 1.0,
+          "ranking": 1.0
+        }
+      },
+      "training": {
+        "epochs": 20,
+        "learning_rate": 0.0001
+      }
+    },
+    "alignment": {
+      "interface": true,
+      "real_map": true,
+      "full_llm": false,
+      "stage": "alignment",
+      "training": {
+        "epochs": 5,
+        "learning_rate": 2e-05
+      }
+    },
+    "execution": {
+      "interface": true,
+      "real_map": true,
+      "full_llm": false,
+      "stage": "execution",
+      "renumber_each_epoch": true,
+      "lora": {
+        "rank": 16,
+        "alpha": 32,
+        "targets": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ]
+      },
+      "training": {
+        "learning_rate": 0.0001
+      }
+    }
+  },
+  "evaluation": {
+    "tasks": 1250,
+    "modes": [
+      "RO"
+    ],
+    "shard_tasks": 32,
+    "max_new_tokens": 256,
+    "action_budget": 32,
+    "main_metric": "arrival",
+    "subset_seed": 2026102102,
+    "tasks_per_task": 250
+  },
+  "augmentation": {
+    "samples_per_task": {
+      "blocks": 40000,
+      "cube2": 15000,
+      "path": 15000,
+      "bridge": 15000,
+      "puzzle8": 15000
+    },
+    "blocks_candidate_bins": [
+      [
+        1,
+        32
+      ],
+      [
+        33,
+        96
+      ],
+      [
+        97,
+        192
+      ],
+      [
+        193,
+        384
+      ],
+      [
+        385,
+        664
+      ]
+    ],
+    "legacy_probability": 0.2,
+    "maximum_per_family": 8,
+    "maximum_attempts": 800000,
+    "maximum_cache_bytes": 103079215104,
+    "minimum_free_bytes": 118111600640,
+    "minimum_distinct_goals": 1000,
+    "minimum_eligible_dev_per_task": 500,
+    "certificate": "optimal certified-source subpaths, exact legal graph transformations; no Q-greedy selection filter",
+    "frozen_original_dev": "protect all allowed nonterminal normalized state-goal keys",
+    "split": "source-family grouped; exclude normalized relation overlap from dev",
+    "cache": "persistent prepared data with 96 GiB size cap; at least 110 GiB free required before preparation"
+  }
+}

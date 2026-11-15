@@ -11,6 +11,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.multiboard_data import sample_paths
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, OracleBudgetExceeded
 from grounded_llm.tasks.blocks.qmap import FrozenBoardMap
@@ -102,7 +103,7 @@ def main():
         parser.add_argument('--'+key,type=Path,required=True)
     parser.add_argument('--workers',type=int,default=24)
     parser.add_argument('--smoke-boards',type=int)
-    args=parser.parse_args();cfg=json.loads(args.config.read_text())
+    args=parser.parse_args();cfg=read_config(args.config)
     meta=json.loads((args.source_data/'dataset.json').read_text())
     if len(meta['rows'])!=50000 or meta['response_order']!='ranking_first':
         raise ValueError('Expected the accepted ranking-first 50k physical-route source')

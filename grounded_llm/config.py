@@ -2,8 +2,8 @@
 import copy
 import json
 from pathlib import Path
-import yaml
 from .artifacts import ROOT
+from .core.config import load_config, merge
 from .prompts import INPUT_KEYS
 
 TASK_ALIASES = {'state_report': ['report_current', 'report_goal'], 'one_step_action': ['action']}
@@ -11,39 +11,6 @@ TASK_ALIASES = {'state_report': ['report_current', 'report_goal'], 'one_step_act
 def tasks(value):
     value = [value] if isinstance(value, str) else value
     return [task for name in value for task in TASK_ALIASES.get(name, [name])]
-
-def merge(base, changed):
-    result = copy.deepcopy(base)
-    for key, value in changed.items():
-        result[key] = merge(result[key], value) if isinstance(value, dict) and isinstance(result.get(key), dict) else copy.deepcopy(value)
-    return result
-
-def load_config(path, root=ROOT, _seen=None):
-    """JSON is accepted as YAML. Relative bindings are repository-relative."""
-    path = Path(path)
-    path = path if path.is_absolute() else Path(root) / path
-    path = path.resolve()
-    seen = set() if _seen is None else set(_seen)
-    if path in seen:
-        raise ValueError('Config inheritance cycle')
-    seen.add(path)
-    raw_text = path.read_text(encoding='utf-8')
-    config = json.loads(raw_text) if path.suffix.lower() == '.json' else yaml.safe_load(raw_text)
-    if not isinstance(config, dict):
-        raise ValueError('Config must be a mapping')
-    base = load_config(config['base_config'], root, seen) if config.get('base_config') else {}
-    result = merge(base, config)
-    for stage in ('train', 'eval'):
-        spec = result.get(stage, {})
-        if spec.get('prompt_config'):
-            wording = load_config(spec['prompt_config'], root, seen)
-            spec['prompts'] = wording['prompts']
-            spec['generation'] = wording['generation']
-    if result.get('train', {}).get('data_config'):
-        data_contract = load_config(result['train']['data_config'], root, seen)
-        result['train'] = merge(data_contract['training'], result['train'])
-        result['train']['data_spec'] = {k: data_contract[k] for k in ('action_data', 'report_replay')}
-    return result
 
 def input_config(value):
     if set(value) != set(INPUT_KEYS) or any(type(v) is not bool for v in value.values()):

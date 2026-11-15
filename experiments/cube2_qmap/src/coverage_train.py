@@ -9,6 +9,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.cube2.environment import Cube2
 from grounded_llm.tasks.cube2.model import MODEL_TYPE,QMap
@@ -228,7 +229,7 @@ def run_factorial(args):
 
 
 def run(args):
-    cfg=json.loads(args.config.read_text());options=cfg['training']
+    cfg=read_config(args.config);options=cfg['training']
     torch.set_num_threads(options['cpu_threads']);torch.manual_seed(cfg['seed'])
     env=Cube2(args.oracle,metric='QTM_URF_6')
     saved=torch.load(args.checkpoint,map_location='cpu',weights_only=False)

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, successors
 
@@ -166,7 +167,7 @@ def main():
     if args.mode == "prepare":
         if args.config is None or args.out is None:
             parser.error("--mode prepare requires --config and --out")
-        prepare_augmented(args.data, args.out, json.loads(args.config.read_text()))
+        prepare_augmented(args.data, args.out, read_config(args.config))
     else:
         probe(args.data, args.split, args.max_pairs, args.max_cases, args.seed)
 

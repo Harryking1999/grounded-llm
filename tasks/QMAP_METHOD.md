@@ -16,6 +16,10 @@
 
 各任务独立编排训练和评测，公共实现不导入任务或实验。参数及采用身份不在本页复制；编码器结构、距离几何、监督变体与数据范围不能笼统描述为所有任务完全一样。
 
+统一距离数据使用同一查询约定：环境给出当前、完整目标、每个合法动作及其后继，地图按同一个目标坐标系返回当前、目标和后继向量，后继与动作地址一一对应。任务已有 `query_vectors` 时用该接口，否则使用原状态编码。对称任务读取 `max_i |Q(s)_i-Q(g)_i|`；有向任务按源到目标读取 `max(0,max_i(Q(s)_i-Q(g)_i))`。带权动作的即时成本由环境在地图执行评测时另加。精确距离、候选名次和最优动作随监督与验收记录保存，阶段一正式输入使用向量和动作地址。每批数据登记真实拓扑、权重指纹、读法和距离公式，旧混合距离数据单独保留。
+
+这里的共同查询约定不表示两种距离公式相同。当前最大距离 Encoder 数据中，积木仍用有向最大差，其余四类使用对称 L∞；积木改为对称距离的进度见[任务结果](QMAP_INVENTORY.md)。地图到达率、地图对环境真值的排序质量、Encoder 对所给向量关系的读取质量分别验收。
+
 ## 训练、加载与复用入口
 
 | 任务 | 正式训练编排 | 任务适配／加载 |
@@ -31,7 +35,7 @@
 | 21／24点 | 同一完整状态对训练入口，按有限来源域与槽位配置 | [任务MapReader](../grounded_llm/tasks/game24/qmap.py) |
 | 汉诺塔，九类外保留 | [独立训练](../experiments/hanoi_qmap/src/run.py) | [本任务QMap／MapReader](../grounded_llm/tasks/hanoi/model.py) |
 
-公共批次采样和指标见[core/qmap](../grounded_llm/core/qmap/)，SFT共用[core/sft](../grounded_llm/core/sft/)。汉诺塔与魔方不合并成训练器；寻路使用`path_qmap`，不回退旧Q/V。旧路径只保留导入、缓存与历史复现兼容。
+公共批次采样和指标见[core/qmap](../grounded_llm/core/qmap)，SFT共用[core/sft](../grounded_llm/core/sft)。汉诺塔与魔方不合并成训练器；寻路使用`path_qmap`，不回退旧Q/V。旧路径只保留导入、缓存与历史复现兼容。
 
 ## Qmap要表达的关系
 
@@ -64,7 +68,7 @@
 
 ## 任务扩展与训练安排
 
-八类范围及小OOD见[任务总览](README.md#多任务扩展准备情况)。各地图的采用范围和完成结果分别维护，地图组织如下。
+八类范围及小OOD见[任务总览](README.md#任务能力总表)。各地图的采用范围和完成结果分别维护，地图组织如下。
 
 - 寻路每张固定图、棋子交换每棵底图分别提供独立Qmap；新图地图本身通过与原LLM会读取分开验收。
 - 推箱子当前按固定墙体对应地图，同墙体内改变箱子、玩家及完整目标；原跨墙共享条件仅保留为历史证据。
@@ -78,6 +82,6 @@
 
 Qmap、任务文字、正式SFT数据和LLM结果是不同阶段。联合训练按任务和小类组织，记录实际地图版本及曝光条件；新目标、同图新关系、新图新地图、未训练类别的比较分别定义。
 
-每个读取样本提供当前、一个完整目标及全部合法后继，保持动作编号与环境一致；地图标签与精确教师距离不写入推理文字。达到目标和正确停止分别评价。八类池的Flan4／5／6类已完成终点读取评测；新地图下三组encoder已有完整结果，其余组仍待完整评测，分别见[Flan报告](../experiments/map_sft_baselines/results/report.md)与[编码器报告](../experiments/map_encoder_sft/results/report.md)。
+每个读取样本提供当前、一个完整目标及全部合法后继，保持动作编号与环境一致；地图标签与精确教师距离不写入推理文字。达到目标和正确停止分别评价。八类池的Flan4／5／6类已完成终点读取评测；新地图下三组encoder已有完整结果，其余组仍待完整评测，分别见[Flan报告](../experiments/map_sft_baselines/results/report.md)与[编码器报告](../experiments/map_encoder_sft/archive/results/report.md)。
 
 当前研究安排只维护在[项目状态页](../docs/PROJECT_STATUS_AND_TODO.md)。新任务结果与配置从[实验入口](../experiments/new_tasks_qmap/README.md)进入；历史设计同步页保留为[来源材料](https://zcnhpsd26tyi.feishu.cn/wiki/LStDwGVEQiageEkHL7Ncl95QnDi)，不替代当前采用记录。

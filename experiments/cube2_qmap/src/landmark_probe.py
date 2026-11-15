@@ -7,6 +7,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.model import QMap
 from grounded_llm.tasks.cube2.environment import Cube2
 from .fixed_goal import balanced_parents, evaluate, make_batch, prepare
@@ -17,7 +18,7 @@ from .landmarks import diagnostics, landmark_batch
 def run(config, checkpoint, oracle, out, source_commit):
     out.mkdir(parents=True, exist_ok=False)
     (out / "contract.json").write_text(json.dumps(config, indent=2) + "\n")
-    base = json.loads(Path(config["base_contract"]).read_text())
+    base = read_config(Path(config["base_contract"]))
     saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
     if (saved["task"] != "cube2_qtm" or saved["fixed_goal"] != 0 or
             saved["model_config"] != base["model"] or saved["smoke_steps"]):
@@ -111,7 +112,7 @@ def main():
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
-    run(json.loads(args.contract.read_text()), args.checkpoint, args.oracle, args.out, args.source_commit)
+    run(read_config(args.contract), args.checkpoint, args.oracle, args.out, args.source_commit)
 
 
 if __name__ == "__main__":

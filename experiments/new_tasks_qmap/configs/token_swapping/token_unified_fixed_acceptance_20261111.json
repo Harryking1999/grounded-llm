@@ -1,0 +1,12 @@
+{
+  "required_test_cohorts": {
+    "token_swapping": [
+      "protected_relation_test",
+      "fresh_unseen_endpoint_test",
+      "fresh_unseen_both_test",
+      "diagnostic"
+    ]
+  },
+  "minimum_completion_rate": 0.9,
+  "target_completion_rate": 0.9
+}

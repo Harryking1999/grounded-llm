@@ -7,6 +7,7 @@ import time
 import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import shortest_path
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.puzzle8.environment import Puzzle8
 
 
@@ -51,7 +52,7 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--resume-gpu", action="store_true")
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = read_config(args.config)
     if config["task"] != "puzzle8" or config["coverage"] != "all_ordered_source_goal_pairs":
         raise ValueError("Expected the complete Puzzle8 pair-distance contract")
     args.out.mkdir(parents=True, exist_ok=args.resume_gpu)

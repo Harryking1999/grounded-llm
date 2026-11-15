@@ -1,6 +1,6 @@
 # 棋子交换数据
 
-公开来源为[Quantinuum/tket固定测试题](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.cpp)。它提供图、起始排列和参考交换序列；[上游说明](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.hpp)不保证序列最短。本项目独立求最优距离。
+公开来源为[Quantinuum/tket固定测试题](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.cpp)。它提供图、起始排列和参考交换序列，其[上游说明](https://github.com/Quantinuum/tket/blob/4a554cbc2699de2f95da18eb3c30ff0961bcc536/libs/tktokenswap/test/src/Data/FixedCompleteSolutions.hpp)将这些序列用作可行参考。本项目独立求最优距离。
 
 ## 当前数据
 

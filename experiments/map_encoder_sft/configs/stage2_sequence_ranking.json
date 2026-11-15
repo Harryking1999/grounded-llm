@@ -1,0 +1,121 @@
+{
+  "study": "stage2_sequence_current_full_steps_separators_v2",
+  "status": "sequence_ranking",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "seed": 20261106,
+  "task": "multitask",
+  "graph_sft": true,
+  "maximum_sequence_tokens": 8192,
+  "data": {
+    "samples_per_epoch": 3453280,
+    "tasks": [
+      "blocks",
+      "cube2",
+      "path",
+      "bridge",
+      "puzzle8"
+    ],
+    "dev_fraction": 0.1,
+    "real_steps": 3453273
+  },
+  "map": {
+    "memory_mode": "address_key_state_value",
+    "state_dim": 128,
+    "projection_dim": 256,
+    "role_and_id_dim": 32,
+    "attention_heads": 4,
+    "attention_head_dim": 64,
+    "cross_attention_every_n_layers": 1,
+    "maximum_candidates": 664,
+    "encoder": {
+      "layers": 4,
+      "heads": 4,
+      "hidden_dim": 512,
+      "grouping": "joint",
+      "reference_frame": "absolute"
+    }
+  },
+  "relations": {
+    "sequence_ranking": true,
+    "include_current": true,
+    "supervise_separators": true,
+    "train_prompt_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "dev_prompt_indices": [
+      8,
+      9
+    ],
+    "test_prompt_indices": [
+      10,
+      11
+    ],
+    "prompt_layouts": [
+      "paragraph",
+      "question_first"
+    ],
+    "example_prefix": "Example:",
+    "example_style": "single_line",
+    "teacher": "frozen_qmap_remaining_distance"
+  },
+  "training": {
+    "epochs": 1,
+    "world_size": 2,
+    "micro_batch": 4,
+    "gradient_accumulation_steps": 2,
+    "global_batch": 16,
+    "learning_rate": 2e-05,
+    "weight_decay": 0.01,
+    "warmup_fraction": 0.05,
+    "cosine_minimum_ratio": 0.1,
+    "gradient_clip_norm": 1.0,
+    "checkpoint_layers": true,
+    "loss_chunk_tokens": 128,
+    "save_steps": 999999999,
+    "log_steps": 10,
+    "keep_resume_checkpoints": 2,
+    "save_epoch_end": true,
+    "sequence_mean_loss": true,
+    "record_initialization": true
+  },
+  "baselines": {
+    "alignment": {
+      "interface": true,
+      "real_map": true,
+      "full_llm": false,
+      "stage": "alignment",
+      "training": {
+        "epochs": 1,
+        "learning_rate": 2e-05
+      }
+    }
+  },
+  "evaluation": {
+    "dev_examples": 2000,
+    "test_examples": 1300,
+    "test_cohorts": {"id": 500, "small_ood": 500, "big_ood": 300},
+    "special_examples": 100,
+    "goal_pairs": 25,
+    "format_probe_step": 1000,
+    "format_probe_examples": 64,
+    "checkpoint_fractions": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "generation": "autoregressive_greedy",
+    "main_metrics": [
+      "observed_pair_accuracy",
+      "pair_coverage",
+      "ndcg_all"
+    ]
+  }
+}

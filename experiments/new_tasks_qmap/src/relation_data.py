@@ -343,7 +343,33 @@ class BoardRelationSampler:
         return p,self.rank_index[tasks[:,0]],pair,tasks
 
 
-def decision_neighborhood_points(pairs,indices,tasks,children,point_index,fraction,rng):
+def arithmetic_operation_edge_groups(corpus, edges, actions):
+    """Group legal 3-to-2 edges by operands and result across spectator values."""
+    arity=np.fromiter((len(state) for scene in corpus.scenes for state in scene.values),
+                      dtype=np.int8,count=corpus.size)
+    selected=(arity[edges[:,0]]==3)&(arity[edges[:,1]]==2)
+    indices=np.flatnonzero(selected)
+    if not len(indices):
+        raise ValueError('Operation balancing requires permitted three-to-two edges')
+    groups={}
+    for sid,mask in corpus._scene_groups(edges[indices,0]):
+        scene=corpus.scenes[sid]
+        offset=corpus.offsets[sid]
+        for index in indices[mask]:
+            parent,child=edges[index]-offset
+            i,_,j=scene.env.actions[actions[index]]
+            state=scene.values[parent]
+            spectator=state[3-i-j]
+            target=scene.values[child]
+            result=target[1] if target[0]==spectator else target[0]
+            groups.setdefault((state[i],state[j],result),[]).append(index)
+    grouped=np.concatenate([np.asarray(group,dtype=np.int64) for group in groups.values()])
+    offsets=np.cumsum([0,*map(len,groups.values())],dtype=np.int64)
+    return selected,grouped,offsets
+
+
+def decision_neighborhood_points(pairs,indices,tasks,children,point_index,fraction,rng,
+                                 *, feasible=None, eligible=None, scores=None):
     """Replace part of point supervision by same-goal parent/child pairs.
 
     Main sampler RNG and all ranking decisions stay unchanged. Supplemental
@@ -354,18 +380,71 @@ def decision_neighborhood_points(pairs,indices,tasks,children,point_index,fracti
     count=round(len(pairs)*fraction/2)
     origin=np.zeros(len(pairs),dtype=np.uint8)
     if not count: return pairs,indices,origin
-    chosen=rng.choice(len(tasks),count,replace=count>len(tasks))
-    valid=children[chosen]>=0; lengths=valid.sum(axis=1)
-    if (lengths==0).any(): raise ValueError('Ranking parent has no legal child')
-    ordinal=rng.integers(lengths)
-    slots=(valid & (valid.cumsum(axis=1)==ordinal[:,None]+1)).argmax(axis=1)
-    parent=tasks[chosen]
-    child=np.column_stack([children[chosen,slots],parent[:,1]])
+    pool=np.arange(len(tasks)) if eligible is None else np.flatnonzero(eligible)
+    if not len(pool):raise ValueError('No eligible candidate neighborhoods')
+    chosen=rng.choice(pool,count,replace=count>len(pool))
+    valid=children[chosen]>=0
+    def sample_child(mask):
+        lengths=mask.sum(axis=1)
+        if (lengths==0).any(): raise ValueError('Ranking parent has no eligible child')
+        if scores is None:
+            ordinal=rng.integers(lengths)
+            slots=(mask & (mask.cumsum(axis=1)==ordinal[:,None]+1)).argmax(axis=1)
+        else:
+            slots=np.where(mask,scores[chosen],np.inf).argmin(axis=1)
+        return np.column_stack([children[chosen,slots],tasks[chosen,1]])
+    if feasible is None:
+        first,second=tasks[chosen],sample_child(valid)
+    else:
+        first,second=sample_child(valid&feasible[chosen]),sample_child(valid&~feasible[chosen])
     pairs=pairs.copy(); indices=indices.copy()
-    pairs[-2*count:]=np.concatenate([parent,child])
+    pairs[-2*count:]=np.concatenate([first,second])
     indices[-2*count:]=point_index[pairs[-2*count:,0]]
     origin[-2*count:-count]=1; origin[-count:]=2
     return pairs,indices,origin
+
+
+class ArithmeticRelativeAnchors:
+    """Training-only finite comparators at the same numerical goal and arity.
+
+    Physical copies of the same rational goal share a key. This lets an
+    unsolvable four-number root compare with a solvable root for that goal.
+    The finite bank already excludes held relation closures. Identity anchors
+    are drawn only from permitted training goals, never from held queries.
+    """
+    def __init__(self, corpus, finite_pairs, reserved):
+        self.arity=np.fromiter((len(s) for scene in corpus.scenes for s in scene.values),
+                               dtype=np.int64,count=corpus.size)
+        self.goal_id=np.full(corpus.size,-1,dtype=np.int64)
+        identities=[]; numerical={}
+        for sid,scene in enumerate(corpus.scenes):
+            offset=corpus.offsets[sid]
+            for local in scene.goals[:scene.metadata['training_goals']]:
+                value=scene.values[local]
+                ident=numerical.setdefault(value,len(numerical))
+                self.goal_id[offset+local]=ident
+                identities.append((offset+local,offset+local))
+        identity=np.asarray(identities,dtype=np.int64).reshape(-1,2)
+        identity=identity[~np.isin(keys(*identity.T,corpus.size),reserved)]
+        self.stride=int(self.arity.max())+1
+        pairs=np.concatenate([finite_pairs,identity])
+        key=self.key(pairs)
+        order=np.argsort(key,kind='stable');self.pairs=pairs[order]
+        self.keys,self.starts,self.counts=np.unique(key[order],return_index=True,return_counts=True)
+        if (self.keys<0).any():raise ValueError('Relative anchor is not a permitted training goal')
+
+    def key(self,pairs):
+        return self.goal_id[pairs[:,1]]*self.stride+self.arity[pairs[:,0]]
+
+    def draw(self,pairs,truth,rng):
+        negative=np.flatnonzero(~np.isfinite(truth))
+        key=self.key(pairs[negative]);at=np.searchsorted(self.keys,key)
+        match=(at<len(self.keys))&(self.keys[np.minimum(at,len(self.keys)-1)]==key)&(key>=0)
+        groups=at[match]
+        anchors=self.pairs[self.starts[groups]+rng.integers(self.counts[groups])]
+        return negative[match],anchors,dict(negative_count=len(negative),matched_count=int(match.sum()),
+            unmatched_by_arity={str(int(a)):int((self.arity[pairs[negative[~match],0]]==a).sum())
+                for a in np.unique(self.arity[pairs[negative[~match],0]])})
 
 
 class FailureReplaySampler:

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from .hardbranch_failure import trace
 from grounded_llm.tasks.blocks.multiboard_data import official_boards, sample_paths
@@ -15,7 +16,7 @@ from .tree_supervision_eval import QScorer
 
 def task_pool(data_path, config_path, official_path, split, seed, paths_per_board):
     data = dict(np.load(data_path, allow_pickle=False))
-    config = json.loads(Path(config_path).read_text())
+    config = read_config(Path(config_path))
     train_count = len(data["train_board_rows"])
     historical = len(data["ood_board_rows"])
     if split == "development":

@@ -6,13 +6,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.evaluate import encode
 from grounded_llm.tasks.cube2.model import MapReader
 from .run import make_environment
 
 
 def audit(run, device="cpu"):
-    config = json.loads((run / "config.json").read_text())
+    config = read_config(run / "config.json")
     env = make_environment(config["task"], run / "oracle_depth.npy")
     data = np.load(run / "data.npz", allow_pickle=False)
     model = MapReader(env, run / "best.pt", device).model

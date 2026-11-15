@@ -1,3 +1,4 @@
+from grounded_llm.core.config import read_config
 import contextlib
 import copy
 import io
@@ -154,7 +155,7 @@ class PuzzleMapTest(unittest.TestCase):
     def test_complete_graph_exact_labels_split_and_actual_update(self):
         env = Puzzle8()
         self.assertEqual(env.size, 181440)
-        config = json.loads((Path(__file__).parents[1] / "configs/puzzle8.json").read_text())
+        config = read_config(Path(__file__).parents[1] / "configs/puzzle8.json")
         config["data"].update(intermediate_goals=[1, 1, 1], eval_per_depth=2)
         config["training"].update(steps=1, batch_size=64, decision_batch_size=64, eval_every=1, cpu_threads=1)
         config["evaluation"].update(decision_count=16, rollout_count=8)

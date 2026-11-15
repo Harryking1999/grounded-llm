@@ -8,6 +8,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.relation_data import pair_keys
 from grounded_llm.tasks.cube2.evaluate import decisions, pair_metrics, rollout
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, QMap, soft_rank_loss
@@ -251,7 +252,7 @@ def main():
     parser.add_argument("--smoke-steps", type=int, default=0, help="Nonformal throughput/flow check; never reports full coverage")
     args = parser.parse_args()
     torch.set_num_threads(2)
-    config = json.loads(args.contract.read_text())
+    config = read_config(args.contract)
     if args.seed not in config["seeds"]:
         raise ValueError("Seed not in contract")
     env = Cube2(args.inputs / "oracle_depth.npy", metric="QTM_URF_6")
@@ -269,7 +270,7 @@ def main():
     sampler = FullStateSampler(env, config, guard, layers)
     starting_epoch, starting_step = 0, 0
     if args.resume_run:
-        prior_contract = json.loads((args.resume_run / "contract.json").read_text())
+        prior_contract = read_config(args.resume_run / "contract.json")
         for key in ("model", "data", "evaluation"):
             if prior_contract[key] != config[key]:
                 raise ValueError(f"Continuation changed {key}")

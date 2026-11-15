@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .generalization_prepare import teacher_record, evaluation_subset
 from grounded_llm.tasks.state_graph_sft import StateTask
@@ -112,7 +113,7 @@ def main():
     p=argparse.ArgumentParser(__doc__)
     for name in ['config','sources','data']:p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--map-reference',action='store_true')
-    a=p.parse_args();cfg=json.loads(a.config.read_text())
+    a=p.parse_args();cfg=read_config(a.config)
     prepare(cfg,json.loads(a.sources.read_text()),a.data)
     if a.map_reference:
         from collections import defaultdict

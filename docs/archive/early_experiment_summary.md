@@ -1,6 +1,6 @@
 # 早期任务讨论与案例批注
 
-本页保留原研究批注与独有案例记录。模型成绩集中见[实验全景](../EXPERIMENT_OVERVIEW.md)，任务定义见[研究简述](../RESEARCH_BRIEF.md)。
+本页保留原研究批注与独有案例记录。实验结果见[实验索引](../../experiments/README.md)，任务定义见[研究简述](../RESEARCH_BRIEF.md)。
 
 ## 1. 研究动机
 

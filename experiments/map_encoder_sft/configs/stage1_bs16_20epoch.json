@@ -1,0 +1,11 @@
+{
+  "policy": "preserve Adam and exact source cursor; no new warmup; cosine from checkpoint LR to original floor over remaining source exposures",
+  "training": {
+    "epochs": 20,
+    "world_size": 1,
+    "micro_batch": 16,
+    "gradient_accumulation_steps": 1,
+    "global_batch": 16,
+    "allow_partial_global_batch": true
+  }
+}

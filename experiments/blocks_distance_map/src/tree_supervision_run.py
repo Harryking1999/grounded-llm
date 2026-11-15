@@ -1,4 +1,5 @@
 """Retrain unchanged shared Q on goal-relative sampled-DAG relations."""
+from grounded_llm.core.config import read_config
 import argparse
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ def run(contract, out, source_commit, device, max_boards=None):
     checkpoint = torch.load(base / "best.pt", map_location="cpu", weights_only=True)
     if checkpoint["source_commit"] != contract["base_source_commit"]:
         raise ValueError("Base data source differs from the formal contract")
-    base_config = json.loads((base / "config.json").read_text())
+    base_config = read_config(base / "config.json")
     config = {**base_config, "tree_supervision": contract}
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
@@ -35,7 +36,7 @@ def main():
     parser.add_argument("--max-boards", type=int,
                         help="Data-only smoke on the first N training boards")
     args = parser.parse_args()
-    run(json.loads(args.config.read_text()), args.out,
+    run(read_config(args.config), args.out,
         args.source_commit, args.device, args.max_boards)
 
 

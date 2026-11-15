@@ -1,6 +1,6 @@
 # 汉诺塔 Qmap
 
-用同一个纯 Q 范式，分别训练各盘数的状态地图。本任务独立维护 [数据](src/data.py)、[训练](src/run.py)、[模型适配](src/model.py)与[评测](src/evaluate.py)，不再使用混合 puzzle 训练入口。与其他任务共享基础 MLP、距离和排序方法，见[统一方法](../../tasks/QMAP_METHOD.md)。当前用户已采用八盘全图阶段所选地图，正式范围为[任意合法起点到指定整塔终点](configs/hanoi8_tower_evaluation.json)；完整结果见[报告](results/report.md)，加载与权重见[任务入口](../../tasks/hanoi/Qmap/README.md)。三至六盘只作历史条件。
+用同一个纯 Q 范式，分别训练各盘数的状态地图。本任务独立维护 [数据](src/data.py)、[训练](src/run.py)、[模型适配](src/model.py)与[评测](src/evaluate.py)，不再使用混合 puzzle 训练入口。与其他任务共享基础 MLP、距离和排序方法，见[统一方法](../../tasks/QMAP_METHOD.md)。当前采用八盘全图阶段所选地图，正式范围为[任意合法起点到指定整塔终点](configs/hanoi8_tower_evaluation.json)；完整结果见[报告](results/report.md)，加载与权重见[任务入口](../../tasks/hanoi/Qmap/README.md)。三至六盘只作历史条件。
 
 ## 规则与状态
 
@@ -26,7 +26,7 @@ python -m experiments.puzzle_qmap.src.solve --task hanoi4 --start 0 --goal 80 --
 python -m unittest discover -s experiments/hanoi_qmap/tests -v
 ```
 
-去掉 checkpoint 参数运行的是精确裁判解。历史运行产物已归档，命令中的 RUN_ID 指新的运行目录；本次清理未启动新训练。
+去掉 checkpoint 参数运行的是精确裁判解。历史运行产物已归档，命令中的 RUN_ID 指新的运行目录。
 
 ## 八盘首轮
 
@@ -40,4 +40,4 @@ python -m unittest discover -s experiments/hanoi_qmap/tests -v
 
 从首轮权重与 Adam 状态续训。在新的剩余留出集合上先评估原权重，随后使用同一集合比较，选模检查全部状态到三个整塔终点的真实贪心到达，同时约束中间关系距离退化；最终仍单列六个整塔方向、随机中间关系和循环。全状态整塔检查属于训练分布内执行。
 
-按用户进一步明确的“全状态＋绝大多数起终点对与分支转移关系”要求，[全图联合合同](configs/hanoi8_full_coverage.json)把训练关系轨道覆盖扩大到99%。保留原来已经训练的全部轨道，并将大多数原留出轨道补入同一训练池，仅保留很小的原留出子集作诊断；不会把旧已训练标签挪到验证。完整精确距离表仍为6,561×6,561。全部整塔求解分支保持闭合，其他父目标的完整合法候选也随关系覆盖大幅增加；具体覆盖比例由生成数据报告。六种共同柱置换继续对完整关系组一致作用。两个任务分别单组联合训练，损失与监督配方相同。
+为覆盖全状态及绝大多数起终点、分支关系，[全图联合合同](configs/hanoi8_full_coverage.json)把训练关系轨道覆盖扩大到99%。保留原来已经训练的全部轨道，并将大多数原留出轨道补入同一训练池，仅保留很小的原留出子集作诊断。完整精确距离表仍为6,561×6,561。全部整塔求解分支保持闭合，其他父目标的完整合法候选也随关系覆盖大幅增加；具体覆盖比例由生成数据报告。六种共同柱置换继续对完整关系组一致作用。两个任务分别单组联合训练，损失与监督配方相同。

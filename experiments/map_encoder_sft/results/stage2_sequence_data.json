@@ -1,0 +1,551 @@
+{
+  "dataset_sha256": "47be28d43cfda62e987b96f9c39f93fae02a9912b4a9ca5960f747e59a4efa49",
+  "source_dataset_sha256": "05160817b71e112df2a1bdd88bcddf29d79c4a667c7ba3d98c0a76bc853f9571",
+  "source_split_sha256": "016c74818ac39a5e7115328fdf2b4f38db8dc36970a63f3f002ecba1d361c556",
+  "train_steps": 3453273,
+  "padded_train_steps": 3453280,
+  "all_steps": 3829703,
+  "task_train_counts": {
+    "0": 768356,
+    "4": 126151,
+    "1": 776083,
+    "3": 248322,
+    "2": 1534361
+  },
+  "blocks_train_counts": {
+    "0": 197332,
+    "1": 160610,
+    "2": 143534,
+    "3": 155991,
+    "4": 110889
+  },
+  "counts": {
+    "blocks|general": 585296,
+    "blocks|off_route": 153760,
+    "blocks|goal_pair": 114042,
+    "bridge|general": 75149,
+    "bridge|goal_pair": 29922,
+    "bridge|off_route": 35224,
+    "cube2|general": 504821,
+    "cube2|goal_pair": 224150,
+    "cube2|off_route": 133164,
+    "path|general": 159231,
+    "path|off_route": 60145,
+    "path|goal_pair": 55950,
+    "puzzle8|general": 1010439,
+    "puzzle8|goal_pair": 458662,
+    "puzzle8|off_route": 229748
+  },
+  "evaluation_counts": {
+    "dev": 2000,
+    "test": 9137
+  },
+  "metrics": {
+    "0": {
+      "metric": "directed_sum",
+      "group_size": 8
+    },
+    "4": {
+      "metric": "linf",
+      "group_size": 8
+    },
+    "1": {
+      "metric": "linf",
+      "group_size": 8
+    },
+    "3": {
+      "metric": "directed_sum",
+      "group_size": 8
+    },
+    "2": {
+      "metric": "l1",
+      "group_size": 8
+    }
+  },
+  "goal_pairs_available": 500,
+  "preparation_commit": "08184e13ac4943ad68c5d200d50a791252bffee4",
+  "tasks_by_id": [
+    "blocks",
+    "cube2",
+    "puzzle8",
+    "path",
+    "bridge"
+  ],
+  "blocks_candidate_bands": [
+    "1-32",
+    "33-96",
+    "97-192",
+    "193-384",
+    "385-664"
+  ],
+  "source_training_trajectories": 450323,
+  "base_vector_rows": 43827422,
+  "new_vector_rows": 48734947,
+  "new_vectors_storage": "028 /dev/shm",
+  "label_source": "frozen Qmap remaining distance",
+  "training_unit": "every verified real trajectory decision step",
+  "evaluation_excludes_training_queries": true,
+  "evaluation_sets": {
+    "dev": {
+      "n": 2000,
+      "modes": {
+        "general": 1234,
+        "off_route": 244,
+        "goal_pair": 522
+      },
+      "tasks": {
+        "blocks": {
+          "n": 400,
+          "modes": {
+            "general": 309,
+            "off_route": 40,
+            "goal_pair": 51
+          },
+          "candidate_min": 4,
+          "candidate_max": 664,
+          "candidate_median": 146,
+          "blocks_bands": {
+            "1-32": 80,
+            "33-96": 80,
+            "97-192": 80,
+            "193-384": 80,
+            "385-664": 80
+          }
+        },
+        "cube2": {
+          "n": 400,
+          "modes": {
+            "goal_pair": 127,
+            "general": 254,
+            "off_route": 19
+          },
+          "candidate_min": 6,
+          "candidate_max": 6,
+          "candidate_median": 6,
+          "blocks_bands": {}
+        },
+        "puzzle8": {
+          "n": 400,
+          "modes": {
+            "general": 241,
+            "goal_pair": 152,
+            "off_route": 7
+          },
+          "candidate_min": 2,
+          "candidate_max": 4,
+          "candidate_median": 3,
+          "blocks_bands": {}
+        },
+        "path": {
+          "n": 400,
+          "modes": {
+            "goal_pair": 95,
+            "general": 219,
+            "off_route": 86
+          },
+          "candidate_min": 3,
+          "candidate_max": 3,
+          "candidate_median": 3,
+          "blocks_bands": {}
+        },
+        "bridge": {
+          "n": 400,
+          "modes": {
+            "off_route": 92,
+            "goal_pair": 97,
+            "general": 211
+          },
+          "candidate_min": 1,
+          "candidate_max": 15,
+          "candidate_median": 6,
+          "blocks_bands": {}
+        }
+      },
+      "scope": "known task types and Qmaps, source-trajectory holdout"
+    },
+    "test": {
+      "n": 9137,
+      "modes": {
+        "general": 5542,
+        "goal_pair": 2382,
+        "off_route": 1213
+      },
+      "tasks": {
+        "blocks": {
+          "n": 2000,
+          "modes": {
+            "general": 1490,
+            "goal_pair": 240,
+            "off_route": 270
+          },
+          "candidate_min": 2,
+          "candidate_max": 664,
+          "candidate_median": 135,
+          "blocks_bands": {
+            "1-32": 400,
+            "33-96": 400,
+            "97-192": 400,
+            "193-384": 400,
+            "385-664": 400
+          }
+        },
+        "cube2": {
+          "n": 2000,
+          "modes": {
+            "goal_pair": 703,
+            "general": 1192,
+            "off_route": 105
+          },
+          "candidate_min": 6,
+          "candidate_max": 6,
+          "candidate_median": 6,
+          "blocks_bands": {}
+        },
+        "puzzle8": {
+          "n": 2000,
+          "modes": {
+            "general": 1158,
+            "goal_pair": 738,
+            "off_route": 104
+          },
+          "candidate_min": 2,
+          "candidate_max": 4,
+          "candidate_median": 3,
+          "blocks_bands": {}
+        },
+        "path": {
+          "n": 1137,
+          "modes": {
+            "general": 575,
+            "off_route": 274,
+            "goal_pair": 288
+          },
+          "candidate_min": 3,
+          "candidate_max": 3,
+          "candidate_median": 3,
+          "blocks_bands": {}
+        },
+        "bridge": {
+          "n": 2000,
+          "modes": {
+            "general": 1127,
+            "off_route": 460,
+            "goal_pair": 413
+          },
+          "candidate_min": 1,
+          "candidate_max": 15,
+          "candidate_median": 6,
+          "blocks_bands": {}
+        }
+      },
+      "scope": "known task types and Qmaps, source-trajectory holdout"
+    },
+    "special": {
+      "n": 1000,
+      "modes": {
+        "goal_pair": 248,
+        "general": 604,
+        "off_route": 148
+      },
+      "tasks": {
+        "cube2": {
+          "n": 232,
+          "modes": {
+            "goal_pair": 79,
+            "off_route": 12,
+            "general": 141
+          },
+          "candidate_min": 6,
+          "candidate_max": 6,
+          "candidate_median": 6,
+          "blocks_bands": {}
+        },
+        "path": {
+          "n": 135,
+          "modes": {
+            "general": 69,
+            "off_route": 34,
+            "goal_pair": 32
+          },
+          "candidate_min": 3,
+          "candidate_max": 3,
+          "candidate_median": 3,
+          "blocks_bands": {}
+        },
+        "blocks": {
+          "n": 229,
+          "modes": {
+            "general": 163,
+            "goal_pair": 30,
+            "off_route": 36
+          },
+          "candidate_min": 5,
+          "candidate_max": 664,
+          "candidate_median": 135,
+          "blocks_bands": {
+            "97-192": 47,
+            "193-384": 47,
+            "33-96": 48,
+            "1-32": 46,
+            "385-664": 41
+          }
+        },
+        "puzzle8": {
+          "n": 199,
+          "modes": {
+            "goal_pair": 69,
+            "general": 115,
+            "off_route": 15
+          },
+          "candidate_min": 2,
+          "candidate_max": 4,
+          "candidate_median": 3,
+          "blocks_bands": {}
+        },
+        "bridge": {
+          "n": 205,
+          "modes": {
+            "general": 116,
+            "off_route": 51,
+            "goal_pair": 38
+          },
+          "candidate_min": 1,
+          "candidate_max": 15,
+          "candidate_median": 6,
+          "blocks_bands": {}
+        }
+      },
+      "conditions": [
+        "map_off",
+        "renumber",
+        "storage",
+        "prompt"
+      ]
+    },
+    "goal": {
+      "n": 1000,
+      "modes": {
+        "goal_pair": 1000
+      },
+      "tasks": {
+        "blocks": {
+          "n": 1000,
+          "modes": {
+            "goal_pair": 1000
+          },
+          "candidate_min": 10,
+          "candidate_max": 664,
+          "candidate_median": 167,
+          "blocks_bands": {
+            "193-384": 218,
+            "33-96": 236,
+            "1-32": 104,
+            "385-664": 242,
+            "97-192": 200
+          }
+        }
+      },
+      "pairs": 500
+    }
+  },
+  "ood_evaluation": {
+    "runtime_028": "/ssdwork/zhanghanyue/grounded_llm/runs/stage2_sequence_ood_20261108",
+    "source_bank": "data/map_encoder_80357b7/final_evaluation",
+    "unit": "first real decision step of one certified trajectory, with current, goal and all legal candidates",
+    "label_source": "each case uses its frozen Qmap and distance metric",
+    "goal_selection": "cube2 and puzzle8 each use 125 distinct physical targets absent from the current training split, and no existing dev/test trajectory root",
+    "cohorts": {
+      "small_ood": {
+        "dataset_sha256": "b0a853e25d731955bb73d6d641bce37ab252eeae39c0c81aecd422af089fcdcd",
+        "evaluation_counts": {
+          "test": 625
+        },
+        "summary": {
+          "blocks": {
+            "questions": 125,
+            "eligible": 125,
+            "candidate_min": 37,
+            "candidate_max": 95,
+            "candidate_median": 64.0,
+            "variants": {
+              "partial12_ood": 125
+            }
+          },
+          "path": {
+            "questions": 125,
+            "eligible": 125,
+            "candidate_min": 3,
+            "candidate_max": 3,
+            "candidate_median": 3.0,
+            "variants": {
+              "new_graph_ood": 125
+            }
+          },
+          "bridge": {
+            "questions": 125,
+            "eligible": 125,
+            "candidate_min": 21,
+            "candidate_max": 21,
+            "candidate_median": 21.0,
+            "variants": {
+              "six_people_ood": 125
+            }
+          },
+          "cube2": {
+            "questions": 125,
+            "eligible": 125,
+            "candidate_min": 6,
+            "candidate_max": 6,
+            "candidate_median": 6.0,
+            "variants": {
+              "unseen_goal_id": 125
+            }
+          },
+          "puzzle8": {
+            "questions": 125,
+            "eligible": 125,
+            "candidate_min": 2,
+            "candidate_max": 4,
+            "candidate_median": 3.0,
+            "variants": {
+              "unseen_goal_id": 125
+            }
+          },
+          "blocks_candidate_bands": {
+            "1": 125
+          }
+        },
+        "task_counts": {
+          "blocks": 125,
+          "path": 125,
+          "bridge": 125,
+          "cube2": 125,
+          "puzzle8": 125
+        }
+      },
+      "big_ood": {
+        "dataset_sha256": "12c6eb67efd84e214fc0f8bf02138e37bbea71879d7ed75de12fea7cd0c2218b",
+        "evaluation_counts": {
+          "test": 750
+        },
+        "summary": {
+          "token_swapping": {
+            "questions": 250,
+            "eligible": 250,
+            "candidate_min": 9,
+            "candidate_max": 9,
+            "candidate_median": 9.0,
+            "variants": {
+              "original_tree_home": 125,
+              "original_tree_arbitrary": 125
+            }
+          },
+          "rush_hour": {
+            "questions": 250,
+            "eligible": 250,
+            "candidate_min": 2,
+            "candidate_max": 12,
+            "candidate_median": 7.0,
+            "variants": {
+              "familiar_relation_big_ood": 127,
+              "familiar_complete_goal_big_ood": 123
+            }
+          },
+          "game24": {
+            "questions": 250,
+            "eligible": 250,
+            "candidate_min": 6,
+            "candidate_max": 36,
+            "candidate_median": 18.0,
+            "variants": {
+              "3_to24_big_ood": 50,
+              "4_to24_big_ood": 50,
+              "4_to21_big_ood": 50,
+              "3_to21_big_ood": 50,
+              "2_to24_big_ood": 25,
+              "2_to21_big_ood": 25
+            }
+          },
+          "blocks_candidate_bands": {}
+        },
+        "task_counts": {
+          "token_swapping": 250,
+          "rush_hour": 250,
+          "game24": 250
+        }
+      }
+    },
+    "runtime_4090": "/home/gongruochen/grounded_llm/runs/stage2_sequence_ood_20261108",
+    "payload_bytes": 12346721,
+    "validation": {
+      "checked_questions": 1375,
+      "checkpoint_contract": "joint_linear__215830",
+      "device": "cpu",
+      "checks": [
+        "dataset hashes",
+        "map width",
+        "current/goal identity",
+        "candidate list",
+        "gold ranking",
+        "task summaries"
+      ]
+    }
+  },
+  "active_endpoint": {
+    "runtime_4090": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/compact_20261108",
+    "dataset_sha256": "83fec0a630ccee79eb539c0681e63ca6bf9053255e5f52abb1749e3e9b3fc321",
+    "cohort_counts": {
+      "id": 500,
+      "small_ood": 500,
+      "big_ood": 300
+    },
+    "task_counts": {
+      "id": {
+        "blocks": 100,
+        "cube2": 100,
+        "puzzle8": 100,
+        "path": 100,
+        "bridge": 100
+      },
+      "small_ood": {
+        "blocks": 100,
+        "path": 100,
+        "bridge": 100,
+        "cube2": 100,
+        "puzzle8": 100
+      },
+      "big_ood": {
+        "token_swapping": 100,
+        "rush_hour": 100,
+        "game24": 100
+      }
+    },
+    "evaluation_counts": {
+      "test": 1300,
+      "special": 100,
+      "goal": 50
+    },
+    "blocks_candidate_bands": {
+      "1-32": 20,
+      "33-96": 20,
+      "97-192": 20,
+      "193-384": 20,
+      "385-664": 20
+    },
+    "controls": "The 100 control cases and 25 goal-swap pairs are subsets of the 500 known-task endpoint cases.",
+    "pool_sampling": "Known-task endpoint reuses prior held-out cases and goal-swap pairs. OOD selection is proportional by variant within each task.",
+    "validation": {
+      "cases": 1300,
+      "special": 100,
+      "goal_pairs": 25,
+      "blocks_bands": {
+        "1": 20,
+        "0": 20,
+        "2": 20,
+        "4": 20,
+        "3": 20
+      }
+    },
+    "prior_partial_predictions": "/home/gongruochen/grounded_llm/runs/stage2_sequence_spaces_20261106/compact_20261108/superseded"
+  }
+}

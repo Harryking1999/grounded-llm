@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.evaluate import rollout
 from grounded_llm.tasks.cube2.model import MapReader
 from grounded_llm.tasks.cube2.environment import Cube2
@@ -22,7 +23,7 @@ def main():
     if not (args.study / "complete.json").exists():
         raise ValueError("Finish the fixed training comparison before policy evaluation")
     torch.set_num_threads(2)
-    protocol = json.loads(args.contract.read_text())
+    protocol = read_config(args.contract)
     training = json.loads((args.study / "study_summary.json").read_text())
     env = Cube2(args.inputs / "oracle_depth.npy", metric="QTM_URF_6")
     base = dict(np.load(args.inputs / "base_data.npz", allow_pickle=False))

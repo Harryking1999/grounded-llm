@@ -4112,5 +4112,168 @@
       "raw": "runs/qmap_goal_generalization_20261028/blocks_xor_regressions.json"
     },
     "raw_result": "runs/qmap_goal_generalization_20261028/blocks_xor_broad.json"
+  },
+  "symmetric_linf_20261112": {
+    "observed": "2026-11-12T19:11:15.612828+08:00",
+    "source": "4090:runs/blocks_symmetric_linf_20261112/four_gpu/status.json",
+    "phase": "completed",
+    "evaluated": {
+      "500": {
+        "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/train/checkpoints/step_000500.pt",
+        "rates": {
+          "ordinary_clear": 0.926,
+          "historical_clear": 0.8771929824561403,
+          "historical_nonempty": 0.9205298013245033
+        },
+        "minimum": 0.8771929824561403,
+        "passed": false
+      },
+      "1000": {
+        "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/four_gpu/train/checkpoints/step_001000.pt",
+        "rates": {
+          "ordinary_clear": 0.94,
+          "historical_clear": 0.9649122807017544,
+          "historical_nonempty": 0.9227373068432672
+        },
+        "minimum": 0.9227373068432672,
+        "passed": true
+      },
+      "1500": {
+        "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/four_gpu/train/checkpoints/step_001500.pt",
+        "rates": {
+          "ordinary_clear": 0.934,
+          "historical_clear": 0.9298245614035088,
+          "historical_nonempty": 0.9381898454746137
+        },
+        "minimum": 0.9298245614035088,
+        "passed": true
+      },
+      "2000": {
+        "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/four_gpu/train/checkpoints/step_002000.pt",
+        "rates": {
+          "ordinary_clear": 0.936,
+          "historical_clear": 0.9298245614035088,
+          "historical_nonempty": 0.9227373068432672
+        },
+        "minimum": 0.9227373068432672,
+        "passed": true
+      },
+      "2500": {
+        "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/four_gpu/train/checkpoints/step_002500.pt",
+        "rates": {
+          "ordinary_clear": 0.927,
+          "historical_clear": 0.9298245614035088,
+          "historical_nonempty": 0.9359823399558499
+        },
+        "minimum": 0.927,
+        "passed": true
+      },
+      "3000": {
+        "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/four_gpu/train/checkpoints/step_003000.pt",
+        "rates": {
+          "ordinary_clear": 0.936,
+          "historical_clear": 0.9122807017543859,
+          "historical_nonempty": 0.9359823399558499
+        },
+        "minimum": 0.9122807017543859,
+        "passed": true
+      }
+    },
+    "retained": {
+      "checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/four_gpu/train/checkpoints/step_001000.pt",
+      "rates": {
+        "ordinary_clear": 0.94,
+        "historical_clear": 0.9649122807017544,
+        "historical_nonempty": 0.9227373068432672
+      },
+      "minimum": 0.9227373068432672,
+      "passed": true
+    },
+    "counts": {
+      "500": {
+        "ordinary_clear": {
+          "success": 926,
+          "count": 1000
+        },
+        "historical_clear": {
+          "success": 50,
+          "count": 57
+        },
+        "historical_nonempty": {
+          "success": 417,
+          "count": 453
+        }
+      },
+      "1000": {
+        "ordinary_clear": {
+          "success": 940,
+          "count": 1000
+        },
+        "historical_clear": {
+          "success": 55,
+          "count": 57
+        },
+        "historical_nonempty": {
+          "success": 418,
+          "count": 453
+        }
+      },
+      "1500": {
+        "ordinary_clear": {
+          "success": 934,
+          "count": 1000
+        },
+        "historical_clear": {
+          "success": 53,
+          "count": 57
+        },
+        "historical_nonempty": {
+          "success": 425,
+          "count": 453
+        }
+      },
+      "2000": {
+        "ordinary_clear": {
+          "success": 936,
+          "count": 1000
+        },
+        "historical_clear": {
+          "success": 53,
+          "count": 57
+        },
+        "historical_nonempty": {
+          "success": 418,
+          "count": 453
+        }
+      },
+      "2500": {
+        "ordinary_clear": {
+          "success": 927,
+          "count": 1000
+        },
+        "historical_clear": {
+          "success": 53,
+          "count": 57
+        },
+        "historical_nonempty": {
+          "success": 424,
+          "count": 453
+        }
+      },
+      "3000": {
+        "ordinary_clear": {
+          "success": 936,
+          "count": 1000
+        },
+        "historical_clear": {
+          "success": 52,
+          "count": 57
+        },
+        "historical_nonempty": {
+          "success": 424,
+          "count": 453
+        }
+      }
+    }
   }
 }

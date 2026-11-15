@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from .hardbranch_failure import summarize, trace
 from .model import BoardEncoder, board_bits, distance
@@ -118,7 +119,7 @@ def evaluate(data_path, contract_path, official_path, checkpoint_specs, out,
              board_count=200, tasks_per_board=5, seed=20261009, device="cuda:0",
              analysis_commit=None, skip_fresh_boards=0):
     data = dict(np.load(data_path, allow_pickle=False))
-    contract = json.loads(Path(contract_path).read_text())
+    contract = read_config(Path(contract_path))
     tasks, oracle = fresh_tasks(data, contract, official_path, board_count,
                                 tasks_per_board, seed, skip_fresh_boards)
     scorers = {"area": AreaScorer()}

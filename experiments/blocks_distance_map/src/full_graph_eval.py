@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from .blocks12_eval import trace
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, successors
 from .tree_supervision_eval import QScorer
 
@@ -24,14 +25,14 @@ def distance_goal_success(rows):
     return result
 
 
-def historical_retention(manifest, checkpoint, reference=None):
+def historical_retention(manifest, checkpoint, reference=None, *, coordinate_frame='absolute'):
     from grounded_llm.tasks.blocks.qmap import FrozenBoardMap
     from experiments.flamingo_map_reader.src.blocks_sft import greedy_demonstration
     data = json.loads(Path(manifest).read_text())
     records = [r for r in data["records"] if r["split"] == "test"]
     if len(records) != 510:
         raise ValueError("Historical retention requires the unchanged fixed510 tasks")
-    qmap = FrozenBoardMap.load(checkpoint, "cpu")
+    qmap = FrozenBoardMap.load(checkpoint, "cpu", coordinate_frame=coordinate_frame)
     rows = []
     for r in records:
         demo = greedy_demonstration(qmap, int(r["start"]), int(r["goal"]),
@@ -42,6 +43,10 @@ def historical_retention(manifest, checkpoint, reference=None):
                      "success": demo.success})
     result = {"tasks": len(rows), "success": sum(r["success"] for r in rows),
             "6-8_success": sum(r["success"] for r in rows if 6 <= r["true_distance"] <= 8),
+              "coordinate_frame": coordinate_frame,
+              "by_goal": {name: {"count": len(group), "success": sum(row["success"] for row in group)}
+                          for name, group in (("clear", [r for r, case in zip(rows, records) if int(case["goal"]) == 0]),
+                                              ("nonempty", [r for r, case in zip(rows, records) if int(case["goal"]) != 0]))},
             "rows": rows, "scope": "Exact original fixed510, original greedy/RNG/budget; no oracle action selection"}
     if reference:
         previous = json.loads(Path(reference).read_text())
@@ -156,8 +161,8 @@ def evaluate_rows(rows, scorer, oracle):
 
 def run(config, checkpoint, out, device, source_commit):
     torch.set_num_threads(2)
-    baseline = json.loads(Path(config["baseline_cases"]).read_text())["rows"]
-    roots = json.loads((Path(config["graph_data"]) / "roots.json").read_text())
+    baseline = read_config(Path(config["baseline_cases"]))["rows"]
+    roots = read_config(Path(config["graph_data"]) / "roots.json")
     oracle = DistanceOracle(cache_limit=config["evaluation"]["oracle_cache_limit"],
                             seconds=config["evaluation"]["oracle_seconds"])
     scorer = QScorer(checkpoint, device)
@@ -239,7 +244,7 @@ def main():
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
-    run(json.loads(args.config.read_text()), args.checkpoint, args.out, args.device, args.source_commit)
+    run(read_config(args.config), args.checkpoint, args.out, args.device, args.source_commit)
 
 
 if __name__ == "__main__":

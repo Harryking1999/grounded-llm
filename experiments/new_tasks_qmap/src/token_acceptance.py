@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.qmap.model import StateEncoder
 from .relation_data import closure,keys,load,materialize
@@ -97,8 +98,11 @@ def run(config,runs,device,source_commit):
         for name in config['candidates']:
             ref=runs/name
             if not (ref/'summary.json').exists():raise ValueError('Candidate training is not terminal')
-            saved=torch.load(ref/'best.pt',map_location='cpu',weights_only=False)
-            candidates.append(dict(run=name,score=float(saved['best_score']),step=saved['step'],
+            checkpoint = config.get('checkpoint_overrides', {}).get(name, 'best.pt')
+            if Path(checkpoint).name != checkpoint:
+                raise ValueError('Checkpoint override must name a file in the candidate run')
+            saved=torch.load(ref/checkpoint,map_location='cpu',weights_only=False)
+            candidates.append(dict(run=name,checkpoint=checkpoint,score=float(saved['best_score']),step=saved['step'],
                 full_point_source_coverage=bool((saved['pair_draws']>0).all())))
         eligible=[r for r in candidates if r['full_point_source_coverage']]
         if not eligible:raise ValueError('No candidate has full prepared point-source coverage')
@@ -187,7 +191,7 @@ def main():
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--config',required=True,type=Path)
     parser.add_argument('--runs',required=True,type=Path);parser.add_argument('--device',default='cpu')
     parser.add_argument('--source-commit',required=True);args=parser.parse_args()
-    run(json.loads(args.config.read_text()),args.runs,args.device,args.source_commit)
+    run(read_config(args.config),args.runs,args.device,args.source_commit)
 
 
 if __name__=='__main__':main()

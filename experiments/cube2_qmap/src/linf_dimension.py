@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.environment import Cube2
 
 
@@ -52,7 +53,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
-    options = json.loads(args.contract.read_text())
+    options = read_config(args.contract)
     env = Cube2(args.prepared_run / "oracle_depth.npy", metric=options["metric"])
     protected = np.load(args.prepared_run / "data.npz", allow_pickle=False)["protected_states"]
     result = {"source_commit": args.source_commit, "contract": options, **construct(env, options, protected)}

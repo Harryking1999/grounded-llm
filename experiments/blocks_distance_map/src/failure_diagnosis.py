@@ -8,6 +8,7 @@ import random
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 from .blocks12_eval import construct
 from .full_graph_data import Root, load_component
@@ -209,7 +210,7 @@ def main():
     p.add_argument("--goal-mode", choices=["witness", "random_path", "balanced6_13", "goal_fractions"], default="witness")
     p.add_argument('--profile-config',type=Path)
     args = p.parse_args()
-    profile=json.loads(args.profile_config.read_text())['diagnosis'] if args.profile_config else {}
+    profile=read_config(args.profile_config)['diagnosis'] if args.profile_config else {}
     run(args.checkpoint, args.graph_data, args.monitor_cases, args.out, args.seed,
         args.train_roots, args.per_root, args.device, profile.get('goal_mode',args.goal_mode),profile.get('goal_fractions'))
 

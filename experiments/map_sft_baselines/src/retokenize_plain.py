@@ -6,6 +6,7 @@ import multiprocessing as mp
 from pathlib import Path
 import torch
 from transformers import AutoTokenizer
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.sft import demonstration, atomic_json
 from grounded_llm.core.sft.transcript import encode_trajectory
 
@@ -36,7 +37,7 @@ def main():
         raise FileExistsError(args.out)
     (args.out/'trajectories').mkdir(parents=True)
     meta = json.loads((args.source/'dataset.json').read_text())
-    cfg = json.loads(args.config.read_text())
+    cfg = read_config(args.config)
     rows=[]
     with ProcessPoolExecutor(max_workers=args.workers,mp_context=mp.get_context('spawn'),
                              initializer=initialize,initargs=(str(args.source),str(args.out),str(args.model_path),cfg['maximum_sequence_tokens'])) as pool:

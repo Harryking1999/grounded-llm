@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from .model import BoardEncoder, board_bits
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.multiboard_data import official_boards, sample_paths
 from .multiboard_eval import encoded_values, listwise_groups, pair_scores, split_metrics
 from grounded_llm.tasks.blocks.oracle import DistanceOracle
@@ -16,7 +17,7 @@ from grounded_llm.tasks.blocks.oracle import DistanceOracle
 def build(data_path, config_path, official_path, comparison_path, output_path):
     base = dict(np.load(data_path, allow_pickle=False))
     comparison = json.loads(Path(comparison_path).read_text())
-    config = json.loads(Path(config_path).read_text())
+    config = read_config(Path(config_path))
     old_count = len(base["ood_board_rows"])
     skip = int(comparison.get("skip_fresh_boards", 0))
     count = len(comparison["board_rows"])

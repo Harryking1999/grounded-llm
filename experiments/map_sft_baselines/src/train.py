@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from transformers import AutoTokenizer
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.dataset import Routes
 from grounded_llm.core.sft.training import train, shard_model, save, save_sharded
 from grounded_llm.core.sft.schedule import learning_rate_factor, validate_resume_contract
@@ -21,7 +22,7 @@ def main():
     parser.add_argument('--reinitialize-optimizer', action='store_true',
                         help='Load resume weights; estimate fresh Adam moments using configured calibration batches')
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = read_config(args.config)
     spec = config['baselines'][args.baseline]
     dataset_class = Routes
     if config.get('task') == 'multitask':

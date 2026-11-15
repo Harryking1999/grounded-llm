@@ -1,6 +1,6 @@
 # 汉诺塔：任务文字与监督格式
 
-状态：整套文本已由用户确认，动作包含盘编号。当前八盘环境、训练与选定Qmap已完成；正式评测的目标限定为指定柱上的整塔，起点可以是任意合法状态。权重与适用范围见[选用记录](../Qmap/selection.json)。
+动作包含盘编号。八盘正式评测从任意合法起点到指定柱上的整塔；权重与适用范围见[选用记录](../Qmap/selection.json)。
 
 ## 共享任务描述与规则
 
@@ -85,4 +85,34 @@ Reason: Moving disk {disk_id} from {from} to {to} is legal and reaches the goal 
 ```text
 Reason: The current configuration exactly matches the goal; no further move is needed.
 <done/>
+```
+
+## 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+## 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+## 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
 ```

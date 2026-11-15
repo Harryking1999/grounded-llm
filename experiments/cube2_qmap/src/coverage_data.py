@@ -8,6 +8,7 @@ import shutil
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.cube2.environment import Cube2
 from grounded_llm.tasks.cube2.model import QMap
@@ -21,7 +22,7 @@ def hist(values):
 
 
 def load_coverage_config(path):
-    cfg=json.loads(Path(path).read_text())
+    cfg=read_config(path)
     if 'parent_contract' not in cfg:return cfg
     base=load_coverage_config(cfg['parent_contract'])
     return {**base,**cfg,**{k:{**base.get(k,{}),**cfg.get(k,{})}
@@ -192,7 +193,7 @@ def mine_trajectories(model,env,roots,guard,device,known):
 
 
 def prepare(args):
-    cfg=json.loads(args.config.read_text());torch.set_num_threads(2)
+    cfg=read_config(args.config);torch.set_num_threads(2)
     out=args.out;out.mkdir(parents=True,exist_ok=False)
     env=Cube2(args.oracle,metric='QTM_URF_6');rng=np.random.default_rng(cfg['seed'])
     if args.audit_source:
@@ -416,7 +417,7 @@ def expand_cross(args):
 
 
 def mine_expanded(args):
-    cfg=json.loads(args.config.read_text());torch.set_num_threads(2)
+    cfg=read_config(args.config);torch.set_num_threads(2)
     env=Cube2(args.oracle,metric='QTM_URF_6');out=args.out
     if (out/'Hard.npy').exists():raise ValueError('Do not overwrite frozen hard pool')
     d=np.load(out/'cohorts.npz');rng=np.random.default_rng(cfg['seed']+10)

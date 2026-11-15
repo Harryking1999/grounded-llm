@@ -6,6 +6,7 @@ import time
 import numpy as np
 import torch
 from torch.nn import functional as F
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json, atomic_save
 from grounded_llm.core.qmap.model import StateEncoder, soft_rank_loss
 from grounded_llm.core.qmap.sampling import StratifiedEpochSampler
@@ -103,7 +104,7 @@ def main():
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--prepare-only', action='store_true')
     args = parser.parse_args()
-    config=json.loads(args.config.read_text())
+    config=read_config(args.config)
     if config.get('schema')=='exact_state_pairs':
         from .relations import train as train_pairs
         train_pairs(config,args.out,args.source_commit,args.device,args.resume,args.prepare_only)

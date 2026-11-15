@@ -10,6 +10,7 @@ import shutil
 import numpy as np
 import torch
 from transformers import AutoTokenizer
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.sft.transcript import encode_trajectory
 from grounded_llm.tasks.restoration_sft import environment, load_map, make_step, demonstration
@@ -73,7 +74,7 @@ def prepare_worker(item):
 
 def prepare(args):
     global WORKER
-    cfg = json.loads(args.config.read_text())
+    cfg = read_config(args.config)
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
     if (out / "ready.json").exists():

@@ -1,4 +1,5 @@
 """Matched pure-Q norm comparison, with validation-only Linf -> L2 fallback."""
+from grounded_llm.core.config import read_config
 import argparse
 import copy
 import json
@@ -35,7 +36,7 @@ def summarize(root, names, device, source_commit):
     for name in names:
         run = root / name
         summary = json.loads((run / "summary.json").read_text())
-        config = json.loads((run / "config.json").read_text())
+        config = read_config(run / "config.json")
         data = dict(np.load(run / "data.npz", allow_pickle=False))
         env = make_environment(config["task"], run / "oracle_depth.npy")
         last = evaluate(MapReader(env, run / "last.pt", device).model, env, data, config, device)
@@ -92,12 +93,12 @@ def main():
     parser.add_argument("--devices", nargs=2, default=["cuda:0", "cuda:1"])
     parser.add_argument("--plot", action="store_true", help="Optional local plot; needs matplotlib")
     args = parser.parse_args()
-    contract = json.loads(args.contract.read_text())
+    contract = read_config(args.contract)
     prepared = args.prepared_run.resolve()
     parent = json.loads((prepared / "summary.json").read_text())
     if parent["source_commit"] != contract["prepared_source_commit"]:
         raise ValueError("Wrong prepared run")
-    base = json.loads((prepared / "config.json").read_text())
+    base = read_config(prepared / "config.json")
     root = args.out.resolve()
     root.mkdir(parents=True, exist_ok=False)
     (root / "contract.json").write_text(json.dumps(contract, indent=2) + "\n")

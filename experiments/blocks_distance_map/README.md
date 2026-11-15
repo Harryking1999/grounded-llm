@@ -9,7 +9,8 @@
 | 内容 | 入口 |
 |---|---|
 | 已采用模型的训练配置 | [blocks12_decision_clear.json](configs/blocks12_decision_clear.json) |
-| 最近原采样续训对照配置 | [blocks12_original_continuation.json](configs/blocks12_original_continuation.json) |
+| 原采样接续的历史对照 | [blocks12_original_continuation.json](configs/blocks12_original_continuation.json) |
+| 最大距离候选、完整图与单棋盘条件 | [条件矩阵](configs/matrix.json)，各组记录实现与结果入口 |
 | 完整状态图与清空距离索引 | [full_graph_data.py](src/full_graph_data.py)、[symbolic_graph.py](src/symbolic_graph.py)、[clear_distance_index.py](src/clear_distance_index.py) |
 | 联合训练与采样 | [full_graph_run.py](src/full_graph_run.py)、[full_graph_sampling.py](src/full_graph_sampling.py)、[broad_sampling.py](src/broad_sampling.py) |
 | 固定题集评测 | [blocks12_eval.py](src/blocks12_eval.py)、[1000题](../../tasks/blocks/data/clear1000.json) |
@@ -17,7 +18,7 @@
 
 运行条件由正式配置、产物中的 `config.json` 和源码版本共同确定。
 
-当前非空目标优化使用原`full_graph_run.py`和`failure_sampling.py`，参数见[目标泛化配置](configs/goal_generalization.json)。训练同时保留原关系、广域关系、已成功轨迹和当前失败分叉，实际曝光与固定训练探针共同用于检查训练充分性。
+非空目标比较复用 `full_graph_run.py` 和 `failure_sampling.py`，参数见[目标泛化配置](configs/goal_generalization.json)。训练同时保留原关系、广域关系、已成功轨迹和失败分叉，实际曝光与固定训练探针用于检查训练充分性。当前工作顺序见[项目状态](../../docs/PROJECT_STATUS_AND_TODO.md)。
 
 
 ## 可复用接口
@@ -35,7 +36,7 @@
 
 ## 运行方式
 
-以下是参数形式；实际 CONFIG、RUN、CHECKPOINT 和预算来自本次已授权条件。续训需要完整优化器和各 rank 采样状态。
+以下为接口形式，CONFIG、RUN、CHECKPOINT 和预算由具体实验确定。续训需要完整优化器和各 rank 采样状态。
 
 ```bash
 python -m torch.distributed.run --standalone --nproc_per_node=4 \

@@ -1,4 +1,5 @@
 """Q-only board encoder trained on the same certified pair relations as the table."""
+from grounded_llm.core.config import read_config
 import argparse
 import copy
 import json
@@ -120,7 +121,7 @@ def main():
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = read_config(args.config)
     if config["training"]["metrics"] != ["directed_sum"]:
         raise ValueError("Encoder pilot is contracted to directed_sum")
     train(config, args.data, args.out, args.seed, args.device, args.source_commit)

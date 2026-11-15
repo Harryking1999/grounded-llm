@@ -782,7 +782,8 @@ class BroadData(JointData):
         self.add_hist(self.legacy_update_distances, arrays[2][:legacy_count])
         def canonical(groups):
             order = np.lexsort(tuple(groups[:, :, i] for i in reversed(range(4))))
-            return np.take_along_axis(groups, order[:, :, None], axis=1).reshape(len(groups), -1)
+            return np.take_along_axis(groups, order[:, :, None], axis=1).reshape(
+                len(groups), groups.shape[1] * groups.shape[2])
         for pairs, groups in self._pending_clear_landmarks:
             self.phase_sketches["clear_path_landmark_huber_relations"].add(pairs)
             self.phase_sketches["clear_path_landmark_huber_groups"].add(canonical(groups))

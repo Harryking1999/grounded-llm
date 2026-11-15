@@ -1,3 +1,4 @@
+from grounded_llm.core.config import read_config
 import json
 from pathlib import Path
 import unittest
@@ -21,8 +22,8 @@ class DiagnosisTests(unittest.TestCase):
 
     def test_prefix_schedule_is_identical_to_original_50k(self):
         root = Path(__file__).parents[1] / 'configs'
-        old = json.loads((root / 'study.json').read_text())
-        new = json.loads((root / 'b2_lr_match.json').read_text())
+        old = read_config(root / 'study.json')
+        new = read_config(root / 'b2_lr_match.json')
         for step in (0, 1, 2500, 12500, 25000, 49999, 50000):
             self.assertEqual(learning_rate_factor(step, 250000, old['training']),
                              learning_rate_factor(step, 50000, new['training']))
@@ -39,7 +40,7 @@ class DiagnosisTests(unittest.TestCase):
     def test_explicit_extension_preserves_recipe_and_schedule(self):
         from copy import deepcopy
         root=Path(__file__).parents[1]/'configs'
-        new=json.loads((root/'b2_coverage.json').read_text())
+        new=read_config(root/'b2_coverage.json')
         old=deepcopy(new)
         old['training'].update(epochs=7,maximum_updates=50000)
         saved=dict(config=old,baseline='B2_coverage')

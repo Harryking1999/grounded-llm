@@ -1,6 +1,6 @@
 # Rush Hour：任务文字与监督格式
 
-规则对齐[Fogleman公开实现](https://github.com/fogleman/rush/tree/3e3b8396891d1802b30cb3129ae31fdedb319480)；当前使用无墙6×6原题。一次滑动任意合法距离计一个move，不能使用逐格step标签。完整计划已接入；Qmap已完成多组训练但未通过验收，逐轮LLM训练尚未开展。
+规则对齐[Fogleman公开实现](https://github.com/fogleman/rush/tree/3e3b8396891d1802b30cb3129ae31fdedb319480)；当前使用无墙6×6原题。一次滑动任意合法距离计一个move，不能使用逐格step标签。完整计划已接入；Qmap 限定用于熟悉布局的已测关系，采用范围见[selection](../Qmap/selection.json)。逐轮 LLM 将该任务作为整类留出评测，见[多任务结果](../../../experiments/map_sft_baselines/results/report.md)。
 
 新训练与评测每题指定一张A已到最右端的完整目标棋盘，所有车的位置均需匹配，字段为`goal_board`。未指定该字段的适配仅为历史题目回放兼容，不安排原规则对照。历史出口目标题与指定完整目标题的成绩分开记录。
 
@@ -98,4 +98,34 @@ Reason: The required goal is already reached; no further move is needed.
 
 ```json
 {"actions": [{"vehicle": "A", "displacement": 4}], "final_status": "solved"}
+```
+
+## 地图关系问答：回答格式
+
+第二阶段的 system 消息仅指定回答格式。
+
+```text
+Answer only Yes or No.
+```
+
+## 地图关系问答：到达
+
+user 消息只问状态是否相同。前三行用于训练，第四行留出。
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Are the current state and the goal state identical?
+```
+
+## 地图关系问答：远近
+
+`{left}`、`{right}` 填入 current 或 candidate 编号。前三行训练，第四行留出。
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Is the distance to goal smaller for {left} than for {right}?
 ```

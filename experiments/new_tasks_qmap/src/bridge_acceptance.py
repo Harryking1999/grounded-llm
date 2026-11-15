@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 import torch
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.qmap.model import StateEncoder
 from grounded_llm.tasks.bridge.relation_data import build,load
@@ -16,7 +17,7 @@ def run(config,runs,people,device,source_commit):
     out=reference/'frozen_acceptance'
     if out.exists():raise FileExistsError('Independent suite already exists; do not overwrite it')
     out.mkdir()
-    original=json.loads((reference/'config.json').read_text())
+    original=read_config(reference/'config.json')
     saved=torch.load(reference/'best.pt',map_location=device,weights_only=False)
     if saved['scope']['people']!=people:raise ValueError('Mismatched personnel count')
     manifest=json.loads((reference/'data/graphs/corpus.json').read_text())
@@ -71,7 +72,7 @@ def main():
     parser.add_argument('--config',type=Path,required=True);parser.add_argument('--runs',type=Path,required=True)
     parser.add_argument('--people',type=int,required=True);parser.add_argument('--device',default='cpu')
     parser.add_argument('--source-commit',required=True);args=parser.parse_args()
-    run(json.loads(args.config.read_text()),args.runs,args.people,args.device,args.source_commit)
+    run(read_config(args.config),args.runs,args.people,args.device,args.source_commit)
 
 
 if __name__=='__main__':main()

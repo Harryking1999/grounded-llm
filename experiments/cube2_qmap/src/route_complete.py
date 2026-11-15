@@ -9,6 +9,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, QMap, soft_rank_loss
 from grounded_llm.tasks.cube2.data import pose_groups
 from grounded_llm.tasks.cube2.environment import Cube2
@@ -255,7 +256,7 @@ def main():
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
-    config = json.loads(args.contract.read_text())
+    config = read_config(args.contract)
     if args.seed not in config["seeds"]:
         raise ValueError("Seed not included in contract")
     torch.set_num_threads(2)

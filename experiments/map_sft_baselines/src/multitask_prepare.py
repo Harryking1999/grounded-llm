@@ -10,6 +10,7 @@ import shutil
 import numpy as np
 import torch
 from transformers import AutoTokenizer
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.sft.transcript import encode_trajectory
 from grounded_llm.tasks.restoration_sft import environment, demonstration, make_step
@@ -88,7 +89,7 @@ def main():
         parser.add_argument('--'+name, required=True, type=Path)
     parser.add_argument('--workers', type=int, default=16)
     args = parser.parse_args()
-    cfg = json.loads(args.config.read_text()); sources = json.loads(args.sources.read_text())
+    cfg = read_config(args.config); sources = json.loads(args.sources.read_text())
     out = args.out
     if out.exists():
         raise ValueError('Use a fresh dataset output')

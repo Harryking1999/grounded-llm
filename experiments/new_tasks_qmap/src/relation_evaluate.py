@@ -6,6 +6,53 @@ from grounded_llm.core.qmap.model import soft_rank_loss
 from grounded_llm.core.qmap.exact_graph import edge_costs
 
 
+def relative_candidate_loss(scores, truth, valid, temperature, margin):
+    """Finite-only soft ranking plus a bounded same-row unreachable margin.
+
+    All legal candidates participate; the worst violating unreachable and
+    farthest reachable candidate define the hinge. Once every negative is
+    farther by margin, no gradient pushes their absolute distances higher.
+    """
+    finite=valid & torch.isfinite(truth);dead=valid & ~torch.isfinite(truth)
+    rows=finite.any(dim=1)
+    zero=scores.sum()*0
+    calibrated=(soft_rank_loss(scores[rows],torch.where(finite[rows],truth[rows],0),
+                finite[rows],temperature) if bool(rows.any()) else zero)
+    mixed=rows & dead.any(dim=1)
+    if bool(mixed.any()):
+        farther=scores[mixed].masked_fill(~finite[mixed],-torch.inf).amax(dim=1)
+        nearer=scores[mixed].masked_fill(~dead[mixed],torch.inf).amin(dim=1)
+        violation=(margin+farther-nearer).clamp_min(0)
+        relative=torch.nn.functional.smooth_l1_loss(violation,torch.zeros_like(violation))
+    else:relative=zero
+    return calibrated+relative
+
+
+def arithmetic_reachability_loss(prediction, truth, threshold, temperature):
+    """Class-balanced reachable/dead supervision directly on Qmap distance."""
+    finite=torch.isfinite(truth)
+    losses=torch.nn.functional.binary_cross_entropy_with_logits(
+        (threshold-prediction)/temperature,finite.to(prediction.dtype),reduction='none')
+    parts=[losses[mask].mean() for mask in (finite,~finite) if bool(mask.any())]
+    return torch.stack(parts).mean() if parts else prediction.sum()*0
+
+
+def arithmetic_feasible_rank_loss(scores, truth, valid, margin):
+    """Separate ALL feasible successors from dead ones, without ordering ties.
+
+    Normalize the violated gap by its margin, so a small geometric margin
+    does not silently weaken its gradient. Pure feasible/dead rows have no
+    ordering constraint; their points still receive reachability supervision.
+    """
+    finite=valid & torch.isfinite(truth);dead=valid & ~torch.isfinite(truth)
+    mixed=finite.any(dim=1)&dead.any(dim=1)
+    if not bool(mixed.any()):return scores.sum()*0
+    good=scores[mixed].masked_fill(~finite[mixed],-torch.inf).amax(dim=1)
+    bad=scores[mixed].masked_fill(~dead[mixed],torch.inf).amin(dim=1)
+    violation=((margin+good-bad)/margin).clamp_min(0)
+    return torch.nn.functional.smooth_l1_loss(violation,torch.zeros_like(violation))
+
+
 def distance_strata(values):
     for low,high in ((1,1),(2,2),(3,5),(6,10),(11,20),(21,40),(41,80),(81,np.inf)):
         yield f'{low}_{high}',np.isfinite(values)&(values>=low)&(values<=high)
@@ -318,9 +365,13 @@ def evaluate(model,corpus,data,config,cohorts=None,exposure=None,planning=True,t
         rank_loss=None
         if len(ids):
             device=next(model.parameters()).device
-            target=np.where(np.isfinite(child_truth[ids]),child_truth[ids],config['training']['unreachable_target'])
-            rank_loss=float(soft_rank_loss(torch.as_tensor(np.where(valid[ids],combined[ids],0),device=device),
-                torch.as_tensor(costs[ids]+target,device=device),torch.as_tensor(valid[ids],device=device),config['training']['rank_temperature']))
+            relative=config['training'].get('game_relative_unreachable')
+            reach=config['training'].get('game_reachability_objective')
+            target=(child_truth[ids] if relative or reach else np.where(np.isfinite(child_truth[ids]),child_truth[ids],config['training']['unreachable_target']))
+            args=(torch.as_tensor(np.where(valid[ids],combined[ids],0),device=device),
+                  torch.as_tensor(costs[ids]+target,device=device),torch.as_tensor(valid[ids],device=device),config['training']['rank_temperature'])
+            rank_loss=float(arithmetic_feasible_rank_loss(*args[:3],reach['margin']) if reach else
+                relative_candidate_loss(*args,relative['margin']) if relative else soft_rank_loss(*args))
         result=dict(count=len(rows),finite_count=int(finite.sum()),finite_mae=float(error.mean()),
                     finite_huber=float(np.where(error<1,.5*error**2,error-.5).mean()),
                     finite_bias=float(signed.mean()),spearman=correlation(pred[finite],truth[finite]),
@@ -339,6 +390,10 @@ def evaluate(model,corpus,data,config,cohorts=None,exposure=None,planning=True,t
                         reverse_finite_mae=float(np.abs(reverse[np.isfinite(reverse_truth)]-reverse_truth[np.isfinite(reverse_truth)]).mean()) if np.isfinite(reverse_truth).any() else None,
                         reverse_scope='reverse target may lie outside the successful-terminal training target domain'),
                     unreachable=reachability(pred,truth,threshold,config['training']['unreachable_target']))
+        reach=config['training'].get('game_reachability_objective')
+        if reach:
+            result['reachability_loss']=float(arithmetic_reachability_loss(torch.as_tensor(pred),
+                torch.as_tensor(truth),reach['threshold'],reach['temperature']))
         result['coordinate_statistics']=coordinate_statistics(cache.q(rows[:,0]).cpu().numpy(),cache.q(rows[:,1]).cpu().numpy(),
             truth,pred,model.cap,getattr(model,'output_activation','sigmoid'))
         if 'solution_paths_'+name in data:

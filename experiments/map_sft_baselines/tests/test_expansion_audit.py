@@ -1,3 +1,4 @@
+from grounded_llm.core.config import read_config
 import json
 from pathlib import Path
 import unittest
@@ -11,7 +12,7 @@ from experiments.map_sft_baselines.src.leakage_audit import audit_exposure
 class ExpansionAuditTests(unittest.TestCase):
     def test_100k_has_exact_original_lr_curve_and_required_checkpoints(self):
         root=Path(__file__).parents[1]/'configs'
-        new=json.loads((root/'b2_100k.json').read_text());old=json.loads((root/'study.json').read_text())
+        new=read_config(root/'b2_100k.json');old=read_config(root/'study.json')
         self.assertEqual(training_steps(new),250000)
         self.assertEqual(new['training']['epochs'],10)
         self.assertIn(50000,checkpoint_steps(new));self.assertIn(250000,checkpoint_steps(new))

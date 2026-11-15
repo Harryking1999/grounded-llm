@@ -4,6 +4,7 @@ For original reachable function R and BFS removal layer L_d, a source S is a
 reachable state with exact clearing distance d iff R(S) and L_d(full XOR S).
 This is a symbolic intersection, not another state-graph generation or search.
 """
+from grounded_llm.core.config import read_config
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
@@ -100,7 +101,7 @@ def prepare(config, out):
 
 def main():
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--config',type=Path,required=True);parser.add_argument('--out',type=Path,required=True)
-    args=parser.parse_args();prepare(json.loads(args.config.read_text()),args.out)
+    args=parser.parse_args();prepare(read_config(args.config),args.out)
 
 
 if __name__=='__main__':main()

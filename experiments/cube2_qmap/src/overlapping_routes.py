@@ -8,6 +8,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.relation_data import pair_keys
 from grounded_llm.tasks.cube2.model import MODEL_TYPE, QMap
 from grounded_llm.tasks.cube2.data import pose_groups
@@ -249,7 +250,7 @@ def main():
     for kind in pools:
         np.savez_compressed(args.out / f"data_{kind}.npz", rows=pools[kind], **novel[kind],
                             **{f"poses_{s}": rows for s, rows in heldout.items()})
-    warm_config = json.loads((args.contract.parent / config["warmup_contract"]).read_text())
+    warm_config = read_config(args.contract.parent / config["warmup_contract"])
     torch.manual_seed(args.seed)
     model = QMap(env.feature_dim, **config["model"], cap=env.diameter).to(args.device)
     features = torch.as_tensor(env.features(base["poses_fit"][0]), device=args.device)

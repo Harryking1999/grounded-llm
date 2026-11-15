@@ -1,0 +1,1670 @@
+{
+  "config_matrix": 1,
+  "description": "积木：保留候选、完整图与历史单棋盘比较",
+  "groups": {
+    "qmap": {
+      "description": "积木最大距离候选",
+      "entrypoint": "experiments/blocks_distance_map/src/full_graph_run.py",
+      "results": "experiments/blocks_distance_map/results/blocks12_joint_report.md",
+      "base": {
+        "training": {
+          "seed": 2026101851,
+          "learning_rate": 0.0003,
+          "listwise_weight": 1.0,
+          "temperature": 1.0,
+          "unreachable_label": 19,
+          "cpu_threads": 4,
+          "expanded_stream": true,
+          "stream_distance_cycle": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            16,
+            18
+          ],
+          "clear_broad_fraction": 0.02,
+          "medium_deep_source_fraction": 0.5,
+          "exact_layer_fraction": 0.5,
+          "clear_fork_huber_fraction": 0.8,
+          "clear_initial_fork_first": true,
+          "clear_branch_followups": true,
+          "clear_dead_followup_fraction": 0,
+          "clear_bind_huber_rank": true
+        },
+        "evaluation": {
+          "primary": "fixed_clear1000",
+          "historical_regression": "fixed510",
+          "target_success_rate": 0.9,
+          "never_train_test_failures": true,
+          "minimum_success_count": 900,
+          "comparison_checkpoint": "retained880_complete_Adam_and_four_sampler_states"
+        },
+        "policy": "unchanged_greedy_all_legal_successors_no_search_no_oracle_action_selection",
+        "resources": {
+          "start_only_when_idle": true
+        },
+        "retention_training_roots": 2000
+      },
+      "conditions": {
+        "directed": {
+          "label": "原有向最大差重拟合",
+          "overrides": {
+            "study": "blocks12_directed_max_refit_cap26",
+            "scope": "twelve-piece clearing from broad legal roots and intermediate states; exact complete forks, multistep/crossbranch landmark relations auxiliary",
+            "parent_checkpoint": "data/map_encoder_80357b7/blocks/qmap.pt",
+            "graph_data": "data/blocks12_graphs_10000",
+            "legacy_data": "data/blocks12_legacy_tree_132f5a1.npz",
+            "baseline_cases": "tasks/blocks/data/clear1000.json",
+            "training": {
+              "steps": 4000,
+              "batch_size_per_rank": 16384,
+              "rank_contexts_per_rank": 2048,
+              "boards_per_batch": 16,
+              "legacy_fraction": 0.25,
+              "broad_fraction": 0.05,
+              "clear_fraction": 0.93,
+              "original_cap": 26,
+              "previous_sampler_root": "runs/blocks12_decision_clear/run",
+              "previous_sampler_step": 300,
+              "log_every": 100,
+              "checkpoint_every": 1000,
+              "legacy_long_fraction": 0.25,
+              "clear_index_data": "data/blocks12_clear_distance_10000",
+              "clear_distance_cycle": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12
+              ],
+              "branch_bundle_fraction": 0.5,
+              "sampler_shards": 4,
+              "previous_sampler_world": 4,
+              "clear_path_landmarks": true,
+              "clear_retention_pool": "runs/blocks12_decision_clear/retention_pool.json",
+              "rank_disjoint_roots": false
+            },
+            "evaluation": {
+              "acceptance_config": "experiments/blocks_distance_map/configs/blocks12_clear_acceptance.json",
+              "every_updates": 1000,
+              "nonempty_targets": "auxiliary_diagnostics_only"
+            },
+            "rationale": "Keep original selected weights, full graph, four sampler streams and objective; explicitly widen the directed-max coordinate range to26 so original finite/unreachable labels up to19 fit inside the range.",
+            "resources": {
+              "host": "grounded-028",
+              "allowed_gpu_indices": [
+                2
+              ],
+              "reserved_gpu_indices": [
+                0,
+                1,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "world_size": 1
+            },
+            "continuation_checkpoint": "runs/blocks12_decision_clear/run/checkpoints/step_000000.pt",
+            "short_feedback_updates": 300,
+            "metric_refit": {
+              "source_metric": "directed_sum",
+              "target_metric": "directed_max",
+              "coordinate_cap": 26
+            }
+          },
+          "legacy_names": [
+            "blocks12_directed_max_refit_wide"
+          ]
+        },
+        "directed_retention": {
+          "label": "原有向最大差保持与修正",
+          "overrides": {
+            "study": "blocks12_directed_max_clear_and_retention_repair",
+            "scope": "twelve-piece clearing from broad legal roots and intermediate states; exact complete forks, multistep/crossbranch landmark relations auxiliary",
+            "parent_checkpoint": "runs/resource_plan_20261109/blocks_max_refit_cap26/checkpoints/step_004000.pt",
+            "graph_data": "data/blocks12_graphs_10000",
+            "legacy_data": "data/blocks12_legacy_tree_132f5a1.npz",
+            "baseline_cases": "tasks/blocks/data/clear1000.json",
+            "training": {
+              "steps": 3000,
+              "batch_size_per_rank": 16384,
+              "rank_contexts_per_rank": 2048,
+              "boards_per_batch": 16,
+              "legacy_fraction": 0.5,
+              "broad_fraction": 0.05,
+              "clear_fraction": 0.93,
+              "original_cap": 26,
+              "previous_sampler_root": "runs/resource_plan_20261109/blocks_max_refit_cap26",
+              "previous_sampler_step": 4000,
+              "log_every": 100,
+              "checkpoint_every": 1000,
+              "legacy_long_fraction": 0.5,
+              "clear_index_data": "data/blocks12_clear_distance_10000",
+              "clear_distance_cycle": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                12,
+                12,
+                12,
+                12,
+                11,
+                12,
+                12,
+                12
+              ],
+              "branch_bundle_fraction": 0.5,
+              "sampler_shards": 4,
+              "previous_sampler_world": 4,
+              "clear_path_landmarks": true,
+              "clear_retention_pool": "runs/blocks12_decision_clear/retention_pool.json",
+              "rank_disjoint_roots": false
+            },
+            "evaluation": {
+              "acceptance_config": "experiments/blocks_distance_map/configs/blocks12_clear_acceptance.json",
+              "every_updates": 1000,
+              "nonempty_targets": "auxiliary_diagnostics_only"
+            },
+            "rationale": "Continue the widened directed_max refit with its Adam state and four training samplers. Restore exposure to the original historical training distribution, especially 6-13-step paths, and retain emphasis on 12-step clearing in the new graph stream. Fixed clear1000 and historical510 are evaluation only.",
+            "resources": {
+              "host": "grounded-028",
+              "allowed_gpu_indices": [
+                2
+              ],
+              "reserved_gpu_indices": [
+                0,
+                1,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "world_size": 1
+            },
+            "short_feedback_updates": 300
+          },
+          "legacy_names": [
+            "blocks12_directed_max_retention_repair"
+          ]
+        },
+        "symmetric": {
+          "label": "对称 L∞ 清空",
+          "overrides": {
+            "study": "blocks12_symmetric_linf_canonical_clear",
+            "scope": "Learn symmetric Linf directly from the retained weights on clearing-to-empty and certified goal-XOR complete candidate forks; original network and losses.",
+            "parent_checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/initial.pt",
+            "graph_data": "/home/gongruochen/grounded_llm/data/blocks12_graphs_10000",
+            "legacy_data": "/home/gongruochen/grounded_llm/data/blocks12_legacy_tree_132f5a1.npz",
+            "baseline_cases": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/clear1000.json",
+            "training": {
+              "steps": 3000,
+              "batch_size_per_rank": 65536,
+              "rank_contexts_per_rank": 8192,
+              "boards_per_batch": 64,
+              "legacy_fraction": 0.5,
+              "broad_fraction": 0.0,
+              "clear_fraction": 1.0,
+              "original_cap": 32,
+              "log_every": 25,
+              "checkpoint_every": 500,
+              "legacy_long_fraction": 0.5,
+              "clear_index_data": "/home/gongruochen/grounded_llm/data/blocks12_clear_distance_10000",
+              "clear_distance_cycle": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                12,
+                12,
+                12,
+                12,
+                11,
+                12,
+                12,
+                12
+              ],
+              "branch_bundle_fraction": 0.0,
+              "sampler_shards": 1,
+              "clear_path_landmarks": false,
+              "clear_retention_pool": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/retention_pool.json",
+              "rank_disjoint_roots": false,
+              "historical_fork_fraction": 1.0,
+              "historical_fork_bank": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/historical_xor_forks.npz",
+              "training_probe": true,
+              "canonical_clear_supervision": true
+            },
+            "evaluation": {
+              "acceptance_config": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/acceptance_config.json",
+              "every_updates": 500,
+              "nonempty_targets": "original fixed historical goal-XOR cohort",
+              "historical_target_success_rate": 0.9,
+              "selection": "All three fixed arrival cohorts >=90%; retain full per-cohort results and old weights. Choose by minimum cohort arrival, protect previously passing cohorts."
+            },
+            "rationale": "User-authorized direct symmetric refit. Train actual canonical clearing comparisons; no output clipping or coordinate export conversion, no reverse relation labels.",
+            "resources": {
+              "host": "grounded-4090",
+              "allowed_gpu_indices": [
+                1
+              ],
+              "world_size": 1,
+              "effective_point_batch": 65536,
+              "effective_rank_contexts": 8192
+            },
+            "metric_refit": {
+              "source_metric": "directed_max",
+              "target_metric": "linf",
+              "coordinate_cap": 32
+            }
+          },
+          "legacy_names": [
+            "blocks12_symmetric_linf_clear_20261112"
+          ]
+        },
+        "symmetric_four_gpu": {
+          "label": "相同对称 L∞ 条件的四卡配置",
+          "overrides": {
+            "study": "blocks12_symmetric_linf_canonical_clear_four_gpu",
+            "scope": "Learn symmetric Linf directly from the retained weights on clearing-to-empty and certified goal-XOR complete candidate forks; original network and losses.",
+            "parent_checkpoint": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/train/checkpoints/step_000500.pt",
+            "graph_data": "/home/gongruochen/grounded_llm/data/blocks12_graphs_10000",
+            "legacy_data": "/home/gongruochen/grounded_llm/data/blocks12_legacy_tree_132f5a1.npz",
+            "baseline_cases": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/clear1000.json",
+            "training": {
+              "steps": 3000,
+              "batch_size_per_rank": 16384,
+              "rank_contexts_per_rank": 2048,
+              "boards_per_batch": 16,
+              "legacy_fraction": 0.5,
+              "broad_fraction": 0.0,
+              "clear_fraction": 1.0,
+              "original_cap": 32,
+              "log_every": 25,
+              "checkpoint_every": 500,
+              "legacy_long_fraction": 0.5,
+              "clear_index_data": "/home/gongruochen/grounded_llm/data/blocks12_clear_distance_10000",
+              "clear_distance_cycle": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                12,
+                12,
+                12,
+                12,
+                11,
+                12,
+                12,
+                12
+              ],
+              "branch_bundle_fraction": 0.0,
+              "sampler_shards": 4,
+              "clear_path_landmarks": false,
+              "clear_retention_pool": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/retention_pool.json",
+              "rank_disjoint_roots": true,
+              "historical_fork_fraction": 1.0,
+              "historical_fork_bank": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/inputs/historical_xor_forks.npz",
+              "training_probe": true,
+              "canonical_clear_supervision": true,
+              "previous_sampler_root": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/train",
+              "previous_sampler_step": 500,
+              "previous_sampler_world": 1
+            },
+            "evaluation": {
+              "acceptance_config": "/home/gongruochen/grounded_llm/runs/blocks_symmetric_linf_20261112/acceptance_config.json",
+              "every_updates": 500,
+              "nonempty_targets": "original fixed historical goal-XOR cohort",
+              "historical_target_success_rate": 0.9,
+              "selection": "All three fixed arrival cohorts >=90%; retain full per-cohort results and old weights. Choose by minimum cohort arrival, protect previously passing cohorts."
+            },
+            "rationale": "User-authorized four-card parallel continuation from the first complete single-card recovery state. Preserve model, Adam, total update budget, global point/rank batches and fixed acceptance; split sampler streams over four ranks.",
+            "resources": {
+              "host": "grounded-4090",
+              "allowed_gpu_indices": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "world_size": 4,
+              "effective_point_batch": 65536,
+              "effective_rank_contexts": 8192,
+              "evaluation_device": "cpu"
+            },
+            "continuation_start_step": 500
+          },
+          "legacy_names": [
+            "blocks12_symmetric_linf_clear_four_gpu_20261112"
+          ]
+        }
+      }
+    },
+    "graph_training": {
+      "description": "历史完整图训练与覆盖修正",
+      "entrypoint": "experiments/blocks_distance_map/src/full_graph_run.py",
+      "results": "experiments/blocks_distance_map/results/blocks12_joint_report.md",
+      "base": {
+        "study": "blocks_distance_map",
+        "training": {
+          "seed": 2026101851,
+          "learning_rate": 0.0003,
+          "listwise_weight": 1.0,
+          "temperature": 1.0,
+          "original_cap": 13,
+          "log_every": 100,
+          "checkpoint_every": 1000
+        },
+        "evaluation": {},
+        "policy": "unchanged_greedy_all_legal_successors_no_search_no_oracle_action_selection"
+      },
+      "conditions": {
+        "graph_joint": {
+          "label": "完整图联合训练",
+          "overrides": {
+            "scope": "one_shared_original_Q_all_1000_complete_twelve_placement_graphs",
+            "parent_checkpoint": "/zhanghanyue/experiment/grounded_llm_blocks12_qmap/models/parent_986cb4d_step015000.pt",
+            "graph_data": "/tmp/blocks12_graphs_676140c",
+            "legacy_data": "/zhanghanyue/experiment/grounded_llm_blocks12_qmap/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/zhanghanyue/experiment/grounded_llm_blocks12_qmap/runs/blocks12_baseline_571b4d6/cases.json",
+            "training": {
+              "steps": 10000,
+              "batch_size_per_rank": 2048,
+              "rank_contexts_per_rank": 256,
+              "boards_per_batch": 4,
+              "legacy_fraction": 0.2,
+              "broad_fraction": 0.25,
+              "clear_fraction": 0.35,
+              "cpu_threads": 2
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000
+            }
+          },
+          "legacy_names": [
+            "blocks12_full_graph_joint"
+          ]
+        },
+        "graph_failures": {
+          "label": "训练失败分叉修正",
+          "overrides": {
+            "scope": "same_joint_model_failure_forks_fresh_arbitrary_residual_goals_and_optimal_descendants",
+            "parent_checkpoint": "/tmp/blocks12_joint_9aa8498/run/checkpoints/step_010000.pt",
+            "graph_data": "/tmp/blocks12_graphs_676140c",
+            "legacy_data": "/tmp/blocks12_joint_9aa8498/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/tmp/blocks12_joint_9aa8498/data/baseline_cases.json",
+            "training": {
+              "steps": 3000,
+              "batch_size_per_rank": 2048,
+              "rank_contexts_per_rank": 256,
+              "boards_per_batch": 4,
+              "legacy_fraction": 0.2,
+              "broad_fraction": 0.25,
+              "clear_fraction": 0.35,
+              "unreachable_label": 19,
+              "failure_diagnosis": "/tmp/blocks12_joint_9aa8498/run/diagnosis/random_path_010000.json",
+              "failure_fraction": 0.5,
+              "repair_descendant_steps": [
+                0,
+                0,
+                1,
+                2,
+                4
+              ],
+              "previous_sampler_root": "/tmp/blocks12_joint_9aa8498/run",
+              "previous_sampler_step": 10000,
+              "cpu_threads": 2
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000
+            },
+            "rationale": "User authorized a larger unreachable target. Encoder coordinates stay scaled by 13; finite labels, loss weights, temperature and Adam learning rate stay unchanged. Nineteen exceeds 36 occupied cells divided by minimum removal area two. Root clearing has a twelve-action certificate; arbitrary intermediate goals can require more. Half of root draws repair exact diagnosed or fresh arbitrary residual goals and their multistep optimal continuations, retaining every candidate at each fork. Monitoring failures are never sampled. Sampling and unreachable target change together; improvements cannot be attributed to either alone. Three thousand is a review window, not completion acceptance."
+          },
+          "legacy_names": [
+            "blocks12_failure_repair"
+          ]
+        },
+        "graph_goal_retention": {
+          "label": "目标关系保持",
+          "overrides": {
+            "scope": "same_joint_Q_latest_failure_children_goal_preservation_and_success_retention",
+            "parent_checkpoint": "/tmp/blocks12_joint_9aa8498/run/checkpoints/step_010000.pt",
+            "graph_data": "/tmp/blocks12_graphs_676140c",
+            "legacy_data": "/tmp/blocks12_joint_9aa8498/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/tmp/blocks12_joint_9aa8498/data/baseline_cases.json",
+            "training": {
+              "steps": 2000,
+              "batch_size_per_rank": 2048,
+              "rank_contexts_per_rank": 256,
+              "boards_per_batch": 4,
+              "legacy_fraction": 0.4,
+              "broad_fraction": 0.25,
+              "clear_fraction": 0.35,
+              "unreachable_label": 19,
+              "failure_diagnosis": "/tmp/blocks12_joint_9aa8498/run/diagnosis/random_path_010000.json",
+              "failure_fraction": 0.5,
+              "repair_descendant_steps": [
+                0,
+                0,
+                1,
+                2,
+                4
+              ],
+              "previous_sampler_root": "/tmp/blocks12_joint_9aa8498/run",
+              "previous_sampler_step": 10000,
+              "cpu_threads": 2,
+              "retention_diagnosis": "/tmp/blocks12_joint_9aa8498/run/diagnosis/random_path_010000.json",
+              "hard_negative_fraction": 0.25,
+              "retention_fraction": 0.25,
+              "fresh_fraction": 0.25,
+              "fresh_distance_cycle": [
+                6,
+                7,
+                8,
+                -1,
+                -1,
+                -1
+              ],
+              "legacy_long_fraction": 0.5
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000,
+              "intermediate_6_8_cases": "/tmp/blocks12_goal_retention/monitor_6_8_cases.json",
+              "historical_510_manifest": "/tmp/blocks12_goal_retention/historical_llm_manifest.json",
+              "minimum_joint_success": {
+                "clear": 160,
+                "nonempty_6_8": 70,
+                "nonempty_9_13": 50,
+                "historical_510": 421,
+                "historical_6_8": 412
+              },
+              "historical_510_reference": "/tmp/blocks12_goal_retention/historical_same_case_audit.json"
+            },
+            "rationale": "First repair checkpoint improved clear160->172 and long50->56, but lost14 clear and30 long tasks; goal deletion failures42->77. Of1467 original training failures,1467 parent pairs and1449 complete forks entered updates;975 old wrong choices became reachable, yet total fixed training goals533->519. Next joint window therefore updates to selected current-model errors, adds exactly unreachable actually chosen legal children as direct Huber examples (goal deletion weighted3x), and retains old successful training trajectories. Full reachable-parent forks and optimal descendants remain under original rank loss; never train on monitoring failures. Preserve global broad and exact replay exposure prefix, original learning rate, loss weights, supervision and greedy execution; unreachable target remains authorized19. Runtime selects the better completed parent by both clear and long goals, with matching sampler/diagnosis. Two thousand is a feedback window, not acceptance. User requested fixed 6--8 and9--13 reporting; new6--8 unseen monitor is70->71/200 and never enters training. Half fresh training goals seek exact6/7/8 distances on the1000 training roots, half keep complex long residuals; full forks and descendant relations remain joint. User explicitly selects first10000 model as parent after exact historical510 replay: original397, first10000=421, rejected repair1000=382. Resume its own Adam and both rank sampler positions; no rejected repair updates or exposure enter this lineage. Raise original training legacy fraction20to40 percent to counter lost historical capability without training on the510 tests. New200-case6--8 and9--13 monitors stay separate. Runtime must not substitute another parent. Prioritize6--8 and9--13 true-distance relations across both clear and nonempty goals; these are intersecting attributes, not mutually exclusive tasks. Keep clear sampling and full candidates; half legacy draws/groups focus existing6--13 finite relations, remaining legacy includes all original strata. Never substitute clearing accuracy for intermediate-goal success."
+          },
+          "legacy_names": [
+            "blocks12_goal_retention"
+          ]
+        },
+        "graph_branches": {
+          "label": "分支覆盖",
+          "overrides": {
+            "scope": "one original Q:10000 complete roots; broad exact relation bundles with shared sources, shared goals and full branch continuations",
+            "parent_checkpoint": "/tmp/blocks12_joint_9aa8498/run/checkpoints/step_010000.pt",
+            "graph_data": "/tmp/blocks12_graphs_10000",
+            "legacy_data": "/tmp/blocks12_joint_9aa8498/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/tmp/blocks12_joint_9aa8498/data/baseline_cases.json",
+            "training": {
+              "steps": 1000,
+              "batch_size_per_rank": 32768,
+              "rank_contexts_per_rank": 4096,
+              "boards_per_batch": 16,
+              "legacy_fraction": 0.45,
+              "broad_fraction": 0.15,
+              "clear_fraction": 0.3,
+              "unreachable_label": 19,
+              "previous_sampler_root": "/tmp/blocks12_joint_9aa8498/run",
+              "previous_sampler_step": 10000,
+              "cpu_threads": 4,
+              "legacy_long_fraction": 0.5,
+              "expanded_stream": true,
+              "stream_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ],
+              "clear_index_data": "/tmp/blocks12_clear_distance_10000",
+              "clear_broad_fraction": 0.15,
+              "medium_deep_source_fraction": 0.5,
+              "clear_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ],
+              "branch_bundle_fraction": 0.5,
+              "exact_layer_fraction": 0.5
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000,
+              "intermediate_6_8_cases": "/tmp/blocks12_goal_retention/monitor_6_8_cases.json",
+              "historical_510_manifest": "/tmp/blocks12_goal_retention/historical_llm_manifest.json",
+              "minimum_joint_success": {
+                "clear": 160,
+                "nonempty_6_8": 70,
+                "nonempty_9_13": 50,
+                "historical_510": 421,
+                "historical_6_8": 412
+              },
+              "historical_510_reference": "/tmp/blocks12_goal_retention/historical_same_case_audit.json"
+            },
+            "rationale": "The previous structured1000 stage preserved historical421/510 but clear159/200, nonempty6-8=55/200 and9-13=49/200 failed joint retention. Keep the original first10000 parent and its Adam/sampler lineage. Existing BDD-layer audit of200 training roots found exact nonempty12-step goals in190 roots and13-step goals in36, while actual sampled bundle anchors contained only69 distance13 rows despite10755 requests. Replace half of structure contexts and bundles with uniform nonempty targets from existing exact BFS layers, reporting finite fallback distances honestly. In indexed bundles use one shared reachable target to select distinct legal successor sources, cross all four sources with three exact-layer targets, and retain every legal candidate. Preserve random-path residual starts, broad relations, clearing and historical training streams, all original losses and weights, and authorized unreachable19. Increase per-rank Huber batch8192 to32768, rank contexts1024 to4096 and roots8 to16 on the same twoA100s. Assess actual update throughput, all-rank distinct exposure and fixed four-core same-case quality after1000 updates. No test rows, extra inference search, model or supervision changes."
+          },
+          "legacy_names": [
+            "blocks12_branch_coverage"
+          ]
+        },
+        "graph_balanced": {
+          "label": "关系均衡与修正",
+          "overrides": {
+            "scope": "joint_exact_distance_bands_clear_and_nonempty_goals_with_historical_retention",
+            "parent_checkpoint": "/tmp/blocks12_joint_9aa8498/run/checkpoints/step_010000.pt",
+            "graph_data": "/tmp/blocks12_graphs_676140c",
+            "legacy_data": "/tmp/blocks12_joint_9aa8498/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/tmp/blocks12_joint_9aa8498/data/baseline_cases.json",
+            "training": {
+              "steps": 2000,
+              "batch_size_per_rank": 2048,
+              "rank_contexts_per_rank": 256,
+              "boards_per_batch": 4,
+              "legacy_fraction": 0.4,
+              "broad_fraction": 0.25,
+              "clear_fraction": 0.35,
+              "unreachable_label": 19,
+              "failure_diagnosis": "/tmp/blocks12_balanced_training_diagnosis/first10000.json",
+              "failure_fraction": 0.5,
+              "repair_descendant_steps": [
+                0,
+                0,
+                0,
+                1,
+                2,
+                4
+              ],
+              "previous_sampler_root": "/tmp/blocks12_joint_9aa8498/run",
+              "previous_sampler_step": 10000,
+              "cpu_threads": 2,
+              "retention_diagnosis": "/tmp/blocks12_balanced_training_diagnosis/first10000.json",
+              "hard_negative_fraction": 0.25,
+              "retention_fraction": 0.25,
+              "fresh_fraction": 0.25,
+              "fresh_distance_cycle": [
+                6,
+                7,
+                8,
+                -1,
+                -1,
+                -1
+              ],
+              "legacy_long_fraction": 0.5,
+              "long_context_fraction": 0.5,
+              "additional_failure_diagnoses": [
+                "/tmp/blocks12_balanced_training_diagnosis/retention1000.json"
+              ]
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000,
+              "intermediate_6_8_cases": "/tmp/blocks12_goal_retention/monitor_6_8_cases.json",
+              "historical_510_manifest": "/tmp/blocks12_goal_retention/historical_llm_manifest.json",
+              "minimum_joint_success": {
+                "clear": 160,
+                "nonempty_6_8": 70,
+                "nonempty_9_13": 50,
+                "historical_510": 421,
+                "historical_6_8": 412
+              },
+              "historical_510_reference": "/tmp/blocks12_goal_retention/historical_same_case_audit.json",
+              "clear_6_8_cases": "/tmp/blocks12_balanced_relation_repair/clear_6_8_cases.json"
+            },
+            "rationale": "Continue first10000 lineage only; reject parent candidates unless all original510, new full-root clear, new6--8 and9--13 nonempty goals hold. First retention1000 improves original510421to426 and clear160to165 but loses new6--8=70to59, long50to51; not accepted. Prior training diagnostic almost exclusively targeted9--13 initial goals (only3 of2000 at8). New exact training diagnostic has1000 explicitly6/7/8 residual targets and1000 arbitrary complex long goals across same1000 full graphs, generated without Q-based selection; never train monitor errors. Retain successful first10000 training trajectories from this balanced set, mine selected-parent errors and all legal candidates/optimal descendants. Half repair contexts stop optimal descendants atdistance6 so hard parents are not all transformed to easier relations; remaining half continue toward near targets. Preserve broad, clear and legacy distributions including legacy40percent with half6--13 focus, exact negative child relations, same19 unreachable/13 encoder, originalloss/weights/temperature/lr/Adam/model/greedy. Runtime may select a jointly passed descendant with matching sampler state after previous complete2000 boundary; otherwise explicitfirst10000 parent and its own broad prefix. Added6--8 clearable witness residual monitor uses same200 unseen roots, model-independent exact labels, separate from nonempty and full-root tasks; never pool its easy199/200 with difficult relations.2000 is review window. Replay union of exact training failure trajectories from first10000 and retention1000, so different wrong legal children and earlier/later contexts are learned together. Labels remain oracle-only, no scores are distilled. Fixed balanced training audit: medium353to340/1001 with goal deletion363to411; long290to302/999 with goal deletion196to359. Both model error contexts are included; baseline successes retained. No monitoring trajectories enter this pool."
+          },
+          "legacy_names": [
+            "blocks12_balanced_relation_repair"
+          ]
+        },
+        "graph_expansion": {
+          "label": "广域覆盖扩展",
+          "overrides": {
+            "scope": "one original Q: expanded5000 complete roots, broad streaming targets/distances/forks plus historical retention",
+            "parent_checkpoint": "/tmp/blocks12_joint_9aa8498/run/checkpoints/step_010000.pt",
+            "graph_data": "/tmp/blocks12_graphs_5000",
+            "legacy_data": "/tmp/blocks12_joint_9aa8498/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/tmp/blocks12_joint_9aa8498/data/baseline_cases.json",
+            "training": {
+              "steps": 2000,
+              "batch_size_per_rank": 8192,
+              "rank_contexts_per_rank": 1024,
+              "boards_per_batch": 8,
+              "legacy_fraction": 0.35,
+              "broad_fraction": 0.15,
+              "clear_fraction": 0.3,
+              "unreachable_label": 19,
+              "previous_sampler_root": "/tmp/blocks12_joint_9aa8498/run",
+              "previous_sampler_step": 10000,
+              "cpu_threads": 4,
+              "legacy_long_fraction": 0.5,
+              "expanded_stream": true,
+              "stream_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13
+              ]
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000,
+              "intermediate_6_8_cases": "/tmp/blocks12_goal_retention/monitor_6_8_cases.json",
+              "historical_510_manifest": "/tmp/blocks12_goal_retention/historical_llm_manifest.json",
+              "minimum_joint_success": {
+                "clear": 160,
+                "nonempty_6_8": 70,
+                "nonempty_9_13": 50,
+                "historical_510": 421,
+                "historical_6_8": 412
+              },
+              "historical_510_reference": "/tmp/blocks12_goal_retention/historical_same_case_audit.json"
+            },
+            "rationale": "User prioritizes a fivefold root expansion and diverse exact goals over narrow failure replay. Resume first10000 weights/Adam and certified distributed sampler prefix, expand root schedule preserving old root/component indices. Full legal forks and random legal multi-step continuations use exact original labels; source/target, distance and cross-branch histograms plus mergeable global-state distinct estimates measure actual updated exposure. Preserve original legacy training relationships (35%, half focus6--13) and clear goal alongside complex nonempty goals; fixed510 and fixed unseen monitors never enter training. Two thousand updates is a feedback window, not completion; evaluate each1000 and adjust broad distribution if joint quality does not improve. Larger batch and mask-local legal walking reduce per-relation overhead. Loss weights, lr/Adam, encoder and greedy unchanged; only authorized unreachable19."
+          },
+          "legacy_names": [
+            "blocks12_broad_expansion"
+          ]
+        },
+        "graph_expansion_long": {
+          "label": "广域覆盖扩展至 10,000 步",
+          "overrides": {
+            "scope": "one original Q:10000 complete roots; joint historical/clear/nonempty exact distance strata and full forks",
+            "parent_checkpoint": "/tmp/blocks12_joint_9aa8498/run/checkpoints/step_010000.pt",
+            "graph_data": "/tmp/blocks12_graphs_10000",
+            "legacy_data": "/tmp/blocks12_joint_9aa8498/data/legacy_tree_continue_986cb4d.npz",
+            "baseline_cases": "/tmp/blocks12_joint_9aa8498/data/baseline_cases.json",
+            "training": {
+              "steps": 2000,
+              "batch_size_per_rank": 8192,
+              "rank_contexts_per_rank": 1024,
+              "boards_per_batch": 8,
+              "legacy_fraction": 0.45,
+              "broad_fraction": 0.15,
+              "clear_fraction": 0.3,
+              "unreachable_label": 19,
+              "previous_sampler_root": "/tmp/blocks12_joint_9aa8498/run",
+              "previous_sampler_step": 10000,
+              "cpu_threads": 4,
+              "legacy_long_fraction": 0.5,
+              "expanded_stream": true,
+              "stream_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ],
+              "clear_index_data": "/tmp/blocks12_clear_distance_10000",
+              "clear_broad_fraction": 0.15,
+              "medium_deep_source_fraction": 0.5,
+              "clear_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ]
+            },
+            "evaluation": {
+              "train_roots": 100,
+              "oracle_seconds": 14400,
+              "oracle_cache_limit": 8000000,
+              "intermediate_6_8_cases": "/tmp/blocks12_goal_retention/monitor_6_8_cases.json",
+              "historical_510_manifest": "/tmp/blocks12_goal_retention/historical_llm_manifest.json",
+              "minimum_joint_success": {
+                "clear": 160,
+                "nonempty_6_8": 70,
+                "nonempty_9_13": 50,
+                "historical_510": 421,
+                "historical_6_8": 412
+              },
+              "historical_510_reference": "/tmp/blocks12_goal_retention/historical_same_case_audit.json"
+            },
+            "rationale": "The5000-root phase1000 scored historical412/510, clear147/200, nonempty6--8=70,9--13=61; phase2000=397,137,80,63. Both failed joint retention, so keep original421/160/70/50 parent and do not extend the same recipe. Real cross-rank exposure1000 estimated55.4m different global packed relations and8.35m goals across5000 roots, yet only492303 of5268579 clear Huber draws had finite9--13 distance. Expand to10000 unique roots, preserve original weights/Adam/sampler lineage, and derive exact reachable AND clearable distance layers from existing BDDs (no full graph rebuild).85% of root clear samples draw from all indexed clearable states with explicit distance strata;15% retain old broad clearability contexts and all original negatives remain in broad/legacy/full legal forks. Increase original training replay35to45 percent and spread half medium-distance sources to more varied residual sizes to preserve small-source historical geometry alongside dense new roots. Keep complex nonempty multi-step targets, complete all-action candidate loss, random cross-branch relationships and exact finite labels. Missing requested distance strata fall back to the closest actual available distance and are reported honestly. HLL actual-update exposure, fixed same-task regression and independent final holdout requirements unchanged. Two thousand updates is a feedback window, not acceptance; no model/loss/optimizer/greedy changes. Only authorized unreachable19."
+          },
+          "legacy_names": [
+            "blocks12_broad_expansion_10000"
+          ]
+        },
+        "graph_clear_focus": {
+          "label": "加强清空监督",
+          "overrides": {
+            "scope": "twelve-piece clearing from broad legal roots and intermediate states; exact complete forks, multistep/crossbranch landmark relations auxiliary",
+            "parent_checkpoint": "runs/blocks12_clear_long/parent/checkpoint.pt",
+            "graph_data": "data/blocks12_graphs_10000",
+            "legacy_data": "data/blocks12_legacy_tree_132f5a1.npz",
+            "baseline_cases": "runs/qmap_dual_20261018/blocks12/baseline_cases.json",
+            "training": {
+              "steps": 10000,
+              "batch_size_per_rank": 16384,
+              "rank_contexts_per_rank": 2048,
+              "boards_per_batch": 16,
+              "legacy_fraction": 0.25,
+              "broad_fraction": 0.05,
+              "clear_fraction": 0.85,
+              "unreachable_label": 19,
+              "previous_sampler_root": "runs/blocks12_clear_long/parent",
+              "previous_sampler_step": 0,
+              "cpu_threads": 4,
+              "legacy_long_fraction": 0.25,
+              "expanded_stream": true,
+              "stream_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ],
+              "clear_index_data": "data/blocks12_clear_distance_10000",
+              "clear_broad_fraction": 0.1,
+              "medium_deep_source_fraction": 0.5,
+              "clear_distance_cycle": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ],
+              "branch_bundle_fraction": 0.5,
+              "exact_layer_fraction": 0.5,
+              "sampler_shards": 4,
+              "previous_sampler_world": 4,
+              "clear_fork_huber_fraction": 0.5,
+              "clear_initial_fork_first": true,
+              "clear_branch_followups": true,
+              "clear_dead_followup_fraction": 0.25,
+              "clear_path_landmarks": true
+            },
+            "evaluation": {
+              "acceptance_config": "experiments/blocks_distance_map/configs/blocks12_clear_acceptance.json",
+              "every_updates": 1000,
+              "primary": "fixed_clear1000",
+              "historical_regression": "fixed510",
+              "target_success_rate": 0.9,
+              "nonempty_targets": "auxiliary_diagnostics_only",
+              "never_train_test_failures": true,
+              "minimum_success_count": 900,
+              "comparison_checkpoint": "clear_forks_step001000_810"
+            },
+            "rationale": "Additional10000-update budget; begin after the existing5000 window using its verified best (at least880), fullAdam and four sampler states. Three layers in one unchangedQ: distance-indexed10-12 complete clearing forks tied to the same soft-rank contexts; linked viable branch next-forks, with dead followups capped at25% of alternative selections; auxiliary4-source/3-goal landmarks on certified clearing paths plus25% history and broad relations. All distances remain exact, all legal candidates retained; no test failures used. Evaluate every1000, preserve best and revise sampling after two stagnant stages;>=900 required, no substantial historical510 regression. Same architecture/loss/weights/lr/Adam/greedy and unreachable19; no extra inference search.",
+            "resources": {
+              "host": "grounded-028",
+              "allowed_gpu_indices": [
+                4,
+                5,
+                6,
+                7
+              ],
+              "reserved_gpu_indices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "world_size": 4,
+              "start_only_when_idle": true
+            },
+            "continuation_checkpoint": "runs/blocks12_clear_long/run/checkpoints/step_000000.pt"
+          },
+          "legacy_names": [
+            "blocks12_clear_focus"
+          ]
+        },
+        "graph_margins": {
+          "label": "完整候选决策间隔",
+          "overrides": {
+            "scope": "twelve-piece clearing from broad legal roots and intermediate states; exact complete forks, multistep/crossbranch landmark relations auxiliary",
+            "parent_checkpoint": "runs/blocks12_decision_margins/parent/checkpoint.pt",
+            "graph_data": "data/blocks12_graphs_10000",
+            "legacy_data": "data/blocks12_legacy_tree_132f5a1.npz",
+            "baseline_cases": "tasks/blocks/data/clear1000.json",
+            "training": {
+              "steps": 1000,
+              "batch_size_per_rank": 16384,
+              "rank_contexts_per_rank": 2048,
+              "boards_per_batch": 16,
+              "legacy_fraction": 0.25,
+              "broad_fraction": 0.05,
+              "clear_fraction": 0.93,
+              "unreachable_label": 19,
+              "previous_sampler_root": "runs/blocks12_decision_margins/parent",
+              "previous_sampler_step": 0,
+              "cpu_threads": 4,
+              "legacy_long_fraction": 0.25,
+              "expanded_stream": true,
+              "stream_distance_cycle": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                16,
+                18
+              ],
+              "clear_index_data": "data/blocks12_clear_distance_10000",
+              "clear_broad_fraction": 0.02,
+              "medium_deep_source_fraction": 0.5,
+              "clear_distance_cycle": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12,
+                10,
+                11,
+                12
+              ],
+              "branch_bundle_fraction": 0.5,
+              "exact_layer_fraction": 0.5,
+              "sampler_shards": 4,
+              "previous_sampler_world": 4,
+              "clear_fork_huber_fraction": 0.8,
+              "clear_initial_fork_first": true,
+              "clear_branch_followups": true,
+              "clear_dead_followup_fraction": 0,
+              "clear_path_landmarks": true,
+              "clear_bind_huber_rank": true,
+              "clear_retention_pool": "runs/blocks12_decision_margins/retention_pool.json",
+              "rank_disjoint_roots": false
+            },
+            "evaluation": {
+              "acceptance_config": "experiments/blocks_distance_map/configs/blocks12_clear_acceptance.json",
+              "every_updates": 1000,
+              "primary": "fixed_clear1000",
+              "historical_regression": "fixed510",
+              "target_success_rate": 0.9,
+              "nonempty_targets": "auxiliary_diagnostics_only",
+              "never_train_test_failures": true,
+              "minimum_success_count": 900,
+              "comparison_checkpoint": "retained889_complete_Adam_and_four_sampler_states"
+            },
+            "rationale": "After decision-context880 continuation peaked889 at300 and then876/875 at1000/2000, stop old recipe. Continue complete889 Adam/four samplers in one300-update short control. Same10000 exact training graphs, same data ratios, all original loss/model/optimizer/label19. Add training-only on-policy10-12 parent pools on all existing roots: sample first wrong clearable fork and fragile correct forks with priority, keep every candidate and exact distance. Same initial/full-fork, two reachable followups, random exact layers and history retained. No test failures train. Preserve889/880; extend only if puregreedy fixed1000 beats889 with history>=421; otherwise end shortcontrol.",
+            "resources": {
+              "host": "grounded-028",
+              "allowed_gpu_indices": [
+                4,
+                5,
+                6,
+                7
+              ],
+              "reserved_gpu_indices": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "world_size": 4,
+              "start_only_when_idle": true
+            },
+            "continuation_checkpoint": "runs/blocks12_decision_margins/run/checkpoints/step_000000.pt",
+            "retention_training_roots": 10000,
+            "short_feedback_updates": 300,
+            "prioritize_training_decisions": true
+          },
+          "legacy_names": [
+            "blocks12_decision_margins"
+          ]
+        }
+      }
+    },
+    "graph_data": {
+      "description": "完整状态图数据准备",
+      "entrypoint": "experiments/blocks_distance_map/src/full_graph_data.py",
+      "results": "experiments/blocks_distance_map/results/blocks12_joint_report.md",
+      "base": {
+        "study": "blocks_distance_map",
+        "condition": "twelve_nonoverlapping_construction_placements_original_eight_shapes_10x10",
+        "seed": 2026101841,
+        "evaluation_boards": 200,
+        "evaluation_seed": 2026101835,
+        "representation": "symbolic_complete_BFS_component_products",
+        "dependency": "dd==0.6.0 (CUDD for preparation only; numpy for training lookup)",
+        "maximum_diagram_nodes": 2000000,
+        "limit_policy": "fail_and_report_incomplete_no_truncation_no_false_unreachable_labels",
+        "actual_training": "broad_sampling_recorded_separately_from_complete_available_representation"
+      },
+      "conditions": {
+        "data_initial": {
+          "label": "初始完整图数据",
+          "overrides": {
+            "coverage": "complete_component_DAG_products_and_exact_arbitrary_pair_relations_for_every_training_root",
+            "train_boards": 1000,
+            "workers": 4
+          },
+          "legacy_names": [
+            "blocks12_graph_data"
+          ]
+        },
+        "data_expansion": {
+          "label": "扩展图数据",
+          "overrides": {
+            "coverage": "10000 distinct twelve-placement roots; preserve previous5000 index prefix; reuse all complete components; build each new unique component without truncation. Current GPU training remains on complete5000 until a matched checkpoint handoff.",
+            "train_boards": 10000,
+            "workers": 12,
+            "reuse_graph_data": "/tmp/blocks12_graphs_5000"
+          },
+          "legacy_names": [
+            "blocks12_graph_expansion"
+          ]
+        },
+        "data_recovery": {
+          "label": "复用并补建缺失图分量",
+          "overrides": {
+            "coverage": "Recover the SAME10000 roots/component IDs from preserved5000 metadata and original generator seed; exact compressed components only. Original platform data currently inaccessible, no alternate smaller graph or new random pool. Reuse any complete component available.",
+            "train_boards": 10000,
+            "workers": 4,
+            "reuse_graph_data": "data/blocks12_graph_metadata_5000",
+            "rebuild_missing_components": true,
+            "forbidden_roots": "tasks/blocks/data/clear1000.json"
+          },
+          "legacy_names": [
+            "blocks12_graph_recovery_4090"
+          ]
+        }
+      }
+    },
+    "single_board": {
+      "description": "历史单棋盘与稀疏监督",
+      "entrypoint": "experiments/blocks_distance_map/src/run.py",
+      "results": "experiments/blocks_distance_map/results/report.md",
+      "base": {
+        "study": "blocks_distance_map",
+        "rules_module": "experiments.gcml_counterexamples.src.blocks",
+        "case": {
+          "source_commit": "ff76859b71a2bc2056b50f5e052475351c007f76",
+          "source_file": "dataset/tiling_order_10x10_8obj.h5"
+        },
+        "data": {
+          "episodes": 2000,
+          "random_pair_attempts": 200000,
+          "subset_pair_attempts": 200000,
+          "decision_parents": 128,
+          "split_fractions": [
+            0.8,
+            0.1,
+            0.1
+          ],
+          "comparisons_per_anchor": 12,
+          "oracle_cache_limit": 500000
+        },
+        "model": {
+          "state_dim": 128,
+          "init_std": 0.1
+        },
+        "training": {
+          "learning_rate": 0.001,
+          "batch_size": 512,
+          "rank_batch_size": 512,
+          "rank_margin": 0.5,
+          "rank_weight": 1.0,
+          "eval_every": 100,
+          "patience": 10,
+          "min_improvement": 0.0001,
+          "cpu_threads": 4
+        }
+      },
+      "conditions": {
+        "pilot": {
+          "label": "最初单棋盘试点",
+          "overrides": {
+            "scope": "one_official_board_transductive_Q_only",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 100000,
+              "oracle_seconds": 600
+            },
+            "training": {
+              "metrics": [
+                "directed_max",
+                "euclidean"
+              ],
+              "seeds": [
+                20260927,
+                20260928,
+                20260929
+              ],
+              "steps": 5000
+            }
+          }
+        },
+        "convergence": {
+          "label": "拟合检查",
+          "overrides": {
+            "scope": "one_board_convergence_diagnostic_reusing_pilot_data_not_a_new_test",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 100000,
+              "oracle_seconds": 600
+            },
+            "training": {
+              "metrics": [
+                "directed_max"
+              ],
+              "seeds": [
+                20260927
+              ],
+              "steps": 30000
+            }
+          },
+          "legacy_names": [
+            "convergence_probe"
+          ]
+        },
+        "dense_direction": {
+          "label": "稠密方向监督",
+          "overrides": {
+            "scope": "same_landmark_data_dense_directional_distance_diagnostic",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 250000,
+              "oracle_seconds": 1200,
+              "landmark_pairs_per_state": 16
+            },
+            "training": {
+              "metrics": [
+                "directed_sum"
+              ],
+              "seeds": [
+                20260927,
+                20260928,
+                20260929
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "dense_direction_probe"
+          ]
+        },
+        "encoder": {
+          "label": "编码器比较",
+          "overrides": {
+            "scope": "board_encoder_same_landmark_data_generalization_probe",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 250000,
+              "oracle_seconds": 1200,
+              "landmark_pairs_per_state": 16
+            },
+            "model": {
+              "encoder_hidden_dim": 256
+            },
+            "training": {
+              "metrics": [
+                "directed_sum"
+              ],
+              "seeds": [
+                20260927
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "encoder_probe"
+          ]
+        },
+        "landmark": {
+          "label": "地标监督",
+          "overrides": {
+            "scope": "one_official_board_nonempty_landmark_supervision_exploratory",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 250000,
+              "oracle_seconds": 1200,
+              "landmark_pairs_per_state": 16
+            },
+            "training": {
+              "metrics": [
+                "directed_max",
+                "euclidean"
+              ],
+              "seeds": [
+                20260927
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "landmark_probe"
+          ]
+        },
+        "second_encoder": {
+          "label": "第二棋盘编码器",
+          "overrides": {
+            "scope": "independent_second_board_encoder_replication",
+            "case": {
+              "id": "official8_row18000",
+              "row": 18000,
+              "grid": [
+                "0000111010",
+                "0000011110",
+                "0000000011",
+                "0000000111",
+                "0000001111",
+                "0000000100",
+                "0000011100",
+                "0000110000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                588,
+                301,
+                597,
+                622,
+                294,
+                448,
+                512,
+                533
+              ]
+            },
+            "data": {
+              "seed": 20260930,
+              "target_pairs": 250000,
+              "oracle_seconds": 1200,
+              "landmark_pairs_per_state": 16
+            },
+            "model": {
+              "encoder_hidden_dim": 256
+            },
+            "training": {
+              "metrics": [
+                "directed_sum"
+              ],
+              "seeds": [
+                20260930
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "second_board_encoder"
+          ]
+        },
+        "second_replication": {
+          "label": "第二棋盘复现",
+          "overrides": {
+            "scope": "independent_official_board_replication_separate_Q_map",
+            "case": {
+              "id": "official8_row18000",
+              "row": 18000,
+              "grid": [
+                "0000111010",
+                "0000011110",
+                "0000000011",
+                "0000000111",
+                "0000001111",
+                "0000000100",
+                "0000011100",
+                "0000110000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                588,
+                301,
+                597,
+                622,
+                294,
+                448,
+                512,
+                533
+              ]
+            },
+            "data": {
+              "seed": 20260930,
+              "target_pairs": 250000,
+              "oracle_seconds": 1200,
+              "landmark_pairs_per_state": 16
+            },
+            "training": {
+              "metrics": [
+                "directed_sum"
+              ],
+              "seeds": [
+                20260930
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "second_board_replication"
+          ]
+        },
+        "sparse_direction": {
+          "label": "稀疏方向对照",
+          "overrides": {
+            "scope": "sparse_supervision_with_dense_direction_distance_ablation",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 100000,
+              "oracle_seconds": 600
+            },
+            "training": {
+              "metrics": [
+                "directed_sum"
+              ],
+              "seeds": [
+                20260927
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "sparse_direction_ablation"
+          ]
+        },
+        "sparse_encoder": {
+          "label": "稀疏编码器对照",
+          "overrides": {
+            "scope": "board_encoder_sparse_supervision_ablation",
+            "case": {
+              "id": "official8_row18002",
+              "row": 18002,
+              "grid": [
+                "0000000000",
+                "0000000000",
+                "1011000000",
+                "1111100000",
+                "1110111000",
+                "0011001000",
+                "0011011000",
+                "0001000000",
+                "0000000000",
+                "0000000000"
+              ],
+              "reference_actions": [
+                524,
+                355,
+                20,
+                546,
+                444,
+                557,
+                620,
+                293
+              ]
+            },
+            "data": {
+              "seed": 20260927,
+              "target_pairs": 100000,
+              "oracle_seconds": 600
+            },
+            "model": {
+              "encoder_hidden_dim": 256
+            },
+            "training": {
+              "metrics": [
+                "directed_sum"
+              ],
+              "seeds": [
+                20260927
+              ],
+              "steps": 5000
+            }
+          },
+          "legacy_names": [
+            "sparse_encoder_ablation"
+          ]
+        }
+      }
+    }
+  }
+}

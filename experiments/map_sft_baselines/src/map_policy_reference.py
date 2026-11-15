@@ -7,6 +7,7 @@ import random
 import statistics
 import time
 import torch
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.oracle import DistanceOracle
 from grounded_llm.tasks.blocks.qmap import FrozenBoardMap
 from grounded_llm.tasks.blocks.sft import sorted_step, atomic_json
@@ -53,7 +54,7 @@ def main():
     for name in ('config','data','q-checkpoint','out','evaluation-root'):
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--source-commit',required=True)
-    args=parser.parse_args();cfg=json.loads(args.config.read_text())
+    args=parser.parse_args();cfg=read_config(args.config)
     if args.out.exists():raise ValueError('Use a fresh output directory')
     records=json.loads((args.data/'evaluation.json').read_text())
     ids={r['trajectory_id'] for r in records}

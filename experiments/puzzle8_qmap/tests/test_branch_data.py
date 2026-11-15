@@ -1,3 +1,4 @@
+from grounded_llm.core.config import read_config
 import json
 from pathlib import Path
 import tempfile
@@ -12,7 +13,7 @@ from experiments.task_text_baselines.src import puzzle8 as rules
 class BranchDataTest(unittest.TestCase):
     def test_exact_forks_downstream_closure_and_heldout_relations(self):
         env = Puzzle8()
-        config = json.loads((Path(__file__).parents[1] / "configs/puzzle8.json").read_text())
+        config = read_config(Path(__file__).parents[1] / "configs/puzzle8.json")
         config["data"].update(intermediate_goals=[1, 1, 1], eval_per_depth=2)
         options = dict(new_goals=3, seed=18, fork_roots=124, hard_roots=16,
                        fractions=[.3, .3, .4], route_fraction=.1, edge_fraction=.1)

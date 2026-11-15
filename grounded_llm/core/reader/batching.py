@@ -28,6 +28,9 @@ def timeline_maps(steps: list, token_map_ids: Sequence[int]) -> MapTimeline:
     return timeline
 
 def to_device(timeline, device):
+    if isinstance(timeline, MapBatch):
+        return MapBatch(*(getattr(timeline, name).to(device)
+                          for name in ('vectors', 'roles', 'candidate_ids', 'valid')))
     maps = timeline.snapshots
     return replace(timeline, snapshots=MapBatch(
         maps.vectors.to(device), maps.roles.to(device),

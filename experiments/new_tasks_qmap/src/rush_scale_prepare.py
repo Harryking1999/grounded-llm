@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .relation_data import load,materialize,LocalPathSampler,training_decision_mask
 
@@ -39,8 +40,8 @@ def pad_replay(bank,width):
 def main():
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--config',type=Path,required=True)
     parser.add_argument('--run',type=Path,required=True);parser.add_argument('--out',type=Path,required=True)
-    args=parser.parse_args();cfg=json.loads(args.config.read_text());reference=(args.run/cfg['data']['freeze_evaluation_from']).resolve()
-    previous=json.loads((reference.parent/'config.json').read_text())
+    args=parser.parse_args();cfg=read_config(args.config);reference=(args.run/cfg['data']['freeze_evaluation_from']).resolve()
+    previous=read_config(reference.parent/'config.json')
     old,old_data,_=load(dict(previous,input_encoding=cfg['input_encoding']),reference)
     corpus,data,description=load(cfg,args.run/'data')
     if len(corpus.scenes)<=len(old.scenes):raise ValueError('This preparation must append new layouts')

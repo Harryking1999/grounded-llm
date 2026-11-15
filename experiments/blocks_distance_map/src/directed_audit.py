@@ -11,6 +11,7 @@ import torch
 from .broad_sampling import BroadData
 from .failure_diagnosis import RootOracle
 from .model import BoardEncoder, board_bits, distance
+from grounded_llm.core.config import read_config
 import grounded_llm.tasks.blocks.rules as blocks
 def closed_chains(observed):
     """Six actually observed ordered relations, not merely queryable triples."""
@@ -122,4 +123,4 @@ if __name__ == "__main__":
     parser.add_argument("--completed-updates", type=int, default=32)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
-    run(json.loads(Path(args.config).read_text()), args.checkpoint, args.completed_updates, args.out)
+    run(read_config(Path(args.config)), args.checkpoint, args.completed_updates, args.out)

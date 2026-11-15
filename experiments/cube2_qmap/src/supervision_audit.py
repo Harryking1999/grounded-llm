@@ -7,6 +7,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from grounded_llm.core.config import read_config
 from grounded_llm.tasks.cube2.model import MapReader, soft_rank_loss
 from grounded_llm.tasks.cube2.environment import Cube2
 from grounded_llm.tasks.cube2.local_graph import LocalGraphSampler
@@ -114,7 +115,7 @@ def main():
               "audit": audit(model, features, data, config["training"]["temperature"], config["training"]["rank_weight"])}
     if args.sampling_batches:
         prepared = dict(np.load(args.prepared_run / "data.npz", allow_pickle=False))
-        original_config = json.loads((args.prepared_run / "config.json").read_text())
+        original_config = read_config(args.prepared_run / "config.json")
         result["sampling_linkage"] = audit_sampling(env, prepared, original_config, args.sampling_batches)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as handle:

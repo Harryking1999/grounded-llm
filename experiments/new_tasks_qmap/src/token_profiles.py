@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 from torch.nn import functional as F
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.token_swapping.relation_data import rank
 from .relation_data import load
@@ -76,7 +77,7 @@ class AnchorProfiles:
 def main():
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--reference',type=Path,required=True)
     parser.add_argument('--out',type=Path,required=True);parser.add_argument('--workers',type=int,default=8)
-    args=parser.parse_args();config=json.loads((args.reference/'config.json').read_text())
+    args=parser.parse_args();config=read_config(args.reference/'config.json')
     corpus,data,_=load(config,args.reference/'data');partition=np.load(args.reference/'data/endpoint_partition.npy')
     print(json.dumps(build(corpus,data,partition,args.out,args.workers)),flush=True)
 

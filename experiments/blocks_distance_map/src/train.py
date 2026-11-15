@@ -10,6 +10,7 @@ import torch
 from torch.nn import functional as F
 
 from .evaluate import evaluate_split, final_metrics, predict_pairs
+from grounded_llm.core.config import read_config
 from grounded_llm.core.qmap.sampling import draw
 from .model import QMap, strata
 
@@ -106,7 +107,7 @@ def main():
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
-    train(json.loads(args.config.read_text()), args.data, args.out, args.metric,
+    train(read_config(args.config), args.data, args.out, args.metric,
           args.seed, args.device, args.source_commit)
 
 

@@ -8,6 +8,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.tasks.cube2.environment import Cube2
 from grounded_llm.tasks.cube2.evaluate import rollout
@@ -61,7 +62,7 @@ def diagnose(args):
     allowed=np.load(args.data/'edge_allowed.npy',mmap_mode='r');edge_parents=rng.choice(env.size,512,replace=False)
     children=env.successors(edge_parents)
     assert np.array_equal(allowed[edge_parents],allowed[children,np.arange(6)^1]),'Directed edge protection is not symmetric'
-    cfg=json.loads((args.run[0]/'config.json').read_text())['study']
+    cfg=read_config(args.run[0]/'config.json')['study']
     checkpoints=[('initial',args.checkpoint2000)]
     for directory in args.run:
         assert (directory/'complete.json').exists(),str(directory)

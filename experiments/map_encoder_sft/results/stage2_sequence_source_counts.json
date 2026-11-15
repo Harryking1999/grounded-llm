@@ -1,0 +1,186 @@
+{
+  "source": "/ssdwork/zhanghanyue/grounded_llm/data/stage1_wide_500k_20261104/dataset.json",
+  "trajectories": 500000,
+  "full_action_length_mismatches": 0,
+  "counts": {
+    "train|blocks|general": {
+      "trajectories": 107984,
+      "decision_steps": 527167
+    },
+    "train|blocks|off_route": {
+      "trajectories": 35913,
+      "decision_steps": 102493
+    },
+    "train|blocks|goal_pair": {
+      "trajectories": 36020,
+      "decision_steps": 102783
+    },
+    "dev|blocks|general": {
+      "trajectories": 12016,
+      "decision_steps": 58129
+    },
+    "dev|blocks|off_route": {
+      "trajectories": 4087,
+      "decision_steps": 11267
+    },
+    "dev|blocks|goal_pair": {
+      "trajectories": 3980,
+      "decision_steps": 11259
+    },
+    "train|bridge|general": {
+      "trajectories": 24226,
+      "decision_steps": 67400
+    },
+    "train|bridge|goal_pair": {
+      "trajectories": 8144,
+      "decision_steps": 27079
+    },
+    "train|bridge|off_route": {
+      "trajectories": 8097,
+      "decision_steps": 23575
+    },
+    "dev|bridge|off_route": {
+      "trajectories": 903,
+      "decision_steps": 2649
+    },
+    "dev|bridge|general": {
+      "trajectories": 2774,
+      "decision_steps": 7749
+    },
+    "dev|bridge|goal_pair": {
+      "trajectories": 856,
+      "decision_steps": 2843
+    },
+    "train|cube2|general": {
+      "trajectories": 56734,
+      "decision_steps": 454397
+    },
+    "train|cube2|goal_pair": {
+      "trajectories": 18848,
+      "decision_steps": 201176
+    },
+    "train|cube2|off_route": {
+      "trajectories": 18996,
+      "decision_steps": 101514
+    },
+    "dev|cube2|goal_pair": {
+      "trajectories": 2152,
+      "decision_steps": 22974
+    },
+    "dev|cube2|general": {
+      "trajectories": 6266,
+      "decision_steps": 50424
+    },
+    "dev|cube2|off_route": {
+      "trajectories": 2004,
+      "decision_steps": 10650
+    },
+    "train|path|general": {
+      "trajectories": 24425,
+      "decision_steps": 144097
+    },
+    "train|path|off_route": {
+      "trajectories": 8109,
+      "decision_steps": 46125
+    },
+    "train|path|goal_pair": {
+      "trajectories": 8050,
+      "decision_steps": 49991
+    },
+    "dev|path|general": {
+      "trajectories": 2575,
+      "decision_steps": 15134
+    },
+    "dev|path|goal_pair": {
+      "trajectories": 950,
+      "decision_steps": 5959
+    },
+    "dev|path|off_route": {
+      "trajectories": 891,
+      "decision_steps": 5020
+    },
+    "train|puzzle8|general": {
+      "trajectories": 56955,
+      "decision_steps": 913912
+    },
+    "train|puzzle8|goal_pair": {
+      "trajectories": 18928,
+      "decision_steps": 413533
+    },
+    "train|puzzle8|off_route": {
+      "trajectories": 18894,
+      "decision_steps": 188022
+    },
+    "dev|puzzle8|off_route": {
+      "trajectories": 2106,
+      "decision_steps": 20726
+    },
+    "dev|puzzle8|general": {
+      "trajectories": 6045,
+      "decision_steps": 96527
+    },
+    "dev|puzzle8|goal_pair": {
+      "trajectories": 2072,
+      "decision_steps": 45129
+    }
+  },
+  "lengths_by_task": {
+    "blocks": {
+      "trajectories": 200000,
+      "decision_steps": 813098,
+      "minimum": 1,
+      "median": 3,
+      "p90": 8,
+      "maximum": 12
+    },
+    "bridge": {
+      "trajectories": 45000,
+      "decision_steps": 131295,
+      "minimum": 1,
+      "median": 2,
+      "p90": 5,
+      "maximum": 9
+    },
+    "cube2": {
+      "trajectories": 105000,
+      "decision_steps": 841135,
+      "minimum": 1,
+      "median": 9,
+      "p90": 12,
+      "maximum": 14
+    },
+    "path": {
+      "trajectories": 45000,
+      "decision_steps": 266326,
+      "minimum": 1,
+      "median": 6,
+      "p90": 8,
+      "maximum": 10
+    },
+    "puzzle8": {
+      "trajectories": 105000,
+      "decision_steps": 1677849,
+      "minimum": 1,
+      "median": 18,
+      "p90": 25,
+      "maximum": 31
+    }
+  },
+  "planning_status": "source_inventory_only; new sequence data not generated",
+  "count_unit": "one stored reference action is one nonterminal decision step",
+  "all_source_decision_steps": 3729703,
+  "partitions": {
+    "train": {
+      "trajectories": 450323,
+      "stored_decision_steps": 3363264,
+      "recorded_departure_steps_to_validate": 90009,
+      "projected_steps_if_all_departures_pass": 3453273
+    },
+    "dev": {
+      "trajectories": 49677,
+      "stored_decision_steps": 366439,
+      "recorded_departure_steps_to_validate": 9991,
+      "projected_steps_if_all_departures_pass": 376430
+    }
+  }
+}

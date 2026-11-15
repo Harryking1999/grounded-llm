@@ -26,6 +26,12 @@ def legacy_source(path, seed):
     return legacy,masks,groups
 
 
+@lru_cache(maxsize=2)
+def historical_forks(path):
+    with np.load(path, allow_pickle=False) as stored:
+        return dict(stored)
+
+
 class JointData:
     def __init__(self, path, legacy_path, options, rank=0, world=1):
         path = Path(path)
@@ -58,6 +64,10 @@ class JointData:
         legacy, self.legacy_masks, self.legacy_groups = legacy_source(str(legacy_path),options['seed'])
         self.legacy = legacy
         self.legacy_rows = legacy["train"]
+        self.historical_fraction = float(options.get('historical_fork_fraction', 0))
+        if not 0 <= self.historical_fraction <= 1:
+            raise ValueError('Historical forks must occupy a fraction of the legacy stream')
+        self.historical = historical_forks(options['historical_fork_bank']) if self.historical_fraction else None
         long_rows = (self.legacy_rows[:, 2] >= 6) & (self.legacy_rows[:, 2] <= 13)
         self.legacy_long_pairs = np.flatnonzero(long_rows)
         self.legacy_long_groups = np.flatnonzero(long_rows[self.legacy_groups].any(-1))
@@ -236,6 +246,38 @@ class JointData:
         rank_sources = [self.legacy_masks[rows[..., 0]].reshape(-1, 2)]
         rank_goals = [self.legacy_masks[rows[..., 1]].reshape(-1, 2)]
         rank_labels, rank_groups = [rows[..., 2].ravel()], [np.repeat(np.arange(legacy_rank), 4)]
+        if self.historical is not None:
+            bank = self.historical
+            offsets = bank['offsets']
+            weights = bank['weights'] / bank['weights'].sum()
+            pair_take = round(legacy_pair * self.historical_fraction)
+            fork_ids = self.rng.choice(len(weights), pair_take, p=weights)
+            # Preserve both reachable and unreachable candidates in the
+            # point loss. Ranking always keeps the complete fork.
+            if pair_take:
+                sizes = offsets[fork_ids + 1] - offsets[fork_ids]
+                columns = np.arange(sizes.max())
+                legal = columns < sizes[:, None]
+                indices = np.minimum(offsets[fork_ids, None] + columns, len(bank['labels']) - 1)
+                wanted = ((bank['labels'][indices] >= 0) == (np.arange(pair_take)[:, None] % 2 == 0)) & legal
+                available = np.where(wanted.any(-1, keepdims=True), wanted, legal)
+                draw = np.where(available, self.rng.random(indices.shape), -1).argmax(-1)
+                rows = indices[np.arange(pair_take), draw]
+                sources[0][:pair_take] = bank['children'][rows]
+                goals[0][:pair_take] = bank['goals'][fork_ids]
+                labels[0][:pair_take] = bank['labels'][rows]
+            rank_take = round(legacy_rank * self.historical_fraction)
+            fork_ids = self.rng.choice(len(weights), rank_take, p=weights)
+            sizes = offsets[fork_ids + 1] - offsets[fork_ids]
+            if rank_take:
+                keep = slice(rank_take * 4, None)
+                for container in (rank_sources, rank_goals, rank_labels, rank_groups):
+                    container[0] = container[0][keep]
+                indices = np.concatenate([np.arange(offsets[f], offsets[f + 1]) for f in fork_ids])
+                rank_sources.append(bank['children'][indices])
+                rank_goals.append(np.repeat(bank['goals'][fork_ids], sizes, axis=0))
+                rank_labels.append(bank['labels'][indices])
+                rank_groups.append(np.repeat(np.arange(rank_take), sizes))
         group_offset = legacy_rank
         self.pair_counts["legacy"] += legacy_pair
         self.rank_counts["legacy"] += legacy_rank

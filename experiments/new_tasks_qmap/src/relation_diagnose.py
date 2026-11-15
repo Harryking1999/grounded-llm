@@ -5,6 +5,7 @@ import gzip
 import json
 from pathlib import Path
 import numpy as np
+from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from .relation_data import load
 
@@ -815,7 +816,7 @@ def local_path_stream_statistics(run):
     On recovery, the latest saved attempt for each optimizer step identifies
     its final execution. Older abandoned attempts remain in the raw archive.
     """
-    run=Path(run);config=json.loads((run/'config.json').read_text())
+    run=Path(run);config=read_config(run/'config.json')
     with np.load(run/'failure_replay_bank.npz') as bank:
         paths,lengths=bank['path_context_index'],bank['path_lengths']
     records=[];batch_attempts=[]
@@ -958,7 +959,7 @@ def main():
     parser.add_argument('--vehicle-encoding-check',action='store_true')
     parser.add_argument('--training-failures-config',type=Path)
     parser.add_argument('--device',default='cpu')
-    args=parser.parse_args(); config=json.loads(args.config.read_text())
+    args=parser.parse_args(); config=read_config(args.config)
     if args.out.exists(): raise FileExistsError('Keep previous diagnostics; choose a new output')
     corpus,data,_=load(config,args.run/'data')
     if args.training_failures_config:
@@ -967,7 +968,7 @@ def main():
         from grounded_llm.core.qmap.model import StateEncoder
         from .relation_data import training_decision_mask
         from .relation_evaluate import QCache,planning_ids,rollout,distance_strata
-        options=json.loads(args.training_failures_config.read_text())
+        options=read_config(args.training_failures_config)
         torch.set_num_threads(config['training']['cpu_threads'])
         saved=torch.load(args.checkpoint,map_location='cpu',weights_only=False)
         if saved['config']!=config: raise ValueError('Training failure checkpoint configuration mismatch')

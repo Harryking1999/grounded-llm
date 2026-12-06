@@ -1,4 +1,4 @@
-import json
+from grounded_llm.core.config import read_config
 from pathlib import Path
 import numpy as np
 import torch
@@ -50,9 +50,9 @@ def test_selection_prefers_length_then_additional_physical_coverage():
 
 def test_four_conditions_keep_b2_optimizer_and_reader_contract():
     root = Path(__file__).parents[1] / "configs"
-    original = json.loads((root / "study.json").read_text())
+    original = read_config(root / "study.json")
     for name in ("b2_50k_mlp", "cube2_50k_mlp_renumber", "puzzle8_50k_mlp_renumber"):
-        config = json.loads((root / f"{name}.json").read_text())
+        config = read_config(root / f"{name}.json")
         assert {k: v for k, v in config["training"].items() if k != "keep_resume_checkpoints"} == original["training"]
         assert {k: v for k, v in config["map"].items() if k != "feature_ffn_hidden_dim"} == original["map"]
         assert config["seed"] == original["seed"]

@@ -14,6 +14,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.files import file_sha256 as digest
 from grounded_llm.core.config import read_config
 from grounded_llm.tasks.map_relations import load_steps, strict_pairs
 from .diagnostic_queue import checkpoint_complete, read, write
@@ -26,11 +27,6 @@ ORIGINAL_MAP = dict(blocks='blocks_primary', cube2='cube2_relative_goal',
                     puzzle8='puzzle8_goal_normalized', bridge='bridge5_primary',
                     path='path_ed4f0d634faafb56')
 CONDITIONS = [('A', '1'), ('B', '3'), ('C', '4'), ('D', '4')]
-
-
-def digest(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def map_id(row):

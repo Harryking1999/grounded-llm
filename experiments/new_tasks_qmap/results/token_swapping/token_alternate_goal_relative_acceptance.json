@@ -1,0 +1,88 @@
+{
+  "tree": "tasks/token_swapping/data/tree10_alternate.json",
+  "coordinate_frame": "goal_relative",
+  "condition": "alternate_relative_inverse",
+  "selection": "Lowest mean validation Huber plus candidate soft ranking before fixed tests. Same training and evaluation configuration as the original relative_inverse condition, using the second tree and its original physical splits. All relative states have permitted training representatives.",
+  "full_graph_cpu_reader": {
+    "nonidentity": 3628799,
+    "arrived": 3628799,
+    "optimal": 3628541,
+    "max_steps": 25,
+    "extra_steps_histogram": {
+      "0": 3628541,
+      "2": 258
+    },
+    "shortest_first": 3628619,
+    "reader_queries": 183,
+    "renamed_decisions": 2447,
+    "reader": "StateTask, MapReader.map_batch, MapReader.choose",
+    "sha256": "0b611dddf9aa35fe2852872718ab7f14e395662157a5141de8d221bfb66c75cd"
+  },
+  "full_graph_gpu": {
+    "nonidentity": 3628799,
+    "arrived": 3628799,
+    "horizon": 128,
+    "shortest_first": 3628619,
+    "mae": 0.19205792248249054
+  },
+  "fixed": {
+    "alternate_l1": {
+      "protected_relation_test": {
+        "count": 1024,
+        "arrived": 1011,
+        "optimal": 690,
+        "cycles": 13,
+        "finite_mae": 0.9169833064079285,
+        "shortest_action_rate": 0.951171875,
+        "strict_candidate_order_accuracy": 0.8632097334878331
+      },
+      "fresh_unseen_endpoint_test": {
+        "count": 1024,
+        "arrived": 1011,
+        "optimal": 739,
+        "cycles": 13,
+        "finite_mae": 1.0397474765777588,
+        "shortest_action_rate": 0.9775390625,
+        "strict_candidate_order_accuracy": 0.9004226752859275
+      },
+      "fresh_unseen_both_test": {
+        "count": 1024,
+        "arrived": 1011,
+        "optimal": 732,
+        "cycles": 13,
+        "finite_mae": 1.0453953742980957,
+        "shortest_action_rate": 0.9765625,
+        "strict_candidate_order_accuracy": 0.8956612843584371
+      }
+    },
+    "alternate_relative_inverse": {
+      "protected_relation_test": {
+        "count": 1024,
+        "arrived": 1024,
+        "optimal": 1024,
+        "cycles": 0,
+        "shortest_action_rate": 1.0,
+        "strict_candidate_order_accuracy": 0.9999420625724218,
+        "finite_mae": 0.1949109435081482
+      },
+      "fresh_unseen_endpoint_test": {
+        "count": 1024,
+        "arrived": 1024,
+        "optimal": 1024,
+        "cycles": 0,
+        "shortest_action_rate": 1.0,
+        "strict_candidate_order_accuracy": 1.0,
+        "finite_mae": 0.15781015157699585
+      },
+      "fresh_unseen_both_test": {
+        "count": 1024,
+        "arrived": 1024,
+        "optimal": 1024,
+        "cycles": 0,
+        "shortest_action_rate": 1.0,
+        "strict_candidate_order_accuracy": 0.9998151115493652,
+        "finite_mae": 0.15505489706993103
+      }
+    }
+  }
+}

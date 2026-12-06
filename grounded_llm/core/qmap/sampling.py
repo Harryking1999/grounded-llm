@@ -1,6 +1,5 @@
 """Coverage passes plus exact-distance balance and shared-goal contexts."""
 import numpy as np
-import torch
 
 
 def task_indices(env, data, split, count, config):
@@ -187,6 +186,8 @@ class GroupCoverageSampler:
 
 
 def draw(groups, size, device):
+    import torch
+
     parts, remaining = [], size
     for i, (ids, weight) in enumerate(groups):
         count = remaining if i == len(groups) - 1 else round(size * weight)

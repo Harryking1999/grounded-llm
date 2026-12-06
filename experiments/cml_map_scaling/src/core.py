@@ -4,6 +4,7 @@ Q and V are stored transposed (node/action x dimension) for contiguous updates.
 Local updates implement equations 2-3 of Stoeckl et al. (2024), not full MSE
 backpropagation. The random graph procedure follows the MIT-licensed GCML code.
 """
+from grounded_llm.core.geometry import latent_distances, rankdata, spearman
 from grounded_llm.tasks.path.environment import action_catalog, shortest_distances
 from collections import deque
 
@@ -23,8 +24,20 @@ def random_graph(n, seed, min_edges=2, max_edges=5):
     return directed | directed.T
 
 
+def structural_colors(adj):
+    """Refine neighbor colors; N singleton classes suffice to exclude automorphisms.
 
-
+    Repeated colors do not prove symmetry. This diagnostic is never an LLM input.
+    """
+    colors = adj.sum(axis=1).tolist()
+    for _ in range(len(adj)):
+        keys = [(colors[u], tuple(sorted(colors[v] for v in np.flatnonzero(adj[u])))) for u in range(len(adj))]
+        classes = {key: i for i, key in enumerate(sorted(set(keys)))}
+        refined = [classes[key] for key in keys]
+        if len(set(refined)) == len(set(colors)):
+            return refined
+        colors = refined
+    return colors
 
 
 def sample_walks(actions, outgoing, count, steps, seed):
@@ -66,29 +79,6 @@ def train_epoch(q, v, walks, order, eta_q, eta_v, method="local"):
     for i in order:
         for transition in walks[i]:
             update(q, v, transition, eta_q, eta_v)
-
-
-def rankdata(values):
-    """Average ranks, including tied shortest-path distances."""
-    _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
-    starts = np.cumsum(counts) - counts
-    return (starts + (counts - 1) / 2.0)[inverse]
-
-
-def spearman(x, y):
-    rx, ry = rankdata(x), rankdata(y)
-    rx -= rx.mean()
-    ry -= ry.mean()
-    denominator = np.linalg.norm(rx) * np.linalg.norm(ry)
-    return float(rx @ ry / denominator) if denominator else None
-
-
-def latent_distances(q):
-    # Float64 arithmetic avoids cancellation in distances as the map contracts.
-    q64 = q.astype(np.float64)
-    norm = np.sum(q64 * q64, axis=1)
-    squared = norm[:, None] + norm[None, :] - 2 * q64 @ q64.T
-    return np.sqrt(np.maximum(0.0, squared))
 
 
 def geometry(q, v, actions, graph_distances, visits):

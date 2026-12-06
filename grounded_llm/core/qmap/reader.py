@@ -3,6 +3,13 @@ import numpy as np
 import torch
 
 
+def query_vectors(reader, states, goal):
+    """Encode all slots in one query frame, including legacy absolute-state readers."""
+    if hasattr(reader, "query_vectors"):
+        return reader.query_vectors(states, goal)
+    return reader.encode(states)
+
+
 class FrozenQMap:
     def __init__(self, encoder, features, device="cpu", *, cpu_output=False):
         self.encoder = encoder.to(device).eval().requires_grad_(False)

@@ -47,7 +47,7 @@ abstract graph 本来只有节点和 adjacency，没有真实二维坐标，左�
 
 这批邻边在高维空间仍近，二维投影将其拉长。相同监督下20→100轮主要降低转移误差，地图几何基本稳定。
 
-本次未重新拟合 t-SNE，续训比较直接使用原始高维距离。正式合同见 [long_edge_diagnostic.json](../../../configs/long_edge_diagnostic.json)，逐边数值见 [CSV](../../../results/long_edge_data.csv)，各轮指标见 [JSON](../../../results/long_edge_summary.json)，图可导出为 [SVG](../../../results/long_edge_projection.svg)／[PDF](../../../results/long_edge_projection.pdf)。从已核对的本地 20 轮地图续训，源码版本 `6549dd2`，NumPy 2.3.5，额外训练合计约 39 秒 CPU；原始快照保存在本地 `runs/cml_long_edges_100`。
+本次未重新拟合 t-SNE，续训比较直接使用原始高维距离。正式合同见 [long_edge_diagnostic.json](../../../configs/long_edge_diagnostic.json)，逐边数值见 [CSV](../../../results/long_edge_data.csv)，各轮指标见 [JSON](../../../results/long_edge_summary.json)，[绘图程序](../../../src/long_edges.py)可复现 PNG、SVG 和 PDF。从已核对的本地 20 轮地图续训，源码版本 `6549dd2`，NumPy 2.3.5，额外训练合计约 39 秒 CPU；原始快照保存在本地 `runs/cml_long_edges_100`。
 
 # 远近关系：图上越远，表示空间中平均也越远
 

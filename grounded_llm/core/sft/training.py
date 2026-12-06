@@ -11,7 +11,7 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data import DataLoader, DistributedSampler
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.reader.batching import collate_examples, to_device, pseudo_timeline
-from .modeling import build, infer_weights
+from .modeling import build, infer_weights, split_map_readout
 from .schedule import (training_steps, learning_rate_factor, validate_resume_contract,
                        batch_change_exposure, batch_change_lr_factor)
 
@@ -63,8 +63,9 @@ def save_sharded(model, optimizer, scheduler, out, config, baseline, step, steps
         weights = model.state_dict()
         optim = FSDP.optim_state_dict(model, optimizer)
     if rank == 0:
-        torch.save(dict(baseline=baseline, weights={k:v.to(torch.bfloat16) if v.is_floating_point() else v
-                                                   for k,v in weights.items()}), path / 'weights.pt')
+        inference = {k:v.to(torch.bfloat16) if v.is_floating_point() else v for k,v in weights.items()}
+        torch.save(dict(baseline=baseline, **split_map_readout(inference, config['baselines'][baseline])),
+                   path / 'weights.pt')
         torch.save(dict(model=weights, optimizer=optim, scheduler=scheduler.state_dict()), path / 'resume.pt')
         atomic_json(path / 'state.json', dict(step=step, epoch=step/steps_epoch, baseline=baseline, config=config))
     dist.barrier()
@@ -97,6 +98,9 @@ def save(model,optimizer,scheduler,out,config,baseline,step,steps_epoch,rank,pro
 def train_update(model, microbatches, optimizer, scheduler, *, device,
                  interface, gradient_clip_norm, sharded=False):
     """One globally token-weighted update, also usable without distributed GPUs."""
+    # A trajectory collator may split one loader batch into smaller forwards.
+    microbatches = [part for batch in microbatches
+                    for part in (batch if isinstance(batch, list) else (batch,))]
     device = torch.device(device)
     distributed = dist.is_available() and dist.is_initialized()
     world = dist.get_world_size() if distributed else 1
@@ -187,9 +191,10 @@ def train(config, baseline, model_path, data, out, *, pad_token_id,
             if parameter.requires_grad:
                 names.append(name);digest.update(name.encode())
                 digest.update(parameter.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy().tobytes())
+        encoder = getattr(model, 'memory_encoder', None)
         atomic_json(out/'initialization.json',dict(seed=cfg['seed'],trainable_sha256=digest.hexdigest(),
                     trainable_parameters=sum(p.numel() for p in params),trainable_names=names,
-                    encoder_frozen=not any(p.requires_grad for p in model.memory_encoder.parameters())))
+                    encoder_frozen=None if encoder is None else not any(p.requires_grad for p in encoder.parameters())))
     optimizer=torch.optim.AdamW(params,lr=t['learning_rate'],weight_decay=t['weight_decay'],fused=True)
     partial=t.get('allow_partial_global_batch',False)
     if len(data)%t['global_batch'] and not (partial and world==1):raise ValueError('Dataset must divide into complete global batches, or explicitly allow single-GPU partial tails')

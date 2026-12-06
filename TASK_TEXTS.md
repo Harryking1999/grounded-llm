@@ -235,6 +235,56 @@ This state has {N} legal candidates with their original action identifiers. Comp
 ```
 
 
+#### 第二阶段最近合法动作：规则
+
+```text
+Choose the legal successor nearest to the goal by map distance. Reply with its numeric action ID. If several moves tie, any of their IDs is correct.
+```
+
+#### 第二阶段最近合法动作：问法
+
+```text
+Which legal move gives the smallest remaining distance?
+Give the ID of the legal successor closest to the goal.
+Choose the nearest successor among the {N} legal moves.
+Return the action ID that leads closest to the goal.
+Of the legal candidates, which one is nearest to the goal?
+Select one move with minimum remaining map distance.
+Using the map, choose the nearest legal successor.
+Which candidate ID should be selected for minimum distance?
+Identify a legal move whose successor is nearest to the goal.
+Among the {N} legal moves, give one closest successor ID.
+Return a legal candidate whose map distance to the goal is minimal.
+Which legal action leads to a state closest to the goal on the map?
+```
+
+#### 双向量地图提示（阶段二、三共用）
+
+```text
+Goal match and nearest legal move by map distance {tokA}
+Map-distance order of current and legal successors, nearest to the goal first {tokB}
+```
+
+#### 第三阶段最简输出：首项
+
+```text
+Use the supplied map. When not at the goal, report the single closest item among current and all candidate IDs. Write "Closest item to the goal by map distance: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
+#### 第三阶段最简输出：最近合法动作
+
+```text
+Use the supplied map. When not at the goal, report the legal action whose successor is closest to the goal by map distance. Write "Closest legal action to the goal by map distance: ID." on the first line. On the second line write <action>ID</action> for the action to execute. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+#### 第三阶段最简输出：前32
+
+```text
+Use the supplied map. When not at the goal, report the closest 32 items in order (all items if fewer than 32) among current and all candidate IDs. Write "Map-distance ranking to the goal, closest to farthest: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
 ### 数据说明例
 
 ```json
@@ -727,6 +777,20 @@ List the {K} nearest items once each, from the smallest remaining map distance t
     "content": "current 1"
   }
 ]
+```
+
+
+#### 第三阶段最简输出：首项
+
+```text
+Use the supplied map. When not at the goal, report the single closest item among current and all candidate IDs. Write "Closest item to the goal by map distance: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
+#### 第三阶段最简输出：前32
+
+```text
+Use the supplied map. When not at the goal, report the closest 32 items in order (all items if fewer than 32) among current and all candidate IDs. Write "Map-distance ranking to the goal, closest to farthest: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
 ```
 
 
@@ -1375,6 +1439,20 @@ List the {K} nearest items once each, from the smallest remaining map distance t
 ```
 
 
+#### 第三阶段最简输出：首项
+
+```text
+Use the supplied map. When not at the goal, report the single closest item among current and all candidate IDs. Write "Closest item to the goal by map distance: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
+#### 第三阶段最简输出：前32
+
+```text
+Use the supplied map. When not at the goal, report the closest 32 items in order (all items if fewer than 32) among current and all candidate IDs. Write "Map-distance ranking to the goal, closest to farthest: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
 ### 数据说明例
 
 ```json
@@ -1670,6 +1748,20 @@ List the {K} nearest items once each, from the smallest remaining map distance t
     "content": "current 1"
   }
 ]
+```
+
+
+#### 第三阶段最简输出：首项
+
+```text
+Use the supplied map. When not at the goal, report the single closest item among current and all candidate IDs. Write "Closest item to the goal by map distance: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
+#### 第三阶段最简输出：前32
+
+```text
+Use the supplied map. When not at the goal, report the closest 32 items in order (all items if fewer than 32) among current and all candidate IDs. Write "Map-distance ranking to the goal, closest to farthest: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
 ```
 
 
@@ -2106,6 +2198,20 @@ List the {K} nearest items once each, from the smallest remaining map distance t
     "content": "current 1"
   }
 ]
+```
+
+
+#### 第三阶段最简输出：首项
+
+```text
+Use the supplied map. When not at the goal, report the single closest item among current and all candidate IDs. Write "Closest item to the goal by map distance: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
+#### 第三阶段最简输出：前32
+
+```text
+Use the supplied map. When not at the goal, report the closest 32 items in order (all items if fewer than 32) among current and all candidate IDs. Write "Map-distance ranking to the goal, closest to farthest: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
 ```
 
 
@@ -2834,5 +2940,70 @@ Is the distance to goal smaller for {left} than for {right}?
   ],
   "reference_cost": 1,
   "role": "format illustration only"
+}
+```
+
+
+## 抽象地图练习
+
+来源：`tasks/exercise/prompts/README.md`
+
+### 抽象地图练习
+
+#### 初始说明
+
+```text
+Start at {start} and reach {goal}. Use the legal move list and the map each turn.
+Navigate from {start} to {goal} using the map and the currently available moves.
+Your starting state is {start}. The destination is {goal}. Follow the map one legal move at a time.
+Move from {start} until you reach {goal}. Read the new action list after every move.
+You are at {start} and need to get to {goal}. Use the current map information to choose a legal move.
+Find your way from {start} to {goal}. The environment shows your state and moves at each turn.
+Reach the target state {goal} from {start} by following the map through legal successor states.
+Begin at {start}. Make one legal move per turn until the state matches {goal}.
+```
+
+#### 地图关系问答：回答格式
+
+```text
+Answer only Yes or No.
+```
+
+#### 地图关系问答：到达
+
+```text
+Is current the same state as goal?
+Does current match the goal state?
+Do current and goal represent the same state?
+Has the current state reached the goal?
+```
+
+#### 地图关系问答：远近
+
+```text
+Is {left} closer to goal than {right}?
+Does {left} have a shorter remaining distance to goal than {right}?
+Is {right} farther from goal than {left}?
+Does {left} lie nearer the goal than {right}?
+```
+
+
+### 数据说明例
+
+```json
+{
+  "current": "h3-w8",
+  "goal": "e8-j4",
+  "legal_successors": [
+    "p5-ub",
+    "k1-zr",
+    "s8-mo"
+  ],
+  "candidate_goal_distances": [
+    3.0,
+    1.0,
+    4.0
+  ],
+  "nearest_legal_candidate": 2
 }
 ```

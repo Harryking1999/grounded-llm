@@ -11,7 +11,28 @@ import numpy as np
 import torch
 
 from grounded_llm.core.qmap.model import distance
+from grounded_llm.core.qmap.reader import query_vectors
 from grounded_llm.core.reader.memory import q_map_batch
+
+
+def map_key(row):
+    """Prepared evaluation rows bind a map explicitly. Older five-task rows use these defaults."""
+    if "evaluation_map" in row:
+        return row["evaluation_map"]
+    return {
+        "blocks": "blocks_primary",
+        "cube2": "cube2_relative_goal",
+        "puzzle8": "puzzle8_goal_normalized",
+        "path": "path_ed4f0d634faafb56",
+        "bridge": "bridge5_primary",
+    }[row["task"]]
+
+
+def matched_step(step, row, registry):
+    """Re-encode one decision with the registered map and its context overrides."""
+    spec = registry["maps"][map_key(row)]
+    context = {**row.get("context", {}), **spec.get("context", {})}
+    return reencode(step, row["task"], spec, context)
 
 
 @lru_cache(maxsize=16)
@@ -30,8 +51,7 @@ def reencode(step, task, spec, context):
     else:
         reader = reader_for(task, spec['checkpoint'], json.dumps(context, sort_keys=True))
         states = [step.current, step.goal, *step.candidate_destinations]
-        vectors = (reader.query_vectors(states, step.goal) if task in ('blocks','cube2','puzzle8')
-                   else reader.encode(states)).cpu().float()
+        vectors = query_vectors(reader, states, step.goal).cpu().float()
     if vectors.shape != step.map_batch.vectors.shape[1:] or not torch.isfinite(vectors).all():
         raise ValueError('Unified map changed slot shape or produced non-finite vectors')
     scores = distance(vectors, vectors[1], spec['metric']).numpy()

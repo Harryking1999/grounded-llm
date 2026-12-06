@@ -2,7 +2,10 @@
 from collections import Counter
 import json
 import random
-from tasks import CONFIG, ROOT, STUDY, TASKS
+if __package__:
+    from .tasks import CONFIG, ROOT, STUDY, TASKS
+else:
+    from tasks import CONFIG, ROOT, STUDY, TASKS
 
 
 def prepare(config=CONFIG):

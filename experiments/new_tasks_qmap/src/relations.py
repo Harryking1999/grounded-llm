@@ -603,10 +603,18 @@ def train(config,out,source_commit,device,resume=False,prepare_only=False):
             if widening!=1:
                 if expected_model.get('architecture','mlp')!='mlp':raise ValueError('Only the existing MLP supports widening')
                 expected_model['hidden']*=widening
+            add_order_axes = (model.order_projection is not None
+                              and 'permutation_order_axes' not in expected_model)
+            if add_order_axes:
+                if options.get('initialize_optimizer') or refit or widening != 1:
+                    raise ValueError('Adding permutation order features requires an unchanged parent and fresh optimizer')
+                expected_model['permutation_order_axes'] = config['model']['permutation_order_axes']
             if (saved['task']!=config['task'] or saved['scope']!=scope(config,corpus) or expected_model!=config['model']
                     or saved['config'].get('input_encoding','identity')!=config.get('input_encoding','identity')):
                 raise ValueError('Warm-start model scope mismatch')
             initial_weights=saved['model']
+            if add_order_axes:
+                initial_weights = dict(initial_weights, **{'order_projection.weight': model.order_projection.weight.detach()})
             projection=options.get('initialize_projection','parent')
             if projection not in ('parent','fresh'):
                 raise ValueError('Unknown coordinate projection initialization')

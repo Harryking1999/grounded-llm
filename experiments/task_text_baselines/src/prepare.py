@@ -26,7 +26,7 @@ def make_blocks(options, count, rng):
     cases, seen = [], set()
     custom = options.get('shape_rows')
     if custom:
-        from experiments.sol_dag_blocks.src.tasks import BlocksTask
+        from grounded_llm.tasks.blocks.variants import BlocksTask
         rules = BlocksTask(options)
     placements = rules.placements if custom else blocks.PLACEMENTS
     shape_count = len(rules.shapes) if custom else len(blocks.SHAPES)

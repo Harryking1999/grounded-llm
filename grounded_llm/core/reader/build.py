@@ -35,9 +35,14 @@ def build_memory_encoder(spec, language_dim):
     return memory
 
 
-def build_reader(base, config, *, sequence_mean_loss=False, cache_generation=False):
+def build_reader(base, config, *, sequence_mean_loss=False, cache_generation=False, train_encoder=False,
+                 readout=None):
     spec = config['map']
     memory = build_memory_encoder(spec, base.config.hidden_size)
+    if config.get('map_tokens'):
+        from .map_tokens import MapTokenReader
+        return MapTokenReader(base, memory, config['map_tokens'], config['training'],
+                              train_encoder=train_encoder, readout=readout)
     return MapReader(base, memory, spec["attention_heads"], spec["attention_head_dim"],
                       spec["cross_attention_every_n_layers"],
                       last_n_layers=spec.get("cross_attention_last_n_layers"),

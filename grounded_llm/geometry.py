@@ -1,6 +1,6 @@
 """Representation diagnostics use the existing map geometry authority."""
 import numpy as np
-from experiments.cml_map_scaling.src.core import latent_distances, spearman
+from .core.geometry import latent_distances, spearman
 
 def geometry_stat(vectors, distances):
     i, j = np.triu_indices(len(vectors), 1)

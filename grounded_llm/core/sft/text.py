@@ -5,6 +5,9 @@ from collections.abc import Mapping
 
 def chat_ids(tokenizer, messages, *, add_generation_prompt, **kwargs) -> list[int]:
     """Return token IDs across Transformers chat-template return formats."""
+    if getattr(tokenizer, 'map_token_suffix', None):
+        messages = [dict(m, content=m['content'] + tokenizer.map_token_suffix) if m['role'] == 'user' else m
+                    for m in messages]
     encoded = tokenizer.apply_chat_template(messages, tokenize=True,
         add_generation_prompt=add_generation_prompt, **kwargs)
     if isinstance(encoded, Mapping):

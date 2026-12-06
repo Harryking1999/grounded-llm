@@ -3,8 +3,12 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
-from tasks import ROOT, STUDY, TASKS
-from run import evaluate, transport
+if __package__:
+    from .tasks import ROOT, STUDY, TASKS
+    from .run import evaluate, transport
+else:
+    from tasks import ROOT, STUDY, TASKS
+    from run import evaluate, transport
 
 
 def distribution(counts, labels):

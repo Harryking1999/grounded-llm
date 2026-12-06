@@ -8,12 +8,11 @@ import tempfile
 import contextlib
 import io
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from tasks import CONFIG, TASKS
-from prepare import prepare
-from run import evaluate, transport, classify_service_failure
-from analyze import summarize
-import run as study_run
+from experiments.sol_dag_blocks.src.tasks import CONFIG, TASKS
+from experiments.sol_dag_blocks.src.prepare import prepare
+from experiments.sol_dag_blocks.src.run import evaluate, transport, classify_service_failure
+from experiments.sol_dag_blocks.src.analyze import summarize
+from experiments.sol_dag_blocks.src import run as study_run
 
 
 class StudyTests(unittest.TestCase):

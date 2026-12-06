@@ -1,7 +1,238 @@
 {
   "config_matrix": 1,
-  "description": "当前关系读取：Encoder 结构与 LLM 候选条件",
+  "description": "六任务直连地图、双向量接口及历史对照",
   "groups": {
+    "main_experiment_1": {
+      "description": "历史八任务共享轨迹，双向量 1.5B 联合全参与纯文本 3B、7B 对照",
+      "entrypoint": "experiments/map_encoder_sft/src/execution_sft.py",
+      "results": "experiments/map_encoder_sft/archive/joint_sft.md",
+      "base": {
+        "seed": 20261117,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 50000,
+          "batch_unit": "source_trajectory",
+          "tasks": ["blocks", "cube2", "path", "bridge", "puzzle8", "token_swapping", "rush_hour", "game24"]
+        },
+        "execution_format": {"output_limit": 1, "legal_action_first": true},
+        "training": {
+          "epochs": 20, "world_size": 2, "micro_batch": 1, "gradient_accumulation_steps": 2,
+          "global_batch": 4, "learning_rate": 2e-5, "weight_decay": 0.01, "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1, "gradient_clip_norm": 1.0, "checkpoint_layers": true,
+          "loss_chunk_tokens": 128, "save_steps": 12500, "save_epoch_end": true, "log_steps": 10,
+          "keep_resume_checkpoints": 1, "wait_for_fixed_evaluation": true,
+          "evaluation_wait_timeout_seconds": 86400, "distributed_strategy": "fsdp"
+        },
+        "evaluation": {"epoch_interval": 1, "action_budget": 32, "patience": 2, "metric": "completion"},
+        "baselines": {
+          "execution": {
+            "interface": false, "full_llm": true,
+            "lora": {"rank": 16, "alpha": 32, "targets": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]}
+          }
+        }
+      },
+      "conditions": {
+        "map_15b_full": {
+          "label": "Qwen2.5-1.5B 加双向量联合全参",
+          "overrides": {
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "baselines": {"execution": {"interface": true, "real_map": true, "train_encoder": true}},
+            "map": {
+              "memory_mode": "address_key_state_value", "state_dim": 128, "projection_dim": 256,
+              "role_and_id_dim": 32, "maximum_candidates": 664,
+              "encoder": {
+                "layers": 4, "heads": 4, "hidden_dim": 512, "reference_frame": "current_relative",
+                "grouping": "paired", "coordinate_features": "shared_max_mean", "coordinate_hidden": 32
+              }
+            },
+            "map_tokens": {
+              "mode": "every_layer", "labeled_tokens": true, "vector_dim": 1024, "slot_dim": 4,
+              "projection_hidden": 256, "token_ids": [151646, 151647]
+            }
+          }
+        },
+        "map_15b_ab_full": {
+          "label": "Qwen2.5-1.5B 双向量联合全参加 A、B 读出监督",
+          "extends": "map_15b_full",
+          "overrides": {
+            "baselines": {"execution": {"map_readout": {
+              "hidden_dim": 1024, "legal_nearest": true, "weight": 1.0
+            }}}
+          }
+        },
+        "text_3b_full": {
+          "label": "Qwen2.5-3B 纯文本全参",
+          "overrides": {"model": "Qwen/Qwen2.5-3B-Instruct"}
+        },
+        "text_7b_full": {
+          "label": "Qwen2.5-7B 纯文本全参",
+          "overrides": {
+            "model": "Qwen/Qwen2.5-7B-Instruct",
+            "training": {"world_size": 4, "gradient_accumulation_steps": 1}
+          }
+        },
+        "text_3b_lora": {
+          "label": "Qwen2.5-3B 纯文本 LoRA",
+          "overrides": {
+            "model": "Qwen/Qwen2.5-3B-Instruct", "training": {"distributed_strategy": "ddp"},
+            "baselines": {"execution": {"stage": "execution", "full_llm": false}}
+          }
+        },
+        "text_7b_lora": {
+          "label": "Qwen2.5-7B 纯文本 LoRA",
+          "overrides": {
+            "model": "Qwen/Qwen2.5-7B-Instruct", "training": {"distributed_strategy": "ddp"},
+            "baselines": {"execution": {"stage": "execution", "full_llm": false}}
+          }
+        }
+      }
+    },
+    "crossatt_six_task": {
+      "description": "六项真实任务训练，留出移车与 21／24 点，Flan 直连 CrossAtt 真图、伪图与纯文本全参对照",
+      "entrypoint": "experiments/map_encoder_sft/src/execution_sft.py",
+      "results": "experiments/map_encoder_sft/results/six_task_sft.md",
+      "base": {
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261117,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "tasks": ["blocks", "cube2", "path", "bridge", "puzzle8", "token_swapping"],
+          "held_out_tasks": ["rush_hour", "game24"],
+          "samples_per_epoch": 37500,
+          "batch_unit": "source_trajectory"
+        },
+        "execution_format": {"task_only": true},
+        "training": {
+          "epochs": 20, "world_size": 2, "micro_batch": 1, "gradient_accumulation_steps": 2,
+          "global_batch": 4, "learning_rate": 2e-5, "weight_decay": 0.01,
+          "warmup_fraction": 0.05, "cosine_minimum_ratio": 0.1, "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true, "loss_chunk_tokens": 128, "save_steps": 9375,
+          "save_epoch_end": true, "log_steps": 10, "keep_resume_checkpoints": 1,
+          "wait_for_fixed_evaluation": true, "evaluation_wait_timeout_seconds": 86400,
+          "distributed_strategy": "fsdp"
+        },
+        "evaluation": {"epoch_interval": 1, "action_budget": 32, "patience": 2, "metric": "completion"},
+        "baselines": {"execution": {"interface": false, "full_llm": true}}
+      },
+      "conditions": {
+        "crossatt_direct_real_15b": {
+          "label": "1.5B 全参＋真实地图 Flan 直连 CrossAtt",
+          "overrides": {
+            "baselines": {"execution": {"interface": true, "real_map": true, "train_encoder": true}},
+            "map": {
+              "memory_mode": "address_key_state_value", "state_dim": 128, "projection_dim": 256,
+              "role_and_id_dim": 32, "attention_heads": 4, "attention_head_dim": 64,
+              "cross_attention_every_n_layers": 1, "maximum_candidates": 664,
+              "feature_ffn_hidden_dim": 512
+            }
+          }
+        },
+        "crossatt_direct_fake_15b": {
+          "label": "1.5B 全参＋伪地图 Flan 直连 CrossAtt",
+          "extends": "crossatt_direct_real_15b",
+          "overrides": {"baselines": {"execution": {"real_map": false}}}
+        },
+        "crossatt_real_15b": {
+          "label": "历史对照 · 1.5B 全参＋真实地图配对 B CrossAtt",
+          "overrides": {
+            "baselines": {"execution": {"interface": true, "real_map": true, "train_encoder": true}},
+            "map": {
+              "memory_mode": "address_key_state_value", "state_dim": 128, "projection_dim": 256,
+              "role_and_id_dim": 32, "attention_heads": 4, "attention_head_dim": 64,
+              "cross_attention_every_n_layers": 1, "maximum_candidates": 664,
+              "encoder": {
+                "layers": 4, "heads": 4, "hidden_dim": 512, "reference_frame": "current_relative",
+                "grouping": "paired", "coordinate_features": "shared_max_mean", "coordinate_hidden": 32
+              }
+            }
+          }
+        },
+        "six_text_15b": {"label": "1.5B 纯文本全参", "overrides": {}},
+        "six_text_3b": {"label": "3B 纯文本全参", "overrides": {"model": "Qwen/Qwen2.5-3B-Instruct"}},
+        "six_text_7b": {
+          "label": "7B 纯文本全参",
+          "overrides": {"model": "Qwen/Qwen2.5-7B-Instruct",
+                        "training": {"world_size": 4, "gradient_accumulation_steps": 1}}
+        },
+        "crossatt_fake_15b": {
+          "label": "历史对照 · 1.5B 全参＋伪地图配对 B CrossAtt",
+          "extends": "crossatt_real_15b",
+          "overrides": {"baselines": {"execution": {"real_map": false}}}
+        }
+      }
+    },
+    "exercise_text_tool": {
+      "description": "Exercise 2 密集合成轨迹，文本排序作为输入，1.5B LoRA 只答动作编号",
+      "entrypoint": "experiments/map_encoder_sft/src/text_tool_sft.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261117,
+        "maximum_sequence_tokens": 32768,
+        "data": {"samples_per_epoch": 50000, "tasks": ["exercise"], "batch_unit": "source_trajectory"},
+        "training": {
+          "epochs": 5, "world_size": 2, "micro_batch": 2, "gradient_accumulation_steps": 1,
+          "global_batch": 4, "learning_rate": 2e-5, "weight_decay": 0.01, "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1, "gradient_clip_norm": 1.0, "checkpoint_layers": true,
+          "loss_chunk_tokens": 128, "save_steps": 12500, "save_epoch_end": true, "log_steps": 10,
+          "keep_resume_checkpoints": 2, "wait_for_fixed_evaluation": true,
+          "scheduler_total_steps": 250000, "distributed_strategy": "ddp"
+        },
+        "evaluation": {"epoch_interval": 1, "action_budget": 32, "metric": "arrival"},
+        "baselines": {
+          "execution": {
+            "interface": false, "full_llm": false, "stage": "execution",
+            "lora": {"rank": 16, "alpha": 32, "targets": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]}
+          }
+        }
+      },
+      "conditions": {
+        "exercise2_text_rank_lora": {
+          "label": "Qwen2.5-1.5B 文本排序动作 LoRA",
+          "overrides": {}
+        }
+      }
+    },
+    "training_scope": {
+      "description": "三组真实任务从阶段一独立训练，抽象练习单独比较，沿用双向量三阶段",
+      "entrypoint": "experiments/map_encoder_sft/src/training_scope.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "stages": ["paired_two_vectors_legal", "labeled_legal_action_first", "labeled_lora_legal_first"],
+        "seed": 20261125,
+        "exposures": [450320, 1284672, 50000]
+      },
+      "conditions": {
+        "real_three_a": {"label": "积木、寻路、二阶魔方", "overrides": {"tasks": ["blocks", "path", "cube2"]}},
+        "real_three_b": {"label": "积木、过桥、八数码", "overrides": {"tasks": ["blocks", "bridge", "puzzle8"]}},
+        "real_blocks": {"label": "仅积木", "overrides": {"tasks": ["blocks"]}},
+        "real_three_c": {"label": "积木、过桥、二阶魔方", "overrides": {"tasks": ["blocks", "bridge", "cube2"]}},
+        "real_five_rush": {"label": "积木、过桥、二阶魔方、八数码、移车（熟悉布局，留出起终点）", "overrides": {"tasks": ["blocks", "bridge", "cube2", "puzzle8", "rush_hour"]}},
+        "real_seven": {"label": "五任务加寻路、21／24 点", "overrides": {"tasks": ["blocks", "bridge", "cube2", "puzzle8", "rush_hour", "path", "game24"]}},
+        "exercise_precision": {
+          "label": "抽象练习：微小距离差与最近动作互换",
+          "overrides": {"strategy": "matched", "generation": {"map_pairs": 1800, "seed": 20261128, "profile_rows_per_band": 18000, "stage1_fraction": 0.32}}
+        },
+        "exercise_density": {
+          "label": "抽象练习：补充多候选共享坐标与近距离竞争",
+          "overrides": {"strategy": "matched", "generation": {"graphs": 2160, "seed": 20261127, "profile_rows_per_band": 18000, "stage1_fraction": 0.52}}
+        },
+        "exercise_hard": {
+          "label": "抽象练习：增强多候选近距离干扰",
+          "overrides": {"strategy": "matched", "generation": {"additional_graphs": 256, "pairs_per_graph": 384, "seed": 20261126}}
+        },
+        "exercise_matched": {
+          "label": "先生成点群，按真实距离与候选数量分布连图，再选起终点",
+          "overrides": {
+            "strategy": "matched",
+            "generation": {
+              "graphs": 144,
+              "distance_scales": {"path": [1, 1, 0.5, 1.5, 1, 0.75, 1.25], "cube2": [1, 0.5, 1, 1.5, 0.75, 1, 1.25]}
+            }
+          }
+        }
+      }
+    },
     "encoder": {
       "description": "阶段一：原结构与逐坐标共享结构",
       "entrypoint": "experiments/map_encoder_sft/src/three_stage.py",
@@ -389,6 +620,33 @@
             "B_paired32"
           ]
         },
+        "paired_two_vectors": {
+          "label": "配对共享 Encoder，先产生两个特征向量，分别监督到达与最近动作、编号与排序",
+          "overrides": {
+            "study": "paired_two_vectors",
+            "map": {"encoder": {"grouping": "paired", "coordinate_features": "shared_max_mean", "coordinate_hidden": 32}},
+            "training": {"world_size": 2, "micro_batch": 8, "global_batch": 16, "gradient_accumulation_steps": 1, "learning_rate": 0.0001, "save_epoch_end": true, "save_initial_weights": false},
+            "baselines": {"abstraction": {"two_vector_encoder": {"hidden_dim": 1024, "vector_dim": 1024, "slot_dim": 4}, "readout": {"kind": "mlp", "hidden_dim": 256}, "training": {"epochs": 20, "learning_rate": 0.0001}}}
+          }
+        },
+        "paired_two_vectors_legal": {
+          "label": "双向量通用 A 仅在合法动作中计算最近动作损失",
+          "overrides": {
+            "study": "paired_two_vectors_legal",
+            "map": {"encoder": {"grouping": "paired", "coordinate_features": "shared_max_mean", "coordinate_hidden": 32}},
+            "training": {"world_size": 2, "micro_batch": 8, "global_batch": 16, "gradient_accumulation_steps": 1, "learning_rate": 0.0001, "save_epoch_end": true, "save_initial_weights": false},
+            "baselines": {"abstraction": {"two_vector_encoder": {"hidden_dim": 1024, "vector_dim": 1024, "slot_dim": 4, "legal_nearest": true}, "readout": {"kind": "mlp", "hidden_dim": 256}, "training": {"epochs": 20, "learning_rate": 0.0001}}}
+          }
+        },
+        "paired_map_heads": {
+          "label": "配对共享 Encoder，联合训练到达、最近动作、编号和排序",
+          "overrides": {
+            "study": "paired_map_heads",
+            "map": {"encoder": {"grouping": "paired", "coordinate_features": "shared_max_mean", "coordinate_hidden": 32}},
+            "training": {"world_size": 2, "micro_batch": 8, "global_batch": 16, "gradient_accumulation_steps": 1, "learning_rate": 0.0001, "save_epoch_end": true, "save_initial_weights": false},
+            "baselines": {"abstraction": {"dual_map_heads": {"hidden_dim": 256}, "readout": {"kind": "mlp", "hidden_dim": 256}, "training": {"epochs": 20, "learning_rate": 0.0001}}}
+          }
+        },
         "joint_wide": {
           "label": "共同编码，共享坐标，宽度 64",
           "overrides": {
@@ -771,6 +1029,597 @@
           "legacy_names": [
             "paired_nearest32_prefix32"
           ]
+        }
+      }
+    },
+    "b_alignment": {
+      "description": "最优配对 B 的冻结阶段一到 LLM 关系读取",
+      "entrypoint": "experiments/map_encoder_sft/src/sequence_ranking.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "status": "sequence_ranking",
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261106,
+        "task": "multitask",
+        "graph_sft": true,
+        "maximum_sequence_tokens": 8192,
+        "data": {
+          "samples_per_epoch": 3453280,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "path",
+            "bridge",
+            "puzzle8"
+          ],
+          "dev_fraction": 0.1,
+          "real_steps": 3453273,
+          "sequence_dataset_sha256": "47be28d43cfda62e987b96f9c39f93fae02a9912b4a9ca5960f747e59a4efa49",
+          "batch_unit": "real_decision_step",
+          "prompt_sha256": "9c9854b451e913bef90f5329ca4db79ba6caba1aa0e18e14dbc0a8460068d103"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "encoder": {
+            "layers": 4,
+            "heads": 4,
+            "hidden_dim": 512,
+            "reference_frame": "current_relative",
+            "grouping": "paired"
+          }
+        },
+        "relations": {
+          "sequence_ranking": true,
+          "include_current": true,
+          "supervise_separators": true,
+          "train_prompt_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "dev_prompt_indices": [
+            8,
+            9
+          ],
+          "test_prompt_indices": [
+            10,
+            11
+          ],
+          "prompt_layouts": [
+            "paragraph",
+            "question_first"
+          ],
+          "example_prefix": "Example:",
+          "example_style": "single_line",
+          "teacher": "frozen_qmap_remaining_distance",
+          "supervise_eos": true,
+          "output_limit_by_task": {}
+        },
+        "training": {
+          "epochs": 4,
+          "world_size": 1,
+          "micro_batch": 8,
+          "gradient_accumulation_steps": 8,
+          "global_batch": 64,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "save_steps": 431660,
+          "log_steps": 50,
+          "keep_resume_checkpoints": 1,
+          "save_epoch_end": false,
+          "sequence_mean_loss": true,
+          "record_initialization": true,
+          "checkpoint_steps": [
+            53958,
+            107915,
+            161873,
+            215830,
+            269788,
+            323745,
+            377703
+          ],
+          "save_initial_weights": false,
+          "wait_for_fixed_evaluation": false
+        },
+        "baselines": {
+          "alignment": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "alignment",
+            "training": {
+              "epochs": 4,
+              "learning_rate": 2e-05
+            },
+            "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/training/B_paired32/checkpoint-562900"
+          }
+        },
+        "evaluation": {
+          "dev_examples": 2000,
+          "test_examples": 1300,
+          "test_cohorts": {
+            "id": 500,
+            "small_ood": 500,
+            "big_ood": 300
+          },
+          "special_examples": 100,
+          "goal_pairs": 25,
+          "generation": "autoregressive_greedy",
+          "main_metrics": [
+            "first_hit",
+            "whole_correct",
+            "topk_membership",
+            "ndcg_at_output_limit"
+          ],
+          "checkpoint_epoch_fractions": [
+            0.25,
+            0.5,
+            1.0
+          ]
+        },
+        "diagnostic": {
+          "stage": 2,
+          "training_epochs": 4,
+          "early_stopping": false,
+          "encoder_grouping": "paired",
+          "source": "Best B_paired32 epoch20 with matched unified Linf Qmaps; frozen encoder/LLM; cross-attention only."
+        }
+      },
+      "conditions": {
+        "b_small_full": {
+          "label": "最优 B，天然候选数 ≤32，完整排序",
+          "legacy_names": [
+            "B_natural32_full"
+          ],
+          "overrides": {
+            "data": {
+              "training_indices": "/dev/shm/grounded_llm_b_alignment_20261115/natural32_train.npy"
+            },
+            "relations": {
+              "prefix_output_prompt": false
+            },
+            "evaluation": {
+              "maximum_natural_candidates": 32
+            },
+            "diagnostic": {
+              "condition": "B_natural32_full",
+              "comparison_mode": "prefix32"
+            },
+            "study": "B_natural32_full"
+          }
+        },
+        "b_small_first": {
+          "label": "最优 B，同一小候选题，只选首位",
+          "legacy_names": [
+            "B_natural32_first"
+          ],
+          "overrides": {
+            "data": {
+              "training_indices": "/dev/shm/grounded_llm_b_alignment_20261115/natural32_train.npy"
+            },
+            "relations": {
+              "prefix_output_prompt": true,
+              "output_limit_by_task": {
+                "blocks": 1,
+                "cube2": 1,
+                "path": 1,
+                "bridge": 1,
+                "puzzle8": 1
+              }
+            },
+            "evaluation": {
+              "maximum_natural_candidates": 32
+            },
+            "diagnostic": {
+              "condition": "B_natural32_first",
+              "comparison_mode": "first"
+            },
+            "study": "B_natural32_first"
+          }
+        },
+        "b_nearest32": {
+          "label": "最优 B，积木最近 32 候选输入，前 32 输出",
+          "legacy_names": [
+            "B_nearest32_prefix32"
+          ],
+          "overrides": {
+            "relations": {
+              "prefix_output_prompt": true,
+              "output_limit_by_task": {
+                "blocks": 32
+              },
+              "nearest_input_limit_by_task": {
+                "blocks": 32
+              }
+            },
+            "diagnostic": {
+              "condition": "B_nearest32_prefix32",
+              "comparison_mode": "nearest32_input_prefix32"
+            },
+            "study": "B_nearest32_prefix32"
+          }
+        },
+        "b_all_first": {
+          "label": "最优 B，全部训练题与全部候选，只输出首项",
+          "overrides": {
+            "study": "B_all_first",
+            "relations": {
+              "prefix_output_prompt": true,
+              "output_limit_by_task": {
+                "blocks": 1,
+                "cube2": 1,
+                "path": 1,
+                "bridge": 1,
+                "puzzle8": 1
+              }
+            },
+            "diagnostic": {
+              "condition": "B_all_first",
+              "comparison_mode": "first"
+            }
+          }
+        },
+        "two_vectors_input": {
+          "label": "读出头前的两个特征 token，输入层写入",
+          "overrides": {
+            "study": "two_vectors_input",
+            "map_tokens": {"mode": "input", "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 32}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 8, "global_batch": 64, "gradient_accumulation_steps": 4, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "map_token_input": {
+          "label": "双头地图 token，输入层写入",
+          "overrides": {
+            "study": "map_token_input",
+            "map_tokens": {"mode": "input", "head_hidden": 256, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 32}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 8, "global_batch": 64, "gradient_accumulation_steps": 4, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "two_vectors_every_layer": {
+          "label": "读出头前的两个特征 token，每层在相同位置写回",
+          "overrides": {
+            "study": "two_vectors_every_layer",
+            "map_tokens": {"mode": "every_layer", "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 32}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 8, "global_batch": 64, "gradient_accumulation_steps": 4, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "two_vectors_input_first": {
+          "label": "双向量输入层写入，全部候选只输出首项",
+          "overrides": {
+            "study": "two_vectors_input_first",
+            "map_tokens": {"mode": "input", "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "a_only_input_first": {
+          "label": "从第一步仅训练 A 投影，B 位置固定为零，首项监督",
+          "overrides": {
+            "study": "a_only_input_first",
+            "map_tokens": {"mode": "input", "a_only": true, "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "two_vectors_every_layer_first": {
+          "label": "双向量每层写回，全部候选只输出首项",
+          "overrides": {
+            "study": "two_vectors_every_layer_first",
+            "map_tokens": {"mode": "every_layer", "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "labeled_every_layer_first": {
+          "label": "现有与重训阶段一的同条件对照，分别说明 A 和 B，每层写回，首项监督",
+          "overrides": {
+            "study": "labeled_every_layer_first",
+            "map_tokens": {"mode": "every_layer", "labeled_tokens": true, "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "labeled_input_first": {
+          "label": "现有与重训阶段一的同条件对照，分别说明 A 和 B，输入层写一次，首项监督",
+          "overrides": {
+            "study": "labeled_input_first",
+            "map_tokens": {"mode": "input", "labeled_tokens": true, "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "labeled_legal_action_first": {
+          "label": "重训阶段一，每层写回，单独回答最近合法动作与到达",
+          "overrides": {
+            "study": "labeled_legal_action_first",
+            "map_tokens": {"mode": "every_layer", "labeled_tokens": true, "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"legal_action_first": true, "prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "labeled_input_legal_first": {
+          "label": "重训阶段一，输入层写一次，单独回答最近合法动作与到达",
+          "overrides": {
+            "study": "labeled_input_legal_first",
+            "map_tokens": {"mode": "input", "labeled_tokens": true, "vector_dim": 1024, "slot_dim": 4, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"legal_action_first": true, "prefix_output_prompt": true, "output_limit_by_task": {"blocks": 1, "cube2": 1, "path": 1, "bridge": 1, "puzzle8": 1}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 32, "global_batch": 64, "gradient_accumulation_steps": 1, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "map_token_every_layer": {
+          "label": "双头地图 token，每层在相同位置写回",
+          "overrides": {
+            "study": "map_token_every_layer",
+            "map_tokens": {"mode": "every_layer", "head_hidden": 256, "projection_hidden": 256, "token_ids": [151646, 151647]},
+            "relations": {"prefix_output_prompt": true, "output_limit_by_task": {"blocks": 32}},
+            "training": {"epochs": 20, "world_size": 2, "micro_batch": 8, "global_batch": 64, "gradient_accumulation_steps": 4, "save_epoch_end": true},
+            "baselines": {"alignment": {"training": {"epochs": 20}}},
+            "data": {"arrival_source": "/ssdwork/zhanghanyue/grounded_llm/runs/relation_parallel_20261112/data"},
+            "evaluation": {"checkpoint_epoch_fractions": [1]}
+          }
+        },
+        "b_all_prefix32": {
+          "label": "最优 B，全部训练题与全部候选，积木输出前 32 项",
+          "overrides": {
+            "study": "B_all_prefix32",
+            "relations": {
+              "prefix_output_prompt": true,
+              "output_limit_by_task": {
+                "blocks": 32
+              }
+            },
+            "diagnostic": {
+              "condition": "B_all_prefix32",
+              "comparison_mode": "prefix32"
+            }
+          }
+        }
+      }
+    },
+    "execution_format": {
+      "description": "冻结 B Encoder 与 cross-attention，旧5万完整轨迹上的最简动作与到达输出",
+      "entrypoint": "experiments/map_encoder_sft/src/execution_sft.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "seed": 20261117,
+        "task": "multitask",
+        "graph_sft": true,
+        "maximum_sequence_tokens": 32768,
+        "data": {
+          "samples_per_epoch": 50000,
+          "tasks": [
+            "blocks",
+            "cube2",
+            "puzzle8",
+            "path",
+            "bridge"
+          ],
+          "batch_unit": "source_trajectory"
+        },
+        "map": {
+          "memory_mode": "address_key_state_value",
+          "state_dim": 128,
+          "projection_dim": 256,
+          "role_and_id_dim": 32,
+          "attention_heads": 4,
+          "attention_head_dim": 64,
+          "cross_attention_every_n_layers": 1,
+          "maximum_candidates": 664,
+          "encoder": {
+            "layers": 4,
+            "heads": 4,
+            "hidden_dim": 512,
+            "reference_frame": "current_relative",
+            "grouping": "paired"
+          }
+        },
+        "training": {
+          "epochs": 20,
+          "world_size": 2,
+          "micro_batch": 1,
+          "gradient_accumulation_steps": 2,
+          "global_batch": 4,
+          "learning_rate": 2e-05,
+          "weight_decay": 0.01,
+          "warmup_fraction": 0.05,
+          "cosine_minimum_ratio": 0.1,
+          "gradient_clip_norm": 1.0,
+          "checkpoint_layers": true,
+          "loss_chunk_tokens": 128,
+          "save_steps": 1000,
+          "save_epoch_end": true,
+          "log_steps": 10,
+          "keep_resume_checkpoints": 2,
+          "record_initialization": true,
+          "sequence_mean_loss": false,
+          "wait_for_fixed_evaluation": false
+        },
+        "baselines": {
+          "execution": {
+            "interface": true,
+            "real_map": true,
+            "full_llm": false,
+            "stage": "execution",
+            "lora": {
+              "rank": 16,
+              "alpha": 32,
+              "targets": [
+                "q_proj",
+                "k_proj",
+                "v_proj",
+                "o_proj",
+                "gate_proj",
+                "up_proj",
+                "down_proj"
+              ]
+            }
+          }
+        },
+        "evaluation": {
+          "epoch_interval": 1,
+          "tasks": 1250,
+          "action_budget": 32,
+          "main_metrics": [
+            "arrival",
+            "completion",
+            "optimal_arrival",
+            "premature_done",
+            "invalid_control"
+          ]
+        }
+      },
+      "conditions": {
+        "b_lora_first": {
+          "label": "小候选 B 阶段二初始化，LoRA 首项动作格式",
+          "overrides": {
+            "study": "b_lora_first",
+            "execution_format": {
+              "output_limit": 1
+            },
+            "baselines": {
+              "execution": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/b_alignment_20261115/training/B_natural32_first/checkpoint-70472"
+              }
+            }
+          }
+        },
+        "b_lora_all_first": {
+          "label": "全候选 B 阶段二初始化，LoRA 首项动作格式",
+          "overrides": {
+            "study": "b_lora_all_first",
+            "execution_format": {
+              "output_limit": 1
+            },
+            "baselines": {
+              "execution": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/b_fullinput_20261116/training/B_all_first/checkpoint-80292"
+              }
+            }
+          }
+        },
+        "b_lora_all_prefix32": {
+          "label": "全候选 B 阶段二初始化，LoRA 前32排序动作格式",
+          "overrides": {
+            "study": "b_lora_all_prefix32",
+            "execution_format": {"output_limit": 32},
+            "training": {"epochs": 5, "scheduler_total_steps": 250000},
+            "baselines": {
+              "execution": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/b_fullinput_20261116/training/B_all_prefix32/checkpoint-80292"
+              }
+            }
+          }
+        },
+        "map_token_lora": {
+          "label": "从选定的地图 token 读取器继续做 LoRA",
+          "overrides": {
+            "study": "map_token_lora",
+            "execution_format": {"output_limit": 1},
+            "training": {"epochs": 5, "micro_batch": 2, "gradient_accumulation_steps": 1, "scheduler_total_steps": 250000, "save_steps": 12500, "wait_for_fixed_evaluation": true}
+          }
+        },
+        "labeled_lora_legal_first": {
+          "label": "双向量逐项介绍，最近合法动作第一行 LoRA",
+          "overrides": {
+            "study": "labeled_lora_legal_first",
+            "execution_format": {"output_limit": 1, "legal_action_first": true},
+            "baselines": {"execution": {"initialize_from": "/home/zhanghanyue/grounded_llm/runs/legal_first_1122/training/checkpoint-535280"}},
+            "training": {"epochs": 5, "micro_batch": 2, "gradient_accumulation_steps": 1, "scheduler_total_steps": 250000, "save_steps": 12500, "wait_for_fixed_evaluation": true}
+          }
+        },
+        "labeled_lora_first": {
+          "label": "双向量逐项介绍，最近项第一行 LoRA",
+          "overrides": {
+            "study": "labeled_lora_first",
+            "execution_format": {"output_limit": 1, "legal_action_first": false},
+            "baselines": {"execution": {"initialize_from": "/home/zhanghanyue/grounded_llm/runs/labeled_pair_1122_ddp/new20/checkpoint-535280"}},
+            "training": {"epochs": 5, "micro_batch": 2, "gradient_accumulation_steps": 1, "scheduler_total_steps": 250000, "save_steps": 12500, "wait_for_fixed_evaluation": true}
+          }
+        },
+        "text_lora_3b": {
+          "label": "3B 纯文本 LoRA，Reason 与动作／停止",
+          "overrides": {
+            "study": "text_lora_3b",
+            "model": "Qwen/Qwen2.5-3B-Instruct",
+            "execution_format": {},
+            "training": {"epochs": 5, "scheduler_total_steps": 250000, "micro_batch": 2, "gradient_accumulation_steps": 1},
+            "baselines": {"execution": {"interface": false, "real_map": false}}
+          }
+        },
+        "text_lora_7b": {
+          "label": "7B 纯文本 LoRA，Reason 与动作／停止",
+          "overrides": {
+            "study": "text_lora_7b",
+            "model": "Qwen/Qwen2.5-7B-Instruct",
+            "execution_format": {},
+            "training": {"epochs": 5, "scheduler_total_steps": 250000, "micro_batch": 2, "gradient_accumulation_steps": 1},
+            "baselines": {"execution": {"interface": false, "real_map": false}}
+          }
+        },
+        "b_lora_prefix32": {
+          "label": "小候选 B 阶段二初始化，LoRA 前32排序动作格式",
+          "overrides": {
+            "study": "b_lora_prefix32",
+            "execution_format": {
+              "output_limit": 32
+            },
+            "baselines": {
+              "execution": {
+                "initialize_from": "/ssdwork/zhanghanyue/grounded_llm/runs/b_alignment_20261115/training/B_natural32_full/checkpoint-57259"
+              }
+            }
+          }
         }
       }
     }

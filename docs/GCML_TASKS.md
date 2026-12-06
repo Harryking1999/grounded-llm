@@ -119,11 +119,11 @@ cell 15 的具体示例为 `start_idx=26, goal_idx=1`，节点编号从 0 开始
 
 完整官方副本在忽略目录 `literature_review/gcml_archive/GCML-ff76859b71a2bc2056b50f5e052475351c007f76/`。本次只提取了小批示例，没有重新生成同类题或调用模型：
 
-- [32 节点原图、动作字典和参考路径](../data/raw/gcml_examples/graph32_official_demo.json)。
-- [5 块原始样例](../data/raw/gcml_examples/tiling_10x10_5obj_examples.json)：行 18000–18002。
-- [8 块原始样例](../data/raw/gcml_examples/tiling_order_10x10_8obj_examples.json)：行 18000–18002，包含 notebook 演示题。
-- [积木形状、坐标规则与 664 个动作映射](../data/raw/gcml_examples/tiling_action_catalog.json)。
-- [读取与核验摘要](../data/raw/gcml_examples/inspection_summary.json)：包含数据形状、重复轮廓行号和验证范围。
+- 32 节点原图、动作字典和参考路径（本地 `data/raw/gcml_examples/graph32_official_demo.json`）。
+- 5 块原始样例（本地 `data/raw/gcml_examples/tiling_10x10_5obj_examples.json`）：行 18000–18002。
+- 8 块原始样例（本地 `data/raw/gcml_examples/tiling_order_10x10_8obj_examples.json`）：行 18000–18002，包含 notebook 演示题。
+- 积木形状、坐标规则与 664 个动作映射（本地 `data/raw/gcml_examples/tiling_action_catalog.json`）。
+- 读取与核验摘要（本地 `data/raw/gcml_examples/inspection_summary.json`）：包含数据形状、重复轮廓行号和验证范围。
 
 上述 JSON 与下载数据均为本地忽略产物，不随 Git 文档提交。检查脚本位于 `literature_review/gcml_inspection/extract_examples.py`；它只解析 notebook 的矩阵字面量、读取 HDF5、核验 6 条积木参考轨迹并运行一次图 BFS，不执行 notebook。
 

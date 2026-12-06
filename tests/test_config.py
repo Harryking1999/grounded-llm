@@ -57,3 +57,16 @@ def test_missing_or_ambiguous_condition_does_not_choose_a_default(tmp_path):
     path.write_text(json.dumps(value), encoding='utf-8')
     with pytest.raises(ValueError, match='Duplicate'):
         read_config(str(path) + '#paired_first')
+
+
+def test_hash_in_directory_and_saved_filename(tmp_path):
+    directory = tmp_path / "batch#1"
+    directory.mkdir()
+    matrix = directory / "matrix.json"
+    matrix.write_bytes(MATRIX.read_bytes())
+    expected = read_config(str(MATRIX) + "#paired_shared")
+    assert read_config(str(matrix) + "#paired_shared") == expected
+    assert read_config(directory / "B_paired32.json") == expected
+    saved = directory / "run#1.json"
+    saved.write_text('{"step": 17}', encoding="utf-8")
+    assert read_config(saved) == {"step": 17}

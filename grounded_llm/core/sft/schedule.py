@@ -160,7 +160,9 @@ def validate_resume_contract(saved,config,baseline,allow_horizon_extension=False
         saved=deepcopy(saved)
         saved['config']['training']=dict(new_training)
         saved['config']['baselines'][baseline]=deepcopy(config['baselines'][baseline])
-    recipe=('model','seed','data','map','training','maximum_sequence_tokens')
+    recipe=('model','seed','data','training','maximum_sequence_tokens')
+    missing = object()
     if (saved['baseline']!=baseline or saved['config']['baselines'][baseline]!=config['baselines'][baseline]
+            or saved['config'].get('map',missing)!=config.get('map',missing)
             or any(saved['config'][key]!=config[key] for key in recipe)):
         raise ValueError('Resume training recipe mismatch')

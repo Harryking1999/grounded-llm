@@ -108,7 +108,35 @@
         "llm": "Not evaluated"
       },
       "acceptance": "experiments/new_tasks_qmap/configs/token_swapping/token_alternate_frozen_acceptance.json",
-      "evidence": "experiments/new_tasks_qmap/results/token_swapping/token_alternate_acceptance.json"
+      "evidence": "experiments/new_tasks_qmap/results/token_swapping/token_alternate_acceptance.json",
+      "conditions": {
+        "goal_relative_inverse": {
+          "status": "selected_by_validation",
+          "checkpoint": "tasks/token_swapping/Qmap/checkpoints/token_alternate_goal_relative_6000.pt",
+          "coordinate_frame": "goal_relative",
+          "source_commit": "f4d5fb1e9f3933fdefe766be82507e9873d0f341",
+          "source_run": "/storage/zhangyueLab/wengyixuan/fzz/runs/token_alternate_relative_1129/alternate_relative_inverse",
+          "step": 6000,
+          "config": "experiments/new_tasks_qmap/configs/token_swapping/matrix.json#alternate_relative_inverse",
+          "evidence": "experiments/new_tasks_qmap/results/token_swapping/token_alternate_goal_relative_acceptance.json",
+          "tree": "tasks/token_swapping/data/tree10_alternate.json",
+          "sha256": "0b611dddf9aa35fe2852872718ab7f14e395662157a5141de8d221bfb66c75cd"
+        }
+      }
+    }
+  },
+  "conditions": {
+    "goal_relative_inverse": {
+      "status": "selected_by_validation",
+      "checkpoint": "tasks/token_swapping/Qmap/checkpoints/token_original_goal_relative_6000.pt",
+      "coordinate_frame": "goal_relative",
+      "source_commit": "a21f74ab41a21a3e41c091eb67c6c2a14cf0ac12",
+      "source_run": "/storage/zhangyueLab/wengyixuan/fzz/runs/token_geometry_1129/relative_inverse",
+      "step": 6000,
+      "config": "experiments/new_tasks_qmap/configs/token_swapping/matrix.json#relative_inverse",
+      "evidence": "experiments/new_tasks_qmap/results/token_swapping/token_goal_relative_acceptance.json",
+      "tree": "tasks/token_swapping/data/tree10.json",
+      "sha256": "9b504c5554b72eee37c7df16f1218aee20e7a8e3d5ec490bd90048a6244e88be"
     }
   }
 }

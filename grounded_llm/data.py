@@ -17,6 +17,28 @@ class Dataset:
     q: np.ndarray | None = None
     rms: float | None = None
 
+def validate_node_labels(labels, node_count=None):
+    """labels[physical_node] is its displayed ID; never reindex Q with these IDs."""
+    labels = np.asarray(labels)
+    count = len(labels) if node_count is None else node_count
+    if labels.shape != (count,) or not np.issubdtype(labels.dtype, np.integer) or not np.array_equal(np.sort(labels), np.arange(count)):
+        raise ValueError('Displayed node labels must be a permutation of 0..N-1')
+    return labels
+
+
+def relabel_matrix(matrix, labels):
+    """Present adjacency/distances in display order, keeping physical data intact."""
+    labels = validate_node_labels(labels, len(matrix))
+    inverse = np.argsort(labels)
+    return matrix[np.ix_(inverse, inverse)]
+
+
+def relabel_item(item, labels):
+    """Relabel a question for the external judge, not for vector-table lookup."""
+    labels = validate_node_labels(labels)
+    return {**item, **{key: int(labels[item[key]]) for key in ('u', 'g', 'target') if key in item}}
+
+
 def validate_split(split, node_count, counts=None):
     if set(split) != {'train', 'validation', 'test'}:
         raise ValueError('Split must contain train, validation and test')

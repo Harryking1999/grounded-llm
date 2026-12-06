@@ -41,7 +41,7 @@ def training(args):
         config['map']=first['map']
         key = 'initialize_alignment_from' if alignment_source else 'initialize_from'
         config['baselines']['alignment'][key]=str(source)
-    tokenizer=tokenizer_for(args.model_path)
+    tokenizer=tokenizer_for(args.model_path, config)
     indices_path = getattr(args, 'train_indices', None) or config['data'].get('training_indices')
     subset = None
     if indices_path:
@@ -65,10 +65,16 @@ def training(args):
     config['data'].update(samples_per_epoch=len(data),sequence_dataset_sha256=data.ready['dataset_sha256'],
                           real_steps=int(np.count_nonzero(data.indices >= 0)),
                           batch_unit='real_decision_step')
+    if config.get('map_tokens'):
+        from grounded_llm.tasks.map_token_alignment import MapTokenAlignment, ArrivalQuestions
+        arrivals = ArrivalQuestions(config['data']['arrival_source'], config, tokenizer, 'train')
+        config['data']['ranking_rows_per_epoch'] = len(data)
+        data = MapTokenAlignment(data, arrivals)
+        config['data'].update(samples_per_epoch=len(data), batch_unit='ranking_or_arrival_question')
     prefix = config['relations'].get('prefix_output_prompt', False)
     limited = config['relations'].get('output_limit_by_task', {})
     config['data']['prompt_sha256']=hashlib.sha256(
-        json.dumps([prompt_texts(t, prefix and t in limited) for t in config['data']['tasks']]).encode()).hexdigest()
+        json.dumps([prompt_texts(t, prefix and t in limited, config['relations'].get('legal_action_first', False)) for t in config['data']['tasks']]).encode()).hexdigest()
     if config['relations'].get('nearest_input_limit_by_task'):
         from grounded_llm.tasks.text import section_text
         config['data']['nearest_input_prompt_sha256']=hashlib.sha256(json.dumps([
@@ -192,8 +198,10 @@ def format_probe_indices(data,limit):
 
 def evaluate(args):
     state=json.loads((args.checkpoint/'state.json').read_text());config=state['config']
-    tokenizer=tokenizer_for(args.model_path)
+    tokenizer=tokenizer_for(args.model_path, config)
     subset=np.load(args.data/'special.npy') if args.condition not in ['normal','format_probe','map_off'] and (args.data/'special.npy').exists() else None
+    if config.get('map_tokens') and args.condition == 'renumber':
+        subset = None  # Pair both numberings on exactly the same declared partition.
     data=SequenceRanks(args.data,config,tokenizer,args.partition,subset=subset)
     maximum_candidates=config.get('evaluation',{}).get('maximum_natural_candidates')
     if maximum_candidates is not None:

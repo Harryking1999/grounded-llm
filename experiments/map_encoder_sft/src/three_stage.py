@@ -25,6 +25,14 @@ from experiments.map_sft_baselines.src.multitask_data import Routes
 
 @contextmanager
 def map_disabled(model):
+    if hasattr(model, 'map_off'):
+        original = model.map_off
+        model.map_off = True
+        try:
+            yield
+        finally:
+            model.map_off = original
+        return
     gates = [layer.map_attention.gate for layer in model.conditioned_layers]
     saved = [gate.detach().clone() for gate in gates]
     with torch.no_grad():
@@ -73,9 +81,21 @@ def read_config(args):
     return read_experiment_config(Path(args.config))
 
 
-def tokenizer_for(path):
+def tokenizer_for(path, config=None):
     tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
     if tokenizer.pad_token_id is None:tokenizer.pad_token = tokenizer.eos_token
+    if config and config.get('map_tokens'):
+        markers = ['<|object_ref_start|>', '<|object_ref_end|>']
+        expected = config['map_tokens']['token_ids']
+        if tokenizer.encode(''.join(markers), add_special_tokens=False) != expected:
+            raise ValueError('Tokenizer does not have the expected two reserved map positions')
+        tokenizer.map_token_suffix = '\n' + ''.join(markers)
+        if config['map_tokens'].get('labeled_tokens'):
+            from grounded_llm.tasks.text import section_text
+            if config['map_tokens'].get('a_only'):
+                raise ValueError('The two labeled map summaries require both A and B')
+            template = section_text('blocks', '双向量地图提示（阶段二、三共用）')
+            tokenizer.map_token_suffix = '\n' + template.format(tokA=markers[0], tokB=markers[1])
     return tokenizer
 
 

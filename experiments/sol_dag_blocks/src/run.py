@@ -10,7 +10,10 @@ import random
 import subprocess
 import sys
 import time
-from tasks import CONFIG, ROOT, TASKS
+if __package__:
+    from .tasks import CONFIG, ROOT, TASKS
+else:
+    from tasks import CONFIG, ROOT, TASKS
 
 LEGACY = ROOT / "experiments/gcml_counterexamples/src"
 sys.path.append(str(LEGACY))

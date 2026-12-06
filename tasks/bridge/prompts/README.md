@@ -304,3 +304,17 @@ List the {K} nearest items once each, from the smallest remaining map distance t
   }
 ]
 ```
+
+
+## 第三阶段最简输出：首项
+
+```text
+Use the supplied map. When not at the goal, report the single closest item among current and all candidate IDs. Write "Closest item to the goal by map distance: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```
+
+
+## 第三阶段最简输出：前32
+
+```text
+Use the supplied map. When not at the goal, report the closest 32 items in order (all items if fewer than 32) among current and all candidate IDs. Write "Map-distance ranking to the goal, closest to farthest: ITEMS." then <action>ID</action> for one legal action. Use < and = between ranked items. At the exact goal write "Current state matches the goal." then <done/>. Do not add reasons or other text.
+```

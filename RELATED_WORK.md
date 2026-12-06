@@ -1,8 +1,16 @@
-# Related Work
+# 相关工作
 
-目前关注：**显式地图如何提供状态与动作后果，以及 LLM 如何据此规划。**
+本文考察为任务关系学习专用表示的效率，以及语言模型复用独立认知模块的条件。人类功能分工提供动机，地图模型给出关系表示和决策机制，接入外部模型的工作提供接口参照。这些证据各自回答不同层次的问题。[研究简述](docs/RESEARCH_BRIEF.md)
 
-## 1. 预测性地图：用未来访问结构表示当前状态
+## 语言与非语言任务的功能分工
+
+**Functional specificity for high-level linguistic processing in the human brain**（Evelina Fedorenko、Michael K. Behr、Nancy Kanwisher，*PNAS*，2011）。作者在个体内定位语言响应区域，再测算术、工作记忆、认知控制和音乐等任务中的反应，发现高层语言加工有功能选择性。这启发我们在工程模型中分别考察语言交互和任务求解。采用何种模块、两者如何通信，仍由模型对照检验。[论文](https://doi.org/10.1073/pnas.1112937108)
+
+## 认知地图如何组织任务关系
+
+**A map of abstract relational knowledge in the human hippocampal–entorhinal cortex**（Mona M. Garvert、Raymond J. Dolan、Timothy E. J. Behrens，*eLife*，2017）。参与者接触由图上随机游走生成的物体序列，后续 fMRI 反应体现了物体间的抽象关系。它为研究非空间任务的关系地图提供动机。将操作步数或成本作为逻辑距离，是本项目需要逐任务验证的建模选择。[论文](https://doi.org/10.7554/eLife.17086)
+
+### 预测性地图与目标变化
 
 **The hippocampus as a predictive map**
 
@@ -18,9 +26,9 @@ Kimberly L. Stachenfeld、Matthew M. Botvinick、Samuel J. Gershman，*Nature Ne
 
 **证据与边界。** 论文主要提出计算模型，并模拟方向偏好、障碍物及非空间图社区等既有神经实验现象；这些吻合支持预测性表征的解释，SR 中的“未来”依赖所用策略、转移概率和时间折扣，作者也指出，换奖励后最优策略可能改变，旧 SR 算出的价值仍基于原策略，需要随新行为更新。
 
-**对我们的参考。** 积木棋盘即使当前图案不同，也可能因后续可达结构相近而值得采用相近表示；即使都能清空，中间路径及其权重不同，SR 也未必相近。这为检查地图是否捕捉多步后果提供理论线索。当前积木 Q-map 则直接学习跨目标的最短步数与不可达关系，既没有估计固定策略下的未来访问次数，也没有实现论文的 SR；两者的联系是研究假设。
+**与本项目的关系。** 可以用多步后果检查两个外观不同的积木状态是否值得采用相近表示。旧积木 Qmap 学习跨目标的最短步数与不可达关系。SR 则依赖给定策略下的折扣访问分布。两种表示对换目标和换策略的预测可以分别检验。
 
-## 2. GCML：用认知地图生成面向目标的轨迹
+### 从地图生成面向目标的轨迹
 
 **Neural sampling from cognitive maps enables goal-directed imagination and planning**
 
@@ -34,9 +42,11 @@ Hui Lin、Yukun Yang、Rong Zhao、Giovanni Pezzulo、Wolfgang Maass，*Nature M
 
 *首图展示二维地图、动作读出和不同噪声下的想象轨迹。图源：Lin 等，Fig. 1；从原 PDF 提取，图内内容未改动，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。*
 
-**对我们的参考。** Q/V 的转移学习是 Step 1 的直接起点；图寻路和积木也提供了可计算状态、合法动作与目标的任务。当前要检验的是：显式地图提供当前状态、候选动作后果和目标关系后，LLM 能否利用这些信息规划。论文的地图规划成功不直接等于这一接口有效。
+**与本项目的关系。** GCML 的 Q/V 转移学习启发了早期寻路与积木实验。当前研究进一步区分地图自身能否组织关系、程序能否沿地图贪心到达，以及语言模型能否利用地图。比较采样与贪心时，需要注明监督、真实后继和尝试预算。[项目中的 GCML 任务来源](docs/GCML_TASKS.md)
 
-## 3. 汉诺塔：已有状态表征会在生成过程中退化
+## 状态表示、语言读取与规划
+
+### 汉诺塔中的状态保持与使用
 
 **Transformers Struggle to Use Their Emergent World Models: Revisiting the Tower of Hanoi, and the Illusion of Thinking**
 
@@ -50,9 +60,9 @@ Devin Pereira、Willem Zuidema，arXiv 预印本，2026。
 
 *首图区分整塔搬运与起终点均分散的任务；它是任务示意，状态退化与注入结果见正文第 5 节。图源：Pereira、Zuidema，Fig. 1；从原 PDF 提取，图内内容未改动，[CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)。*
 
-**对我们的参考。** 可作为“让状态信息在推理中持续可用”的动机：问题可能出在已有表征的保持和使用。其外部跟踪状态的机制与我们的方向相关，也支持把状态读取、表征保持和动作选择分开评测。
+**与本项目的关系。** 可解码的状态在长生成中退化，使“有表示”“能持续读取”和“能据此行动”成为三个可分辨的问题。本项目每步由环境刷新状态，因而需要独立评估关系读出和连续执行。自主状态维护还需要另设条件。
 
-## 4. RAP：将推理显式视为基于世界模型的规划
+### 用语言模型预测后继并搜索
 
 **Reasoning with Language Model is Planning with World Model**
 
@@ -66,9 +76,11 @@ Shibo Hao 等，*EMNLP*，2023。
 
 *首图对比直接生成推理链与基于 world state、reward 和搜索的 RAP。图源：Hao 等，Fig. 1；从 [EMNLP 正式论文 PDF](https://aclanthology.org/2023.emnlp-main.507.pdf) 提取，图内内容未改动，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。*
 
-**对我们的参考。** RAP 主要让 LLM 自身充当 world model；我们当前探索的是由显式 external cognitive map／roadmap 向 LLM 提供状态与动作后果。
+**与本项目的关系。** RAP 用 LLM 模拟动作后果，并让搜索比较路径。本项目由环境提供真实后继，地图提供关系表示，语言模型读出并选择动作。比较两者时应逐项注明转移来源、搜索预算和反馈次数。
 
-## 5. WorMI：检索多个领域模型，通过两级 attention 接入冻结 LLM
+## 模块化学习与通用接口
+
+### WorMI 的领域模型检索与融合
 
 **World Model Implanting for Test-time Adaptation of Embodied Agents**
 
@@ -76,4 +88,6 @@ Minjong Yoo、Jinwoo Jang、Sihyung Yoon、Honguk Woo，*ICML*，2025。
 
 [论文](https://proceedings.mlr.press/v267/yoo25a.html) · [代码](https://github.com/mjyoo2/WorMI) · [带原图的精读分享报告](docs/WORMI_READING_REPORT.md)
 
-WorMI 将已见领域轨迹训练出的 Llama-1B 模型检索并接入冻结 Llama-3B。公开实现先在同一 token 位置融合多个 WM，再通过跨 token attention 注入主模型，在 benchmark 内留出任务／场景上取得收益。它为我们的 cross-attention 接口提供结构参考，但其隐式领域知识不同于显式地图；结果尚未分离状态估计、转移预测和规划各自的贡献。精读报告详述数据来源、两级数据流、层配置、实验及实现差异。
+WorMI 将已见领域轨迹训练出的 Llama-1B 模型检索并接入冻结 Llama-3B。公开实现先在同一 token 位置融合多个 WM，再通过跨 token attention 注入主模型，在 benchmark 内留出任务／场景上取得收益。该架构为直连 CrossAtt 提供接口设计参考。WorMI 检索的是隐式领域知识，本文考察的是显式状态关系能否跨任务复用。WorMI 的留出结果尚未分离状态估计、转移预测和规划的各自贡献。精读报告给出数据来源、两级数据流和层配置。
+
+本项目将接口复用落实为可检验的问题。各任务分别建图，固定共享 Encoder、投影、语言底座与格式 LoRA，接入新图后，模型还能判断目标、选择合法动作并正确停止吗？固定接口换图、直接地图贪心和匹配输入信息的文字工具，是区分地图质量、接口复用和语言贡献的三个对照。[三阶段与换图结果](experiments/map_encoder_sft/results/three_stage_report.md)

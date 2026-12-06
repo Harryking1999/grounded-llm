@@ -90,12 +90,15 @@ class TokenCorpus:
         np.put_along_axis(goal,relative,source,axis=1)
         return rank(goal)
 
-    def distance(self,source,goal,reverse=False):
+    def relative_ids(self,source,goal):
         source,goal=np.broadcast_arrays(source,goal)
         s,g=self.states[source],self.states[goal]
         inverse=np.argsort(g,axis=-1)
         relative=np.take_along_axis(inverse,s,axis=-1)
-        return np.asarray(self.distances[rank(relative)],dtype=np.float32)
+        return rank(relative)
+
+    def distance(self,source,goal,reverse=False):
+        return np.asarray(self.distances[self.relative_ids(source, goal)],dtype=np.float32)
 
     def baseline(self,source,goal):
         source,goal=np.broadcast_arrays(source,goal)

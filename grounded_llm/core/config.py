@@ -47,19 +47,28 @@ def matrix_conditions(matrix):
 
 
 def _select(path, root):
-    filename, _, condition_name = str(path).partition('#')
-    path = Path(filename)
-    path = (path if path.is_absolute() else Path(root) / path).resolve()
-    if not path.is_file() and not condition_name and path.suffix == '.json':
-        matrix_path = path.with_name('matrix.json')
+    root = Path(root)
+    requested = str(path)
+    path = root / requested
+    condition_name = ""
+    # A real serialized file wins, including paths with a literal '#' in them.
+    if not path.is_file():
+        filename, marker, name = requested.rpartition("#")
+        if marker and "/" not in name and "\\" not in name:
+            path, condition_name = root / filename, name
+    path = path.resolve()
+    config = None
+    if not path.is_file() and not condition_name and path.suffix == ".json":
+        matrix_path = path.with_name("matrix.json")
         if matrix_path.is_file():
             matrix = _read(matrix_path)
-            if matrix.get('config_matrix') == 1:
-                names = {alias for _, name, _, condition in matrix_conditions(matrix)
-                         for alias in [name, *condition.get('legacy_names', [])]}
-                if path.stem in names:
-                    condition_name, path = path.stem, matrix_path
-    config = _read(path)
+            if matrix.get("config_matrix") == 1:
+                aliases = {alias for _, name, _, condition in matrix_conditions(matrix)
+                           for alias in (name, *condition.get("legacy_names", ()))}
+                if path.stem in aliases:
+                    path, condition_name, config = matrix_path, path.stem, matrix
+    if config is None:
+        config = _read(path)
     if config.get('config_matrix') == 1:
         entries = list(matrix_conditions(config))
         selected = next((entry for entry in entries
@@ -67,8 +76,17 @@ def _select(path, root):
         if selected is None:
             choices = ', '.join(entry[1] for entry in entries)
             raise ValueError(f'Select {path.name}#condition; available: {choices}')
-        _, _, group, condition = selected
-        config = merge(group['base'], condition['overrides'])
+        _, name, group, condition = selected
+        lineage = [condition]
+        seen = {name}
+        while parent := lineage[-1].get('extends'):
+            if parent in seen or parent not in group['conditions']:
+                raise ValueError(f'Invalid parent condition {parent} for {name}')
+            seen.add(parent)
+            lineage.append(group['conditions'][parent])
+        config = group['base']
+        for ancestor in reversed(lineage):
+            config = merge(config, ancestor['overrides'])
     elif condition_name:
         raise ValueError(f'Named conditions require a matrix: {path}')
     return (path, condition_name), config

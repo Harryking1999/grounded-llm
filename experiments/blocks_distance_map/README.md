@@ -14,7 +14,7 @@
 | 完整状态图与清空距离索引 | [full_graph_data.py](src/full_graph_data.py)、[symbolic_graph.py](src/symbolic_graph.py)、[clear_distance_index.py](src/clear_distance_index.py) |
 | 联合训练与采样 | [full_graph_run.py](src/full_graph_run.py)、[full_graph_sampling.py](src/full_graph_sampling.py)、[broad_sampling.py](src/broad_sampling.py) |
 | 固定题集评测 | [blocks12_eval.py](src/blocks12_eval.py)、[1000题](../../tasks/blocks/data/clear1000.json) |
-| 本地运行定位 | [runtime 索引](../../runs/qmap_dual_20261018/current_qmap_runtime.json)（Git 外；运行时再核对） |
+| 本地运行定位 | runtime 索引（本地 `runs/qmap_dual_20261018/current_qmap_runtime.json`）（Git 外；运行时再核对） |
 
 运行条件由正式配置、产物中的 `config.json` 和源码版本共同确定。
 

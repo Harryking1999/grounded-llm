@@ -1,22 +1,12 @@
-# 地图编码器与 LLM 读取
+# 地图接口、语言训练与评测
 
-当前主线分开训练和评价两件事：Encoder 保留地图关系，LLM 读取这些关系并用于行动。环境提供真实状态和合法候选，候选向量与动作编号始终对应。
+| 比较 | 条件与实现 | 结果 |
+|---|---|---|
+| 主实验一 · 六任务全参 SFT | 直连真假图与三个尺寸纯文本。[六任务配置](configs/relation_parallel_20261112/README.md#six-task) · [训练与执行](src/execution_sft.py) | [开发曲线、独立终测与证据位置](results/six_task_sft.md) |
+| 主实验二 · 冻结底座的双向量接口 | [三阶段设计](THREE_STAGE_DESIGN.md) · [训练范围](configs/relation_parallel_20261112/README.md#训练数据范围对照) | [旧图逐任务结果与选点](results/three_stage_report.md) · [架构与示例](results/two_vector_architecture.md) |
+| 文字排序工具 | 单步输出排序中的动作编号，环境判断到达。[训练和评测](src/text_tool_sft.py) · [逐回合协议](src/text_tool_protocol.py) | [文字工具与地图对照](../../docs/experiment_guide/03-maps-and-tools.md#tool) |
 
-| 内容 | 入口 |
-|---|---|
-| 当前设计、监督与比较逻辑 | [分阶段设计](THREE_STAGE_DESIGN.md) |
-| 正式实验条件与参数 | [五任务关系读取与阶段二对照](configs/relation_parallel_20261112/README.md) |
-| 拟合、泛化、多候选读取与连续执行结果 | [实验报告](results/three_stage_report.md) |
-| 进度与工作顺序 | [项目状态](../../docs/PROJECT_STATUS_AND_TODO.md) |
-| 地图本身的质量与适用范围 | [Qmap 结果](../../tasks/QMAP_INVENTORY.md) |
-
-## 当前保留的条件
-
-阶段一比较原结构 A 与逐坐标共享结构 B，采用本批五任务对称 L∞ 地图；配对、共同编码使用相同数据和坐标增强。四组 B 已完成，原结构 A 的终点比较待补。
-
-阶段二六组比较只选首位、两项比较和前 32 项输出，继承的是旧阶段一 Encoder 和匹配地图。当前阶段一的 B 尚未接入本批训练。原排序模型的连续执行对照也使用旧权重。另有 Qmap 先筛出最近 32 候选的补充组，尚无固定评测结果，见[配置说明](configs/relation_parallel_20261112/README.md)。
-
-早期真实地图／新点集诊断、前 32 项四组与当前六组是不同实验批次。复现时从各自配置和数据清单进入，不混用地图、Encoder 或训练预算。
+新版地图交接、主实验二待定的留出范围和资源安排见[项目状态](../../docs/PROJECT_STATUS_AND_TODO.md)。
 
 ## 实现入口
 
@@ -31,17 +21,11 @@
 | 阶段二训练、队列与评测 | [sequence_ranking.py](src/sequence_ranking.py)、[sequence_queue.py](src/sequence_queue.py)、[sequence_eval_worker.py](src/sequence_eval_worker.py) |
 | 连续执行与题面／停止／关图对照 | [ranking_rollout.py](src/ranking_rollout.py)、[execution_factorial.py](src/execution_factorial.py) |
 
-数据变换由任务层提供，模型装配、组批与更新复用 `grounded_llm/core/sft/`。一次性跨机调度脚本与 PID 保存在 Git 外 runtime。
+训练接口按阶段使用 [A/B 读出](../../grounded_llm/core/reader/map_heads.py)、[双向量写入](../../grounded_llm/core/reader/map_tokens.py)、[执行格式与裁判解析](../../grounded_llm/tasks/execution_format.py)和[公共 SFT 循环](../../grounded_llm/core/sft/training.py)。各条件共用数据结构，地图版本与候选编号由当批数据清单确定。
 
-## 已结束的比较与复用条件
+## 历史协议与结果
 
-| 批次 | 材料 |
-|---|---|
-| 原端到端编码、全参／冻结、地址／内容比较 | [原设计](archive/DESIGN.md)、[原结果](archive/results/report.md)、[原数据配置](configs/five_task_50k.json) |
-| 八组初始阶段一与完整列表排序 | [初始协议](archive/THREE_STAGE_INITIAL.md)；结果摘要仍在 `results/` |
-| 前 32 项四组诊断 | [diagnostic48](configs/diagnostic48_20261111/README.md) |
-| 真实地图与新点集诊断 | [真实地图](configs/unified_distance_20261112/README.md)、[新点集](configs/geometry_20261112/README.md) |
-
-## 运行产物与恢复
-
-当前批次使用 028 与 4090 各项目目录内的 `runs/relation_parallel_20261112/`。028 保存训练和完整恢复状态，4090 评测后回传答卷与指标。连接、存储根目录及历史归档位置只查[机器手册](../../DEVELOPMENT_MACHINES.md)。具体配置、输出目录和恢复点以 runtime 记录为准。
+- [八任务联合 SFT 与六任务配对 B](archive/joint_sft.md)
+- [五任务关系读出与执行协议](archive/reader_conditions_20261112.md) · [五任务 Encoder 设计](archive/five_task_reader_design.md) · [早期三阶段方案](archive/THREE_STAGE_INITIAL.md)
+- [原端到端设计](archive/DESIGN.md) · [原始结果](archive/results/report.md)
+- [前 32 项诊断](configs/diagnostic48_20261111/README.md) · [真实地图读取](configs/unified_distance_20261112/README.md) · [新点集](configs/geometry_20261112/README.md)

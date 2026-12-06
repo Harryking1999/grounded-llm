@@ -60,10 +60,11 @@ def distance_strata(values):
 
 
 class QCache:
-    def __init__(self,model,corpus,device,max_table_bytes=4*1024**3):
+    def __init__(self,model,corpus,device,max_table_bytes=4*1024**3, coordinate_frame='absolute'):
         self.model,self.corpus,self.device=model,corpus,device
         self.cache={};self.table=None;self.present=None;self.max_table_bytes=max_table_bytes
         self.table_checked=False
+        self.coordinate_frame = coordinate_frame
 
     @torch.no_grad()
     def q(self,ids):
@@ -86,9 +87,16 @@ class QCache:
         return torch.stack([self.cache[int(i)] for i in flat]).reshape(*ids.shape,-1)
 
     @torch.no_grad()
-    def scores(self,source,goal):
+    def pair_vectors(self,source,goal):
         source,goal=np.broadcast_arrays(source,goal)
-        return self.model.distance(self.q(source),self.q(goal)).cpu().numpy()
+        if self.coordinate_frame == 'goal_relative':
+            source = self.corpus.relative_ids(source, goal)
+            goal = np.zeros_like(source)
+        return self.q(source), self.q(goal)
+
+    @torch.no_grad()
+    def scores(self,source,goal):
+        return self.model.distance(*self.pair_vectors(source,goal)).cpu().numpy()
 
 
 def safe_scores(cache,children,goals):
@@ -333,7 +341,8 @@ def planning_ids(corpus,rows,truth,count,rng,distance_bins=None):
 
 @torch.no_grad()
 def evaluate(model,corpus,data,config,cohorts=None,exposure=None,planning=True,threshold=None):
-    model.eval(); cache=QCache(model,corpus,next(model.parameters()).device)
+    model.eval(); cache=QCache(model,corpus,next(model.parameters()).device,
+                               coordinate_frame=config.get('coordinate_frame','absolute'))
     names=cohorts or [key[6:] for key in data if key.startswith('tasks_') and key!='tasks_train']
     predictions={name:cache.scores(data['tasks_'+name][:,0],data['tasks_'+name][:,1]) for name in names}
     if threshold is None:
@@ -394,7 +403,8 @@ def evaluate(model,corpus,data,config,cohorts=None,exposure=None,planning=True,t
         if reach:
             result['reachability_loss']=float(arithmetic_reachability_loss(torch.as_tensor(pred),
                 torch.as_tensor(truth),reach['threshold'],reach['temperature']))
-        result['coordinate_statistics']=coordinate_statistics(cache.q(rows[:,0]).cpu().numpy(),cache.q(rows[:,1]).cpu().numpy(),
+        source_vectors, goal_vectors = cache.pair_vectors(rows[:,0], rows[:,1])
+        result['coordinate_statistics']=coordinate_statistics(source_vectors.cpu().numpy(),goal_vectors.cpu().numpy(),
             truth,pred,model.cap,getattr(model,'output_activation','sigmoid'))
         if 'solution_paths_'+name in data:
             from .solution_structure import path_metrics
@@ -451,10 +461,16 @@ def main():
         from .solution_structure import prepare as prepare_structure
         corpus,data,_=prepare_structure(config,args.run/'data')
     else:
-        corpus,data,_=load(config,args.run/'data')
-    model=StateEncoder(input_dim=saved['input_dim'],**config['model']).to(args.device)
+        reference = (Path(config['data']['prepared_from']) if config.get('coordinate_frame') == 'goal_relative'
+                     and config['task'] == 'token_swapping' else args.run/'data')
+        corpus,data,_=load(config,reference)
+    encoder = StateEncoder
+    if config['task'] == 'token_swapping':
+        from grounded_llm.tasks.token_swapping.qmap import TokenEncoder
+        encoder = TokenEncoder
+    model=encoder(input_dim=saved['input_dim'],**config['model']).to(args.device)
     model.load_state_dict(saved['model']); model.requires_grad_(False)
-    result=evaluate(model,corpus,data,config,cohorts=args.cohorts,exposure=saved['exposure'])
+    result=evaluate(model,corpus,data,config,cohorts=args.cohorts,exposure=saved.get('exposure'))
     atomic_json(args.out,dict(checkpoint=str(args.checkpoint),step=saved['step'],source_commit=saved['source_commit'],
                              evaluation_override=dict(planning_distance_bins=args.planning_distance_bins),metrics=result))
     print(json.dumps(dict(step=saved['step'],cohorts={name:row['planning']['q']['success_rate'] for name,row in result['cohorts'].items()})),flush=True)

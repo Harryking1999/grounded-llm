@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from .blocks12_eval import trace
+from grounded_llm.artifacts import read_json
 from grounded_llm.core.config import read_config
 from grounded_llm.tasks.blocks.oracle import DistanceOracle, successors
 from .tree_supervision_eval import QScorer
@@ -161,8 +162,8 @@ def evaluate_rows(rows, scorer, oracle):
 
 def run(config, checkpoint, out, device, source_commit):
     torch.set_num_threads(2)
-    baseline = read_config(Path(config["baseline_cases"]))["rows"]
-    roots = read_config(Path(config["graph_data"]) / "roots.json")
+    baseline = read_json(config["baseline_cases"])["rows"]
+    roots = read_json(Path(config["graph_data"]) / "roots.json")
     oracle = DistanceOracle(cache_limit=config["evaluation"]["oracle_cache_limit"],
                             seconds=config["evaluation"]["oracle_seconds"])
     scorer = QScorer(checkpoint, device)

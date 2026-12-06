@@ -182,3 +182,22 @@ def test_legacy_pickled_trajectory_loads_through_old_module_names(tmp_path):
     assert isinstance(loaded['map'], MapBatch)
     assert isinstance(loaded['encoded'], EncodedTrajectory)
     assert loaded['encoded'].labels == [-100, 3]
+
+
+def test_registry_reencoding_uses_the_readers_query_frame():
+    from grounded_llm.core.reader.memory import q_map_batch
+    from grounded_llm.tasks.state_graph_sft import Step
+    from grounded_llm.tasks.unified_relations import matched_step
+
+    class RelativeReader:
+        def query_vectors(self, states, goal):
+            assert states == [5, 7, 3, 6] and goal == 7
+            return torch.tensor([[float(x - goal)] for x in states])
+
+    step = Step(5, 7, ("a", "b"), (3, 6), (), 0.0, (), q_map_batch(torch.zeros(4, 1)), "")
+    row = {"task": "token_swapping", "evaluation_map": "tree"}
+    registry = {"maps": {"tree": {"checkpoint": "frozen.pt", "metric": "linf"}}}
+    with patch("grounded_llm.tasks.unified_relations.reader_for", return_value=RelativeReader()):
+        encoded = matched_step(step, row, registry)
+    assert encoded.candidate_map_distances == (4.0, 1.0)
+    assert encoded.map_minimal_candidates == (2,)

@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import random
 
-from experiments.sol_dag_blocks.src.tasks import BlocksTask
+from grounded_llm.tasks.blocks.variants import BlocksTask
 import grounded_llm.tasks.blocks.rules as blocks
 from .difficulty import blocks_case, harder_prompt
 from grounded_llm.tasks.text import ROOT, judge

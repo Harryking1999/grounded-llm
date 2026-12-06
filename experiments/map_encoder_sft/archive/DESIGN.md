@@ -99,7 +99,7 @@ flowchart TD
 
 冻结组保留穿过主干的反向传播，encoder 可以正常学习。沿用原门控零初始化：第一步先更新门控，门控打开后梯度进入地图读取与 encoder。角色／编号 embedding 同时供 encoder 和地址 K 使用，属于可训练参数。
 
-批量、卡数与训练顺序读取[配置](../configs/five_task_50k.json)，恢复方法见[README](../README.md#运行产物与恢复)。
+批量、卡数与训练顺序读取[配置](../configs/five_task_50k.json)，恢复方法见[机器手册](../../../DEVELOPMENT_MACHINES.md#文件迁移与恢复)。
 
 每个文字 token 只读取所属时间步的地图快照；训练虽然把整条轨迹组 batch，encoder 和 cross-attention 均隔离未来快照。语言自注意力保留正常的因果历史。候选重编号同步作用于动作菜单、向量对应关系和监督。
 

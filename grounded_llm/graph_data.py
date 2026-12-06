@@ -1,2 +1,2 @@
-"""Compatibility exports; see MODULES.md for authority."""
-from .data import make_split, examples
+"""Compatibility exports for the frozen graph pilots."""
+from .data import examples, make_split, relabel_item, relabel_matrix, validate_node_labels

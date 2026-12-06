@@ -5,7 +5,7 @@ import json
 import random
 
 from experiments.qwen_path_blocks.src.prepare_path_suite import regular_connected_graph, shortest
-from experiments.sol_dag_blocks.src.tasks import BlocksTask
+from grounded_llm.tasks.blocks.variants import BlocksTask
 from . import cube3, hanoi, sliding
 from .prepare import make_hanoi
 from grounded_llm.tasks.text import ROOT, prompt, section_text, judge

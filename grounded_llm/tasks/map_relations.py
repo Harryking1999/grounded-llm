@@ -37,6 +37,15 @@ def state_key(row, step):
 
 
 def load_steps(path, row):
+    if row.get("certified_step_cache"):
+        from .execution_format import read_certified_steps
+        return read_certified_steps(Path(path) / 'trajectories' / row['prepared_file'])
+    if "rush_scene" in row:
+        from .rush_hour.scoped_routes import route_steps
+        return route_steps(Path(path).parent, row)
+    if "exercise_graph" in row:
+        from .exercise_graph import graph_steps
+        return graph_steps(Path(path).parent, row)
     overrides = vector_overrides(Path(path).resolve())
     if overrides is not None:
         from .unified_relations import load_unified_steps

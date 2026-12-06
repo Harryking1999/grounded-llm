@@ -8,13 +8,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from grounded_llm.core.files import file_sha256 as digest
 from grounded_llm.tasks.geometric_relations import geometry_step
 from .diagnostic_queue import read, write
-
-
-def digest(path):
-    with Path(path).open('rb') as f:
-        return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
 def draw(pool, n, rng):

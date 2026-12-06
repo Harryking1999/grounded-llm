@@ -11,6 +11,7 @@ import json
 import numpy as np
 import torch
 
+from grounded_llm.core.qmap.reader import query_vectors
 from grounded_llm.core.reader.memory import q_map_batch
 from grounded_llm.core.reader.numbering import numbered_step
 from grounded_llm.core.sft.types import Demonstration, SupervisedTurn
@@ -202,8 +203,7 @@ class StateTask:
     def make_step(self, state, goal):
         candidates = list(self.transitions(state))
         states = [state,goal,*[c[1] for c in candidates]]
-        vectors = (self.reader.query_vectors(states, goal) if self.task in ('blocks', 'cube2', 'puzzle8')
-                   else self.reader.encode(states)).cpu()
+        vectors = query_vectors(self.reader, states, goal).cpu()
         scores = self.reader.distance(vectors,vectors[1]).cpu().numpy()
         totals = np.asarray([c[2] for c in candidates])+scores[2:]
         optimal = np.flatnonzero(np.isclose(totals,totals.min())).tolist() if len(totals) else []

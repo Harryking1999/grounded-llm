@@ -6,7 +6,7 @@ from pathlib import Path
 import random
 
 from .artifacts import read_json, read_jsonl, write_json
-from experiments.sol_dag_blocks.src.tasks import BlocksTask
+from grounded_llm.tasks.blocks.variants import BlocksTask
 
 
 def resolve_blocks_config(raw, root):

@@ -445,4 +445,4 @@ map 的非零步任务各 6 套编号，初始即目标各 1 套，最终 test �
 - [最终诊断验收](../../../results/final_diagnostic_acceptance.json)：地图反序 reference 配对与前 1–3 步保护的完整核验。
 - [前缀分析](../../../results/safe_prefix_analysis.json)：早期保护后的任务完成、最短路及目标分层计数。
 - [图表说明](figures/README.md)、[最终逐步证据](../../../results/final_trajectory_step_analysis.json)和[一步参照](../../../results/learning_curve_baselines.json)：学习曲线及最终轨迹图的计数、分母与重绘入口。
-- [排序评分诊断](../../../results/archive/blocks_ranking_diagnostics.md)：同一轮数据的三种排序评分口径，单独归档。
+- 排序评分诊断（本地 `experiments/flamingo_map_reader/results/archive/blocks_ranking_diagnostics.md`）：同一轮数据的三种排序评分口径，单独归档。

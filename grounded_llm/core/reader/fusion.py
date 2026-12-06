@@ -111,7 +111,7 @@ class GatedMapCrossAttention(nn.Module):
         )
         read = read.transpose(1, 2).reshape(batch_size, text_length, -1)
         read = self.to_output(read)
-        return hidden + torch.tanh(self.gate) * read
+        return hidden + torch.tanh(self.gate).reshape(()) * read
 
 
 class ConditionedDecoderLayer(nn.Module):
@@ -240,7 +240,7 @@ class MapReader(nn.Module):
 
     @contextmanager
     def conditioned(self, batch: MapBatch | MapTimeline,
-                    generated_suffix: bool = False) -> Iterator[None]:
+                    generated_suffix: bool = False, input_ids=None) -> Iterator[None]:
         if getattr(self.base_model, "is_gradient_checkpointing", False):
             raise RuntimeError("gradient checkpointing needs map conditioning during backward")
         if isinstance(batch, MapTimeline):
@@ -276,43 +276,45 @@ class MapReader(nn.Module):
                 layer.condition(None, None)
 
     def forward(self, map_batch: MapBatch | MapTimeline, **model_inputs):
-        sample_weights = model_inputs.pop('sample_weights', None)
+        with self.conditioned(map_batch, input_ids=model_inputs.get('input_ids')):
+            return self.language_forward(**model_inputs)
+
+    def language_forward(self, *, sample_weights=None, **model_inputs):
         if sample_weights is not None and not self.sequence_mean_loss:
             raise ValueError('Sample weights require sequence-mean loss')
-        with self.conditioned(map_batch):
-            if self.loss_chunk_tokens and self.training and "labels" in model_inputs:
-                from transformers.modeling_outputs import CausalLMOutputWithPast
-                labels = model_inputs.pop("labels")[:, 1:]
-                outputs = self.base_model.model(**model_inputs)
-                selected = labels != -100
-                hidden = outputs.last_hidden_state[:, :-1][selected]
-                targets = labels[selected]
-                if not len(targets):
-                    raise ValueError("Batch has no supervised next-token targets")
-                weights = None
-                if self.sequence_mean_loss:
-                    counts = selected.sum(dim=1)
-                    if bool((counts == 0).any()):
-                        raise ValueError("Sequence-mean loss requires supervision in every example")
-                    per_sample = torch.ones_like(counts,dtype=torch.float32) if sample_weights is None else sample_weights.float()
-                    if per_sample.shape != counts.shape or not torch.isfinite(per_sample).all() or (per_sample < 0).any():
-                        raise ValueError('Invalid sample loss weights')
-                    weights = (per_sample / (len(counts) * counts.float()))[:, None].expand_as(labels)[selected]
-                def token_loss(features, target, weight):
-                    if weight is not None:
-                        return (F.cross_entropy(self.base_model.lm_head(features).float(), target,
-                                                reduction="none") * weight).sum()
-                    return F.cross_entropy(self.base_model.lm_head(features).float(), target, reduction="sum")
-                chunks = hidden.split(self.loss_chunk_tokens)
-                weight_chunks = weights.split(self.loss_chunk_tokens) if weights is not None else [None] * len(chunks)
-                losses = [checkpoint(token_loss, features, target, weight, use_reentrant=False)
-                          for features, target, weight in zip(chunks, targets.split(self.loss_chunk_tokens), weight_chunks)]
-                loss = torch.stack(losses).sum()
-                return CausalLMOutputWithPast(loss=loss if self.sequence_mean_loss else loss / len(targets))
-            return self.base_model(**model_inputs)
+        if self.loss_chunk_tokens and self.training and "labels" in model_inputs:
+            from transformers.modeling_outputs import CausalLMOutputWithPast
+            labels = model_inputs.pop("labels")[:, 1:]
+            outputs = self.base_model.model(**model_inputs)
+            selected = labels != -100
+            hidden = outputs.last_hidden_state[:, :-1][selected]
+            targets = labels[selected]
+            if not len(targets):
+                raise ValueError("Batch has no supervised next-token targets")
+            weights = None
+            if self.sequence_mean_loss:
+                counts = selected.sum(dim=1)
+                if bool((counts == 0).any()):
+                    raise ValueError("Sequence-mean loss requires supervision in every example")
+                per_sample = torch.ones_like(counts,dtype=torch.float32) if sample_weights is None else sample_weights.float()
+                if per_sample.shape != counts.shape or not torch.isfinite(per_sample).all() or (per_sample < 0).any():
+                    raise ValueError('Invalid sample loss weights')
+                weights = (per_sample / (len(counts) * counts.float()))[:, None].expand_as(labels)[selected]
+            def token_loss(features, target, weight):
+                if weight is not None:
+                    return (F.cross_entropy(self.base_model.lm_head(features).float(), target,
+                                            reduction="none") * weight).sum()
+                return F.cross_entropy(self.base_model.lm_head(features).float(), target, reduction="sum")
+            chunks = hidden.split(self.loss_chunk_tokens)
+            weight_chunks = weights.split(self.loss_chunk_tokens) if weights is not None else [None] * len(chunks)
+            losses = [checkpoint(token_loss, features, target, weight, use_reentrant=False)
+                      for features, target, weight in zip(chunks, targets.split(self.loss_chunk_tokens), weight_chunks)]
+            loss = torch.stack(losses).sum()
+            return CausalLMOutputWithPast(loss=loss if self.sequence_mean_loss else loss / len(targets))
+        return self.base_model(**model_inputs)
 
     def generate(self, map_batch: MapBatch | MapTimeline, **generation_inputs):
-        with self.conditioned(map_batch, generated_suffix=True):
+        with self.conditioned(map_batch, generated_suffix=True, input_ids=generation_inputs.get('input_ids')):
             return self.base_model.generate(**generation_inputs)
 
     def adapter_state_dict(self) -> dict:

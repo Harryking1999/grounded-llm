@@ -193,6 +193,555 @@
           "legacy_names": [
             "token_linf_long_underestimate_20261112_alternate"
           ]
+        },
+        "original_rank4": {
+          "label": "Original tree, soft rank weight 4",
+          "overrides": {
+            "data": {
+              "prepared_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data",
+              "tree": "tasks/token_swapping/data/tree10.json",
+              "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json"
+            },
+            "training": {
+              "initialize_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/exercise_20261125/reference/maps/token_swapping.pt",
+              "initialize_optimizer": false,
+              "sampling_seed_offset": 20261129,
+              "acceptance_checkpoint_steps": [],
+              "evaluation_checkpoint": "best.pt",
+              "token_branch_replay": {
+                "bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/token_rank_1129/inputs/branch_bank.npz",
+                "paired_cycle_bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz"
+              },
+              "rank_weight": 4.0
+            },
+            "hypothesis": "Increasing only the coefficient of existing exact-cost soft ranking may improve strict successor order and long-distance greedy arrival on the original tree.",
+            "comparison": {
+              "steps": 6000,
+              "primary_cohorts": [
+                "protected_relation_test",
+                "fresh_unseen_endpoint_test",
+                "fresh_unseen_both_test"
+              ],
+              "l1_solved_of_1024": [
+                998,
+                1006,
+                998
+              ],
+              "secondary": [
+                "strict_candidate_order_accuracy",
+                "shortest_action_rate",
+                "finite_mae",
+                "cycles",
+                "by_distance"
+              ],
+              "checkpoint": "Validation finite Huber plus soft ranking, before fixed test evaluation."
+            }
+          }
+        },
+        "original_rank8": {
+          "label": "Original tree, soft rank weight 8",
+          "overrides": {
+            "data": {
+              "prepared_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data",
+              "tree": "tasks/token_swapping/data/tree10.json",
+              "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json"
+            },
+            "training": {
+              "initialize_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/exercise_20261125/reference/maps/token_swapping.pt",
+              "initialize_optimizer": false,
+              "sampling_seed_offset": 20261129,
+              "acceptance_checkpoint_steps": [],
+              "evaluation_checkpoint": "best.pt",
+              "token_branch_replay": {
+                "bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/token_rank_1129/inputs/branch_bank.npz",
+                "paired_cycle_bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz"
+              },
+              "rank_weight": 8.0
+            },
+            "hypothesis": "Increasing only the coefficient of existing exact-cost soft ranking may improve strict successor order and long-distance greedy arrival on the original tree.",
+            "comparison": {
+              "steps": 6000,
+              "primary_cohorts": [
+                "protected_relation_test",
+                "fresh_unseen_endpoint_test",
+                "fresh_unseen_both_test"
+              ],
+              "l1_solved_of_1024": [
+                998,
+                1006,
+                998
+              ],
+              "secondary": [
+                "strict_candidate_order_accuracy",
+                "shortest_action_rate",
+                "finite_mae",
+                "cycles",
+                "by_distance"
+              ],
+              "checkpoint": "Validation finite Huber plus soft ranking, before fixed test evaluation."
+            }
+          }
+        },
+        "path_order": {
+          "label": "path_order",
+          "overrides": {
+            "data": {
+              "prepared_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data",
+              "tree": "tasks/token_swapping/data/tree10.json",
+              "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json"
+            },
+            "training": {
+              "initialize_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/exercise_20261125/reference/maps/token_swapping.pt",
+              "initialize_optimizer": false,
+              "sampling_seed_offset": 20261129,
+              "acceptance_checkpoint_steps": [],
+              "evaluation_checkpoint": "best.pt",
+              "token_branch_replay": {
+                "bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/token_rank_1129/inputs/branch_bank.npz",
+                "paired_cycle_bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz"
+              },
+              "rank_weight": 4.0,
+              "learning_rate": 0.0001
+            },
+            "hypothesis": "Expose the relative order of token pairs on every leaf-to-leaf physical path to the independent encoder. Use exact point and all-successor ranking supervision; compare repeated swaps and greedy completion to the matched original_rank4 run.",
+            "comparison": {
+              "steps": 6000,
+              "primary_cohorts": [
+                "protected_relation_test",
+                "fresh_unseen_endpoint_test",
+                "fresh_unseen_both_test"
+              ],
+              "l1_solved_of_1024": [
+                998,
+                1006,
+                998
+              ],
+              "secondary": [
+                "strict_candidate_order_accuracy",
+                "shortest_action_rate",
+                "finite_mae",
+                "cycles",
+                "by_distance"
+              ],
+              "checkpoint": "Validation finite Huber plus soft ranking, before fixed test evaluation."
+            },
+            "model": {
+              "permutation_order_axes": [
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  4,
+                  3,
+                  3,
+                  3,
+                  3,
+                  3
+                ],
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  3,
+                  4,
+                  3,
+                  3,
+                  3,
+                  3
+                ],
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  3,
+                  3,
+                  4,
+                  4,
+                  5,
+                  4
+                ],
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  3,
+                  3,
+                  4,
+                  5,
+                  4,
+                  6
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  2,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  2,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  3,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  2,
+                  2,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  2,
+                  3,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              ]
+            }
+          }
+        },
+        "path_order_slow": {
+          "label": "path_order_slow",
+          "overrides": {
+            "data": {
+              "prepared_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data",
+              "tree": "tasks/token_swapping/data/tree10.json",
+              "diagnostic_suite": "runs/deepseek_exact_goals64k/suite.json"
+            },
+            "training": {
+              "initialize_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/exercise_20261125/reference/maps/token_swapping.pt",
+              "initialize_optimizer": false,
+              "sampling_seed_offset": 20261129,
+              "acceptance_checkpoint_steps": [],
+              "evaluation_checkpoint": "best.pt",
+              "token_branch_replay": {
+                "bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/token_rank_1129/inputs/branch_bank.npz",
+                "paired_cycle_bank": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_long_teacher_pairs/pairs.npz"
+              },
+              "rank_weight": 4.0,
+              "learning_rate": 3e-05
+            },
+            "hypothesis": "Expose the relative order of token pairs on every leaf-to-leaf physical path to the independent encoder. Use exact point and all-successor ranking supervision; compare repeated swaps and greedy completion to the matched original_rank4 run.",
+            "comparison": {
+              "steps": 6000,
+              "primary_cohorts": [
+                "protected_relation_test",
+                "fresh_unseen_endpoint_test",
+                "fresh_unseen_both_test"
+              ],
+              "l1_solved_of_1024": [
+                998,
+                1006,
+                998
+              ],
+              "secondary": [
+                "strict_candidate_order_accuracy",
+                "shortest_action_rate",
+                "finite_mae",
+                "cycles",
+                "by_distance"
+              ],
+              "checkpoint": "Validation finite Huber plus soft ranking, before fixed test evaluation."
+            },
+            "model": {
+              "permutation_order_axes": [
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  4,
+                  3,
+                  3,
+                  3,
+                  3,
+                  3
+                ],
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  3,
+                  4,
+                  3,
+                  3,
+                  3,
+                  3
+                ],
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  3,
+                  3,
+                  4,
+                  4,
+                  5,
+                  4
+                ],
+                [
+                  2,
+                  3,
+                  1,
+                  0,
+                  3,
+                  3,
+                  4,
+                  5,
+                  4,
+                  6
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  2,
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  2,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  1,
+                  2,
+                  3,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  2,
+                  2,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  0,
+                  2,
+                  3,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  2,
+                  0,
+                  3
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "token_relative": {
+      "description": "Fixed trees in goal-relative coordinates",
+      "entrypoint": "experiments/new_tasks_qmap/src/token_relative.py",
+      "results": "experiments/new_tasks_qmap/results/token_swapping/report.md",
+      "base": {
+        "task": "token_swapping",
+        "coordinate_frame": "goal_relative",
+        "seed": 20261129,
+        "data": {
+          "prepared_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_original_unified_fixed_reference/data"
+        },
+        "model": {
+          "dimension": 128,
+          "hidden": 512,
+          "cap": 64,
+          "metric": "linf",
+          "permutation_inverse_average": true
+        },
+        "training": {
+          "steps": 6000,
+          "batch_size": 4096,
+          "decision_batch_size": 1024,
+          "rank_weight": 4.0,
+          "rank_temperature": 1.0,
+          "learning_rate": 0.0003,
+          "eval_every": 500,
+          "cpu_threads": 4,
+          "unreachable_target": 60.0
+        },
+        "evaluation": {
+          "decision_count": 1024,
+          "rollout_count": 1024,
+          "horizon": 128,
+          "landmarks": 128
+        }
+      },
+      "conditions": {
+        "relative_inverse": {
+          "label": "Goal and inverse symmetry, raw state MLP",
+          "overrides": {}
+        },
+        "alternate_relative_inverse": {
+          "label": "Second tree, goal and inverse symmetry",
+          "overrides": {
+            "data": {
+              "prepared_from": "/storage/zhangyueLab/wengyixuan/fzz/runs/four_encoder_four_linf_20261111/token_alternate_linf_refit_fixed_reference/data"
+            }
+          }
+        },
+        "relative_tree_intervals": {
+          "label": "Goal-relative map with structural descent on the physical tree",
+          "overrides": {
+            "model": {
+              "hidden": 96,
+              "tree_progress_edges": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  4
+                ],
+                [
+                  1,
+                  5
+                ],
+                [
+                  1,
+                  6
+                ],
+                [
+                  2,
+                  3
+                ],
+                [
+                  6,
+                  7
+                ],
+                [
+                  6,
+                  8
+                ],
+                [
+                  7,
+                  9
+                ]
+              ]
+            },
+            "training": {
+              "steps": 1600,
+              "learning_rate": 0.001,
+              "batch_size": 256,
+              "decision_batch_size": 128,
+              "eval_every": 400,
+              "prepared_rows_only": true,
+              "cpu_threads": 4
+            }
+          }
+        },
+        "relative_matched_mlp": {
+          "label": "Matched relative MLP without tree progress intervals",
+          "overrides": {
+            "model": {
+              "hidden": 96
+            },
+            "training": {
+              "steps": 1600,
+              "learning_rate": 0.001,
+              "batch_size": 256,
+              "decision_batch_size": 128,
+              "eval_every": 400,
+              "prepared_rows_only": true,
+              "cpu_threads": 4
+            }
+          }
         }
       }
     }

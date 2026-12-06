@@ -2,6 +2,7 @@
 from pathlib import Path
 import time
 
+from .tasks.blocks.variants import BlocksTask
 from .artifacts import append_json, write_json, read_json, chunks
 from .blocks import (build_blocks_dataset, report_examples, planning_prompt,
                      score_step, strict_json, summarize_blocks, require_readable_adapter, same_blocks_contract)
@@ -81,7 +82,6 @@ def run_blocks(config):
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / 'config.json', config)
     if phase == 'eval':
-        from experiments.sol_dag_blocks.src.tasks import BlocksTask
         source = Path(execution['training_run'])
         source_config = read_json(source / 'config.json')
         for key in ('blocks', 'model', 'adapter', 'generation', 'training'):
@@ -90,7 +90,6 @@ def run_blocks(config):
         task = BlocksTask(read_json(config['blocks']['rules_config'])['blocks'])
         dataset = read_json(source / 'dataset.json')
     elif phase == 'fit' or (phase == 'train' and execution.get('training_run')):
-        from experiments.sol_dag_blocks.src.tasks import BlocksTask
         task = BlocksTask(read_json(config['blocks']['rules_config'])['blocks'])
         dataset = read_json(Path(execution['training_run']) / 'dataset.json')
     else:

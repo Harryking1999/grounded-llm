@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from grounded_llm.core.qmap.reader import FrozenQMap
+from grounded_llm.core.qmap.reader import FrozenQMap, query_vectors
 
 from grounded_llm.tasks.blocks.model import BoardEncoder
 from grounded_llm.tasks.blocks.model import board_bits, goal_relative_boards
@@ -84,7 +84,8 @@ def blocks_step(qmap: FrozenBoardMap, current: int, goal: int,
     actions = tuple(action for action, _ in candidates)
     destinations = tuple(state for _, state in candidates)
     # V(o,a) = Q(T(o,a)) - Q(o); passing Q(T(o,a)) supplies Q(o) + V(o,a).
-    vectors = qmap.query_vectors([current, goal, *destinations], goal)
+    states = [current, goal, *destinations]
+    vectors = query_vectors(qmap, states, goal)
     scores = distance(vectors, vectors[1], qmap.metric)
     distances = tuple(map(float, scores[2:]))
     minimum = min(distances, default=float("inf"))

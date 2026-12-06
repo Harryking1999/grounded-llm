@@ -77,7 +77,8 @@ def transition_difference_loss(parent,successor,parent_truth,successor_truth,val
 class StateEncoder(nn.Module):
     """Independent state encoder; existing checkpoints default to the same MLP."""
     def __init__(self, dimension, hidden, cap, metric, input_dim=100, group_size=8, output_activation='sigmoid',
-                 architecture='mlp',spatial_shape=None,conv_channels=16,spatial_hidden=112,bias=True):
+                 architecture='mlp',spatial_shape=None,conv_channels=16,spatial_hidden=112,bias=True,
+                 permutation_order_axes=None, permutation_inverse_average=False):
         super().__init__()
         self.cap = cap
         self.metric = metric
@@ -105,9 +106,40 @@ class StateEncoder(nn.Module):
         else: raise ValueError('Expected mlp or spatial_cnn architecture')
         nn.init.normal_(self.network[-1].weight, std=.01)
         if self.network[-1].bias is not None:nn.init.zeros_(self.network[-1].bias)
+        self.order_projection = None
+        self.permutation_side = round(input_dim ** .5) if permutation_inverse_average else 0
+        if self.permutation_side and self.permutation_side ** 2 != input_dim:
+            raise ValueError('Permutation inversion requires a square one-hot matrix')
+        if permutation_order_axes is not None:
+            axes = torch.as_tensor(permutation_order_axes, dtype=torch.float32)
+            if (architecture != 'mlp' or axes.ndim != 2 or not len(axes)
+                    or axes.shape[1] ** 2 != input_dim):
+                raise ValueError('Order axes require a square permutation input and an MLP')
+            self.register_buffer('order_axes', axes, persistent=False)
+            self.register_buffer('order_pairs', torch.triu_indices(axes.shape[1], axes.shape[1], 1),
+                                 persistent=False)
+            self.order_projection = nn.Linear(len(axes) * self.order_pairs.shape[1], hidden, bias=False)
+            nn.init.zeros_(self.order_projection.weight)
 
     def encode(self, bits):
-        values=self.network(bits)
+        if self.permutation_side:
+            n = self.permutation_side
+            inverse = bits.reshape(*bits.shape[:-1], n, n).transpose(-1, -2).reshape_as(bits)
+            return .5 * (self._encode(bits) + self._encode(inverse))
+        return self._encode(bits)
+
+    def _encode(self, bits):
+        if self.order_projection is None:
+            values = self.network(bits)
+        else:
+            # Project each token's position onto each physical path. Ties include
+            # tokens on side branches attached at the same point on that path.
+            n = self.order_axes.shape[1]
+            positions = self.order_axes @ bits.reshape(*bits.shape[:-1], n, n)
+            a, b = self.order_pairs
+            order = (positions.index_select(-1, a) - positions.index_select(-1, b)).sign()
+            first = self.network[0](bits) + self.order_projection(order.flatten(-2))
+            values = self.network[4](self.network[3](self.network[2](self.network[1](first))))
         if self.output_activation=='sigmoid': values=torch.sigmoid(values)
         elif self.output_activation=='softsign':
             # Same range, centre and derivative at zero as sigmoid; slower tails.

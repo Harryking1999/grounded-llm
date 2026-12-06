@@ -7,7 +7,6 @@ inference feature changes are made by this data preparation entry point.
 import argparse
 from collections import Counter
 from copy import deepcopy
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +15,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.files import file_sha256 as digest
 from grounded_llm.core.config import read_config
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.reader.batching import to_device
@@ -27,14 +27,6 @@ from grounded_llm.tasks.state_graph_sft import StateTask
 from .augment_relations import physical_key
 from .augment_wide_relations import block_endpoints, exact_route, graph_endpoints
 from .prepare_sequence_ood import pack as pack_evaluation
-
-
-def digest(path):
-    value = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b''):
-            value.update(block)
-    return value.hexdigest()
 
 
 def path_assets(checkpoint, out):

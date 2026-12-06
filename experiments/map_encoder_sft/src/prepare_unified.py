@@ -10,6 +10,7 @@ import time
 import numpy as np
 import torch
 
+from grounded_llm.core.files import file_sha256 as digest
 from grounded_llm.core.files import atomic_json
 from grounded_llm.core.reader.batching import to_device
 from grounded_llm.core.reader.contextual import augment_coordinates
@@ -17,11 +18,6 @@ from grounded_llm.core.reader.memory import GOAL, MapBatch
 from grounded_llm.core.sft.modeling import build
 from grounded_llm.tasks.map_relations import load_steps, strict_pairs
 from grounded_llm.tasks.unified_relations import reencode
-
-
-def digest(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream,'sha256').hexdigest()
 
 
 def setup(root, spec):

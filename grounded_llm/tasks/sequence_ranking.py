@@ -42,7 +42,13 @@ def distance_groups(values, rtol=1e-7, atol=1e-8):
 
 
 @lru_cache(maxsize=8)
-def prompt_texts(task, prefix_output=False):
+def prompt_texts(task, prefix_output=False, legal_action=False):
+    if legal_action:
+        rules = section_text('blocks', '第二阶段最近合法动作：规则').strip()
+        questions = section_text('blocks', '第二阶段最近合法动作：问法').strip().splitlines()
+        if len(questions) != 12:
+            raise ValueError('Expected 12 legal-action prompt variants')
+        return rules, questions
     if task in OOD_TASKS:
         task = 'blocks'  # The sequence prompt is task-neutral.
     rules = section_text(task, '第二阶段序列排序：前缀规则' if prefix_output else '第二阶段序列排序：规则').strip()
@@ -52,10 +58,19 @@ def prompt_texts(task, prefix_output=False):
     return rules, questions
 
 
-def ranking_prompt(task, n, rng, partition='train', variant=None, *, output_limit=None):
-    rules, questions = prompt_texts(task, output_limit is not None)
+def ranking_prompt(task, n, rng, partition='train', variant=None, *, output_limit=None, legal_action=False):
+    rules, questions = prompt_texts(task, output_limit is not None, legal_action)
     allowed = {'train': range(8), 'dev': range(8, 10), 'test': range(10, 12)}[partition]
     question = questions[int(rng.choice(list(allowed)))] if variant is None else questions[variant]
+    if legal_action:
+        if output_limit != 1 or n < 1:
+            raise ValueError('Nearest legal action requires at least one candidate and a single output')
+        question = question.format(N=n)
+        scope = f'This step has {n} legal candidates, numbered 1 through {n}.'
+        example = f'Example: {int(rng.integers(1, min(4, n)+1))}'
+        if rng.integers(2):
+            return [dict(role='system', content=rules), dict(role='user', content=question+'\n'+scope+'\n'+example)]
+        return [dict(role='system', content=rules+'\n'+example), dict(role='user', content=scope+'\n'+question)]
     count = min(output_limit, n + 1) if output_limit is not None else n + 1
     question = question.format(N=n, total=n+1, K=count)
     example_n = int(rng.integers(2, 5))
@@ -149,12 +164,17 @@ class SequenceRanks(Dataset):
         # The all-five-task single-item objective carries to unseen task names.
         default_limit=1 if len(limits)>=len(TASKS) and set(limits.values())=={1} else None
         output_limit = limits.get(task,default_limit)
+        legal_action = self.config.get('relations', {}).get('legal_action_first', False)
+        if legal_action:
+            labels = labels[1:]
+            groups = groups[1:]
+            target = [word for word in target if word != 'current']
         if output_limit is not None:
             if type(output_limit) is not int or output_limit < 1:
                 raise ValueError('Output limit must be a positive integer')
             target = target[:output_limit]
         prompt_limit = output_limit if self.config.get('relations', {}).get('prefix_output_prompt') else None
-        messages = ranking_prompt(task, n, prompts, self.partition, prompt_variant, output_limit=prompt_limit)
+        messages = ranking_prompt(task, n, prompts, self.partition, prompt_variant, output_limit=prompt_limit, legal_action=legal_action)
         input_limit = self.config.get('relations', {}).get('nearest_input_limit_by_task', {}).get(task)
         selected_candidates = None
         if input_limit is not None:
@@ -268,7 +288,7 @@ def ranking_scores(text, items, groups, output_limit=None):
         return dict(valid=False, eligible=eligible, first_hit=0., pair_accuracy=0., whole_correct=0., current_pair_accuracy=0.)
     positions = {item:i for i,item in enumerate(output)}
     correct = [positions[items[a]] < positions[items[b]] for a,b in strict]
-    current = [c for c,(a,b) in zip(correct,strict) if a == 0 or b == 0]
+    current = [c for c,(a,b) in zip(correct,strict) if items[a] == 'current' or items[b] == 'current']
     return dict(valid=True, eligible=eligible, first_hit=float(groups[items.index(output[0])] == min(groups)),
                 pair_accuracy=sum(correct)/len(correct) if correct else None,
                 whole_correct=float(all(correct)),

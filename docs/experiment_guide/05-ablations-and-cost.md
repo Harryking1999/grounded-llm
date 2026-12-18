@@ -4,6 +4,8 @@
 
 <a id="ablation"></a>
 
+直连组的[首步开关图配对](../../experiments/map_encoder_sft/results/six_task_sft.md#cube-probe)关闭 CrossAtt 门控。下文的 A/B 干预针对双向量接口，两类干预涉及不同模块。
+
 ## 3.1 去掉一个向量后，还能读出什么
 
 **要区分的两个问题。** 同一套学好的系统此刻依赖哪条通路，可以冻结模型后屏蔽一路。只提供一路时重新训练能达到什么水平，需要重新训练对应接口。附件把这项列为待细化；下面给出可审核的对照设计，已有的两类实验各归各表。
@@ -26,11 +28,13 @@
 
 | 账目 | 一行对应什么 | 去哪里取数 |
 |---|---|---|
-| 阶段 0，各任务 Qmap | 任务、图／目标条件、实际 checkpoint、参数量、训练样本／转移、唯一状态对、训练 GPU·小时；另列贪心评测成绩 | [各任务选择记录入口](../../tasks/README.md) → [Qmap 编码器](../../grounded_llm/core/qmap/model.py) → 当批训练配置、日志及 实际用图（本地 `runs/main1_1130/audit_1203/map_registry.json`） |
+| 阶段 0，各任务 Qmap | 任务、图／目标条件、实际 checkpoint、参数量、训练样本／转移、唯一状态对、训练 GPU·小时；另列贪心评测成绩 | [各任务选择记录入口](../../tasks/README.md) → [Qmap 编码器](../../grounded_llm/core/qmap/model.py) → 当批训练配置、日志及 [V3 清单](../../experiments/map_encoder_sft/configs/stage0_release_v3.json)（旧图见本地 `runs/main1_1130/audit_1203/map_registry.json`） |
 | 共享 Encoder、A/B、投影、格式 LoRA | 按阶段分别记录可训练参数、冻结参数、样本单位、曝光与 GPU·小时，再记该接口供几项任务复用 | [分阶段矩阵](../../experiments/map_encoder_sft/configs/relation_parallel_20261112/matrix.json) · [训练范围](../../experiments/map_encoder_sft/src/training_scope.py) · [LoRA 与参数装配](../../grounded_llm/core/sft/modeling.py) |
 | 各规模纯文本全参／LoRA | 模型版本、训练任务数、训练参数、完整轨迹数、有效监督 token、步数、GPU·小时、全八项及四盲测成绩 | [训练循环](../../grounded_llm/core/sft/training.py) · 六任务监督 token 统计示例（本地 `runs/main1_1130/audit_1203/exact_supervised_tokens.json`） |
 | 端到端部署与推理 | 按题或按步采集地图编码、LLM 生成的 token、时延与硬件；另报地图／接口的存储和实际使用版本 | [推理执行](../../experiments/map_encoder_sft/src/execution_sft.py) · [按候选数比较带宽](03-maps-and-tools.md#sampling) |
 
-**可复用的实测例。** 六任务直连 1.5B 中，底座 1,543,714,304、CrossAtt 24,403,484、投影及地址部分 317,312，共 1,568,435,100 个实际更新参数。该计数覆盖主实验一的一种模型，不能直接当成三阶段共享接口开销。六任务教师轨迹每轮 37,500 条，第 1 轮 assistant 监督 token 有 11,480,860 个。曝光条数、唯一轨迹、监督 token 三者计量不同。实存权重与组件计数（本地 `runs/main1_1130/audit_1203/direct_crossatt_verification.json`） · 监督 token 原始计数（本地 `runs/main1_1130/audit_1203/exact_supervised_tokens.json`）
+**可复用的实测例。** 六任务直连 1.5B 中，底座 1,543,714,304、CrossAtt 24,403,484、投影及地址部分 317,312，共 1,568,435,100 个实际更新参数。该计数覆盖主实验一的一种模型，不能直接当成三阶段共享接口开销。旧教师无排序批次每轮 37,500 条，第 1 轮 assistant 监督 token 有 11,480,860 个。曝光条数、唯一轨迹、监督 token 三者计量不同。实存权重与组件计数（本地 `runs/main1_1130/audit_1203/direct_crossatt_verification.json`） · 监督 token 原始计数（本地 `runs/main1_1130/audit_1203/exact_supervised_tokens.json`）
+
+新版 Stage 3 的 Qwen2.5 与 Qwen3 分别更新 18,464,768 和 17,432,576 个 LoRA 参数。[初始化与训练记录](../../experiments/map_encoder_sft/results/exercise_random.md#stage-2-终点与-stage-3-接续)
 
 **汇总方法（待做）。** 从 checkpoint 的实际配置重建各阶段，按参数对象去重，统计参与更新的参数，并抽查训练记录中的梯度／冻结范围。按真实训练区间将“运行小时 × 使用卡数”相加，标设备型号；把等待开发、评测、重跑和数据准备分别列出。接口一次训练服务所有任务，在八任务总成本中只计一次；新任务成本单列其新图、数据生成与适配评测。缺少原始时间或调用账单就填“缺日志”，保留已知步数与计数。最后将各方法的成本与其**同一训练范围、同一 checkpoint 的**全八项／四盲测成绩并排。完整的分任务 Qmap GPU 时、4+4 成本和 Qwen3 对照仍待补。

@@ -87,14 +87,19 @@ def bind(row, cohort, shared, registry, map_id=None):
     )
 
 
-def prepare_evaluation(config, training_data, shared, legacy, alternate_pool, split_config, target):
+def prepare_evaluation(config, training_data, shared, legacy, alternate_pool, split_config, target, release=None):
     train_tasks = set(config["data"]["tasks"])
     held_out = set(config["data"]["held_out_tasks"])
-    registry = read_json(shared / "test/registry.json")
-    alternate = shared / "maps/token_alternate_goal_relative_6000.pt"
-    registry["maps"]["token_swapping_alternate"] = dict(
-        checkpoint=str(alternate), metric="linf", reuse_vectors=True
-    )
+    if release is None:
+        registry = read_json(shared / "test/registry.json")
+        alternate = shared / "maps/token_alternate_goal_relative_6000.pt"
+        registry["maps"]["token_swapping_alternate"] = dict(
+            checkpoint=str(alternate), metric="linf", reuse_vectors=True
+        )
+    else:
+        from .release_data import release_registry
+
+        registry = release_registry(release)
     old_id = [
         row for row in read_json(legacy) if row["cohort"] == "id" and row["task"] in train_tasks
     ]
@@ -186,6 +191,7 @@ def main():
     evaluation.add_argument(
         "--alternate-pool", type=Path, required=True, help="Six-category FLAN final.json"
     )
+    evaluation.add_argument("--release", type=Path, help="Bind the adopted Stage 0 release")
     evaluation.add_argument(
         "--split-config",
         type=Path,
@@ -209,6 +215,7 @@ def main():
             args.alternate_pool,
             args.split_config,
             args.out,
+            release=args.release,
         )
 
 

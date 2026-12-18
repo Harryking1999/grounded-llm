@@ -2,7 +2,7 @@
 
 **每轮行动，语言模型同时读到动作表和两个地图向量。A 提供到达与最近动作的信息，B 提供合法编号和距离顺序。**
 
-以下是阶段三第 3 轮在 1,375 道分布外题上的整题结果（2026 年 11 月 24 日）。
+本页按 2026 年 11 月 24 日的历史条件说明结构和第 3 轮 1,375 道真实题的整题结果。四参考 V3 与独立随机图的验收见[主实验二报告](three_stage_report.md)。
 
 ## 一、整题能解对多少
 
@@ -35,7 +35,7 @@
 
 [Stage definitions](https://zcnhpsd26tyi.feishu.cn/wiki/F6bJwmtfHivSsckQ17vc8vHFnee#T6uldjA6HoZ8uPxo3CfciWimnIZ) · [SVG](../assets/three_stage/two_vector_training_stages.svg) · [Python source](../assets/three_stage/two_vector_training_stages.py)
 
-旧架构通过交叉注意力查询地图。双向量架构先用共享 Encoder 编码当前状态、目标和各动作的后继，按本轮编号整理后，输出两个各 1,024 维的向量。
+主实验一的直连架构通过交叉注意力查询地图。双向量架构先用共享 Encoder 编码当前状态、目标和各动作的后继，按本轮编号整理后，输出两个各 1,024 维的向量。
 
 | 向量 | 训练时要求它保留的信息 | 解题时的用处 |
 |---|---|---|

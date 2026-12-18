@@ -1,8 +1,12 @@
 # 移车出库 Qmap
 
+主实验 V3 使用对称 L∞ 和完整终局。版本见[本任务登记](selection.json)的 `main_experiments` 与[冻结清单](../../../experiments/map_encoder_sft/configs/stage0_release_v3.json)。
+
+## 分任务建图与历史验收
+
 **采用原占格MLP，限定用于熟悉布局的已测关系与完整目标。** 该限定选用不表示训练域所有长题或新布局通过；权重、配置与排除范围见[selection](selection.json)，结果见[移车报告](../../../experiments/new_tasks_qmap/results/rush_hour/report.md)。优化已暂停。
 
-| 内容 | 当前条件 |
+| 内容 | 原验收条件 |
 |---|---|
 | 状态输入 | 无墙6×6，每车一个占格通道，共26×36二值向量；场景内保持几何身份映射与A标记一致 |
 | 目标 | 同一场景所有车辆的完整位置，普通中间目标允许A未到出口 |

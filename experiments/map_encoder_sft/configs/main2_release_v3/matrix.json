@@ -1,0 +1,27 @@
+{
+  "config_matrix": 1,
+  "description": "主实验二严格四任务参考、四任务留出",
+  "groups": {
+    "transfer": {
+      "description": "仅使用四个参考任务的 V3 地图统计",
+      "entrypoint": "experiments/map_encoder_sft/src/training_scope.py",
+      "results": "experiments/map_encoder_sft/results/three_stage_report.md",
+      "base": {
+        "reference": ["blocks", "cube2", "path", "bridge"],
+        "held_out": ["puzzle8", "token_swapping", "rush_hour", "game24"],
+        "map_release": "stage0_release_v3_unified_traj_cosine_all11",
+        "scope": "exercise_density",
+        "text_train_full": "text_3b_full",
+        "text_train_lora": "text_lora_3b"
+      },
+      "conditions": {
+        "qwen25_15b": {"label": "Qwen2.5-1.5B", "overrides": {"model": "Qwen/Qwen2.5-1.5B-Instruct", "exercise": true}},
+        "qwen25_3b": {"label": "Qwen2.5-3B", "overrides": {"model": "Qwen/Qwen2.5-3B-Instruct"}},
+        "qwen25_7b": {"label": "Qwen2.5-7B", "overrides": {"model": "Qwen/Qwen2.5-7B-Instruct"}},
+        "qwen3_17b": {"label": "Qwen3-1.7B", "overrides": {"model": "Qwen/Qwen3-1.7B", "exercise": true, "chat_template": {"enable_thinking": false}}},
+        "qwen3_4b": {"label": "Qwen3-4B", "overrides": {"model": "Qwen/Qwen3-4B", "chat_template": {"enable_thinking": false}}},
+        "qwen3_8b": {"label": "Qwen3-8B", "overrides": {"model": "Qwen/Qwen3-8B", "chat_template": {"enable_thinking": false}}}
+      }
+    }
+  }
+}

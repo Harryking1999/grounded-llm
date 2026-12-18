@@ -23,6 +23,10 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def task_family(profile):
+    return "bridge" if profile.startswith("bridge") else profile.split("_")[0]
+
+
 def allocate(target, capacity, minimum):
     """Reserve available original terminal/long coverage, then minimize band drift."""
     quota = np.array(target, dtype=int)
@@ -48,7 +52,7 @@ def allocate(target, capacity, minimum):
     return selected
 
 
-def additional_long_routes(root, meta, family, target, existing, rng, prompts):
+def additional_long_routes(root, meta, family, target, existing, rng, prompts, profile=None):
     """Enumerate new queries on fixed training graphs and certify all nearest ties."""
     missing = target - len(existing)
     if missing <= 0:
@@ -56,7 +60,7 @@ def additional_long_routes(root, meta, family, target, existing, rng, prompts):
     graphs = [
         name
         for name, row in meta.items()
-        if row["partition"] == "train" and row["profile"].startswith(family + "_")
+        if row["partition"] == "train" and task_family(row["profile"]) == family
     ]
     known = {r["trajectory_id"] for r in existing}
     per_graph = {}
@@ -65,7 +69,7 @@ def additional_long_routes(root, meta, family, target, existing, rng, prompts):
         file = (root / name).with_suffix(".json")
         children = [graph.successors(i) for i in range(len(graph.points))]
         dist = cdist(graph.points, graph.points, "chebyshev").astype(np.float32)
-        with np.load(root.parent / "profile" / (meta[name]["profile"] + ".npz")) as f:
+        with np.load((profile or root.parent / "profile") / (meta[name]["profile"] + ".npz")) as f:
             reference = f["frames"]
         options = []
         goals = rng.permutation(len(children))
@@ -102,13 +106,12 @@ def additional_long_routes(root, meta, family, target, existing, rng, prompts):
     return out
 
 
-def prepare(root, real_data, original_data, seed):
+def prepare(root, real_data, original_data, seed, *, reference_lengths=None, profile=None):
     rng = np.random.default_rng(seed)
     meta = {r["graph"]: r for r in read(root / "graph_audit.json")}
 
     def family(name):
-        profile = meta[name]["profile"]
-        return "bridge" if profile.startswith("bridge") else profile.split("_")[0]
+        return task_family(meta[name]["profile"])
 
     population = defaultdict(lambda: [[] for _ in range(5)])
     prompts = section_text("exercise", "初始说明").splitlines()
@@ -123,22 +126,34 @@ def prepare(root, real_data, original_data, seed):
                 population[family(name)][band(len(states) - 1)].append(row)
     targets = defaultdict(lambda: np.zeros(5, dtype=int))
     floors = defaultdict(Counter)
-    for row in read(real_data / "dataset.json")["rows"]:
-        targets[row["task"]][band(len(row["reference_actions"]))] += 1
+    if reference_lengths is None:
+        for row in read(real_data / "dataset.json")["rows"]:
+            targets[row["task"]][band(len(row["reference_actions"]))] += 1
+    else:
+        exposure, remainder = divmod(50000, len(reference_lengths))
+        if remainder:
+            raise ValueError("Stage 3 trajectory budget does not divide across the reference tasks")
+        for task, lengths in reference_lengths.items():
+            weights = targets[task]
+            for length, count in lengths.items():
+                weights[band(int(length))] += count
+            expected = weights * exposure / weights.sum()
+            quota = expected.astype(int)
+            left = exposure - quota.sum()
+            quota[np.argsort(quota - expected, kind="stable")[:left]] += 1
+            targets[task] = quota
     for row in read(original_data / "dataset.json")["rows"]:
         k = band(len(row["states"]) - 1)
         if k in (0, 4):
             floors[family(row["exercise_graph"])][k] += 1
-    extra = additional_long_routes(
-        root,
-        meta,
-        "puzzle8",
-        targets["puzzle8"][4] - floors["puzzle8"][0],
-        population["puzzle8"][4],
-        rng,
-        prompts,
-    )
-    population["puzzle8"][4].extend(extra)
+    long_added = 0
+    for task in (("puzzle8",) if reference_lengths is None else sorted(targets)):
+        quota = max(targets[task][4] - floors[task][0], floors[task][4])
+        if quota <= len(population[task][4]):
+            continue
+        extra = additional_long_routes(root, meta, task, quota, population[task][4], rng, prompts, profile)
+        population[task][4].extend(extra)
+        long_added += len(extra)
     selected = []
     report = {}
     for task, target in sorted(targets.items()):
@@ -163,7 +178,7 @@ def prepare(root, real_data, original_data, seed):
         dict(
             bands=["0", "1-3", "4-7", "8-23", "24-32"],
             by_task=report,
-            new_certified_long_queries=len(extra),
+            new_certified_long_queries=long_added,
         ),
     )
 

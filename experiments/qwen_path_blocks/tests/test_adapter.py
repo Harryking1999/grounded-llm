@@ -10,6 +10,8 @@ import types
 import unittest
 from unittest.mock import patch
 
+from experiments.sol_dag_blocks.src.prepare import prepare
+
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('qwen_runner', ROOT / 'experiments/qwen_path_blocks/src/run.py')
 runner = importlib.util.module_from_spec(spec)
@@ -44,7 +46,6 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(verdict['content_parse_mode'], 'path_move_array')
 
     def test_action_array_is_scored_by_content(self):
-        from prepare import prepare
         case = next(c for c in prepare()['cases'] if c['condition'] == 'blocks8')
         task = runner.sol.TASKS['blocks8']
         mask = task.from_grid(case['grid'])
@@ -57,7 +58,6 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(verdict['content_parse_mode'], 'action_array')
 
     def test_blocks_subset_has_the_formal_256_slots(self):
-        from prepare import prepare
         import select_suite
         suite = prepare()
         with tempfile.TemporaryDirectory() as temporary:
@@ -82,7 +82,6 @@ class AdapterTests(unittest.TestCase):
             runner.verdict_for(self.case, 'unfinished', 'abort')
 
     def test_full_batch_summary_and_resume_without_resampling(self):
-        from prepare import prepare
         suite = prepare()
         outputs = []
         for case in suite['cases']:

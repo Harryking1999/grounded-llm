@@ -38,7 +38,7 @@ def execution_row(graph, name, file, partition, goal, states, prompts, rng):
     return row, token_bound
 
 
-def prepare(root, counts, seed, rollout_cases):
+def prepare(root, counts, seed, rollout_cases, *, execution_quotas=None):
     rng = np.random.default_rng(seed)
     stage1, stage2, stage3 = (root / f"stage{i}" for i in range(1, 4))
     for path in (stage1, stage2, stage3):
@@ -124,7 +124,21 @@ def prepare(root, counts, seed, rollout_cases):
     )
     if not trajectories["train"]:
         raise ValueError("No training trajectories")
-    selected = repeat_to_budget(np.arange(len(trajectories["train"])), counts[2], rng)
+    if execution_quotas is None:
+        selected = repeat_to_budget(np.arange(len(trajectories["train"])), counts[2], rng)
+    else:
+        if sum(execution_quotas) != counts[2]:
+            raise ValueError("Execution quotas must sum to the original stage-three budget")
+        bins = [[] for _ in execution_quotas]
+        for i, row in enumerate(trajectories["train"]):
+            bucket = int(np.searchsorted((0, 3, 7, 23, 32), len(row["states"]) - 1))
+            bins[bucket].append(i)
+        if any(len(pool) < count for pool, count in zip(bins, execution_quotas, strict=True)):
+            raise ValueError(f"Insufficient synthetic routes by horizon: {list(map(len, bins))}")
+        selected = rng.permutation(np.concatenate([
+            rng.choice(pool, count, replace=False)
+            for pool, count in zip(bins, execution_quotas, strict=True)
+        ]))
     atomic_json(stage3 / "dataset.json", {"rows": [trajectories["train"][i] for i in selected]})
     for part in ("dev", "test"):
         directory = root / f"rollout_{part}"

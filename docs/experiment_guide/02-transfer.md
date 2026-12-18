@@ -1,56 +1,53 @@
-# 主实验 2　跨任务迁移与推理预算（4+4 草案）
+# 主实验二 · 跨任务迁移与推理预算
 
-[返回总目录](README.md) · [各阶段读出与历史八任务成绩](04-three-stages.md)
+[返回表号索引](README.md) · [分阶段读出](04-three-stages.md) · [结果与原件](../EXPERIMENT_HANDOFF_20261217.md#s02)
 
-**决策状态（2026-12-05）。** 大纲为纯文本对照列出 6+2，详细规划提出严格 4+4。两方尚待确认划分、合成数据来源及选点范围。下列 4+4 表格用于核对提案，Qwen3 与商业模型均属后续规划。[项目状态](../PROJECT_STATUS_AND_TODO.md)
-
-**要回答的问题。** 同一个地图读取接口，能否通过合成练习学会跨任务工作？表 2a 比较不同底座、不同训练信息；表 2b 比较完成同一批题实际用了多少推理 token。附件规定了比较结构，目前手边能完整复核的是历史五任务参考的 Exercise 与部分文字基线。
+**要检验的是换任务后能否复用读图接口。** 先在合成练习上学会提取关系、回答和行动，选定权重后固定 Encoder、投影、语言底座与 LoRA。真实任务提供各自的环境和冻结地图。表 2a 比较逐步交互的模型，表 2b 另测一次生成完整计划的表现。
 
 <a id="blind"></a>
 
-## 1. 先冻结任务划分与允许接触的信息
+## 1. 划分与信息边界
 
-| 数据去向 | T1–T4：四个参考任务 | OOD-1 至 OOD-4：四个严格盲测任务 |
+2026 年 12 月 6 日确定四参考、四留出，替代早期大纲中的迁移划分提议。[四参考矩阵](../../experiments/map_encoder_sft/configs/main2_release_v3/matrix.json) · [Stage 0 V3](../../experiments/map_encoder_sft/configs/stage0_release_v3.json)
+
+| 真实任务 | 任务与题数 | 可用于什么 |
 |---|---|---|
-| 纯文本基线 | 可用这四类的真实训练轨迹及独立开发题选点 | 训练、开发、模板调试均留出；统一终测 |
-| Exercise 神经接口 | 提议仅用允许的宏观统计生成合成环境。阶段一至三训练使用合成数据，选点使用留出的合成图 | 合成统计、原始帧、阶段验收、选轮次和提示调试均留出；冻结后首次测试 |
-| 任务 Qmap | 登记该任务自身训练数据和采用权重 | 同样需要局部训练或已有的该任务 Qmap；记录其自身训练／验收与最终测试查询的边界 |
-| 两个主实验的交叉比较 | 四参考从六个已知训练任务中选；具体名称待定 | 移车、21／24 点已确定，与主实验一使用同题。另两项从六项中留出，名称待定 |
+| 四参考，500 题 | 积木、二阶魔方、寻路、过桥各 125 | 文本训练与开发、四参考合成练习的几何来源。独立终测题另行冻结 |
+| 四留出，875 题 | 八数码 125，棋子交换、移车、21／24 点各 250 | 各任务可有自己的 Qmap。接口和文本模型的训练、练习生成、选点、提示调试均留出这四类。移车与算术和主实验一共用题目 |
 
-**为什么要检查生成器。** 历史 `exercise_profile.profile` 读真实地图的候选数、距离、协方差和尺度。密集版 `FramePool` 更直接打开积木训练向量库，抽取两个真实局部邻域，`fixed_graph` 对齐候选、混合相对坐标并改变近邻差距。成对版也使用 `FramePool`。历史“零真实任务”准确指接口的训练题与轨迹来自合成环境；数据生成使用的真实几何另有来源。若新版只允许宏观统计，直接复用上述局部帧会改变该条件。[统计字段](../../experiments/map_encoder_sft/src/exercise_profile.py) · [局部帧与混合](../../experiments/map_encoder_sft/src/exercise_density.py) · [成对图生成](../../experiments/map_encoder_sft/src/exercise_precision.py)
+**四参考 Exercise2。** 基础图由四类任务的六张 V3 物理地图校准，使用候选数、几何和轨迹长度等信息。高分支增强与密集练习还从真实积木训练帧提取局部向量。Stage 1 保留 52% 密集图曝光，Stage 2、3 使用增强后的前一版合成数据。长轨迹配额沿用历史分档，补题在合成过桥、魔方训练图上完成。[统计来源](../../experiments/map_encoder_sft/src/release_exercise_profile.py) · [局部帧与生成入口](../../experiments/map_encoder_sft/src/release_exercise_density.py) · [实际输入分布](../../experiments/map_encoder_sft/results/three_stage_evidence.md#实际输入对照)
 
-**为什么要检查选点。** 历史阶段一还有真实积木诊断及模型推进标准，阶段二有真实任务读出验收，阶段三用 500 道真实开发题选轮次。附件对其中若干任务使用了“纯盲测”的说法；逐阶段记录表明，严格盲测要核对每一处接触。用纯合成开发集重新选择已存阶段三节点，只能回答“更换阶段三选点后成绩如何”。完整 4+4 还要审核生成器和前两阶段模型选择。[原阶段验收与选点](../../experiments/map_encoder_sft/configs/relation_parallel_20261112/README.md) · [Exercise 设计与真实开发题](https://zcnhpsd26tyi.feishu.cn/wiki/Nzk5wPbvniGqZJkjtN0cK1VjnRe)
+**Exercise-Random。** 按固定种子与抽象图先验构图，不读取真实地图统计或帧库。按整图划分训练、开发和测试。选模只使用合成数据，真实题只用于报告。两条路线都沿用相同的接口形式和阶段预算，候选数与轨迹分布有差异。[随机图配置](../../experiments/map_encoder_sft/configs/exercise_random.json) · [生成器](../../experiments/map_encoder_sft/src/exercise_random.py) · [实际覆盖](../../experiments/map_encoder_sft/results/exercise_random.md)
+
+**历史结果的边界。** 旧 Exercise 参考五类真实地图统计，密集与成对版还用积木局部向量。真实题参与阶段一、二验收以及阶段三的 500 题开发选点。旧 Exercise2 完成 1,340/1,375，固定其第 2 轮权重换 V3 是换图诊断。新模型在历史 1,995 道单步题上的读出复评也只作诊断。不能把这些成绩填入新版留出终测。[历史选点](../../experiments/map_encoder_sft/results/three_stage_evidence.md#各组开发成绩与采用轮次) · [固定权重换图](../../experiments/map_encoder_sft/results/exercise_random.md#固定-v3-八任务终测)
 
 <a id="open"></a>
 
-## 2. 表 2a　开源模型应当怎样比较
+## 2. 表 2a · 开源模型
 
-| 系列 | 纯文本 LoRA | 纯文本全参 | Exercise 地图 | 已有实现与所缺条件 |
-|---|---|---|---|---|
-| Qwen2.5 | 1.5B、3B、7B 各一组 | 1.5B、3B、7B 各一组 | 1.5B 一组 | 已有 `six_text_*`、八任务 `text_*`、五任务 LoRA 和 `exercise_density` 等参照。需建立四任务专属数据、条件与同题结果 |
-| Qwen3 | 1.7B、4B、8B 各一组 | 1.7B、4B、8B 各一组 | 1.7B 一组 | 训练版统一关闭 thinking；核对各 tokenizer 的聊天模板、标记 ID、隐藏宽度和实际渲染文本。当前矩阵未列出对应整组 |
-| 对照 | — | — | 八项冻结 Qmap 的直接贪心 | 同题、同版本、同距离／成本和步数预算；记录环境到达，单列模型自主停止 |
+| 条件 | 训练与选点 | 结果入口 |
+|---|---|---|
+| 四任务纯文本 LoRA／全参 | 40,000 条相异真实教师轨迹，每轮曝光 50,000 条。每 12,500 步在四任务 500 题上选点，同分取早，连续两轮未提高时早停 | [已完成的四组 Qwen2.5](../../experiments/map_encoder_sft/results/three_stage_evidence.md#12-月-9-日终测核对) · [Qwen3 模板诊断与修复](../../experiments/map_encoder_sft/results/qwen3_control_20261208.md) |
+| 四参考与随机图接口 | 每条路线各有一个 Stage 1，分别对接 Qwen2.5-1.5B 与 Qwen3-1.7B。Stage 2 固定 Encoder 和语言底座只训投影，Stage 3 固定上游只训 LoRA | [三阶段结果](../../experiments/map_encoder_sft/results/three_stage_report.md) · [各组进度](../EXPERIMENT_HANDOFF_20261217.md#s05) |
+| V3 地图贪心 | 环境列出后继，程序选地图首项，到达即停 | [按任务到达数](../../experiments/map_encoder_sft/results/exercise_random.md#固定-v3-八任务终测) |
 
-**四任务实现还差什么。** 现有 `execution_sft.training` 在 `task_only` 分支直接检查 `len(tasks) == 6`，改矩阵任务名单会触发异常。新版需使四任务条件按自己的名单和条数校验，同时保留六任务原检查。真实范围生成器还会复用已有分割与索引，生成后需核对实际任务计数。当前严格 4+4 尚无可直接启动的完整条件。[任务数检查](../../experiments/map_encoder_sft/src/execution_sft.py) · [数据索引与计数](../../experiments/map_encoder_sft/src/training_scope.py)
+接口 Stage 1 每轮 450,320 个源索引，20 轮共 562,900 步。Stage 2 每轮 1,284,672 个排序样本与 428,224 个到达样本，20 轮共 535,280 步。Stage 3 每轮 50,000 条合成轨迹，用各自 1,250 道合成开发题选点，上限 62,500 步。合成排序验收须同时列出可计分题数和候选分布。四参考与随机图的抽检难度不同。
 
-**拟执行顺序。**
+矩阵登记的底座包括 Qwen2.5 的 1.5B、3B、7B 和 Qwen3 的 1.7B、4B、8B。矩阵给出参考范围与派生来源，实际训练还要看当批展开配置。`execution_sft.training` 按 `data.task_count` 和明确任务集合检查纯任务训练，未指定时沿用六任务检查。Qwen3 另核对训练与生成的空 thinking 块处理。[训练与执行](../../experiments/map_encoder_sft/src/execution_sft.py) · [聊天模板](../../grounded_llm/core/sft/text.py)
 
-1. **定题与封存信息。** 固定上述四加四任务名单、地图版本、训练／开发／测试题号、随机种子、五档预算的共用题单。按物理图、起点、目标及任务上下文核查重叠。按整张合成图分训练／开发／测试；重编号、尺度变换及成对图的两个成员留在同一划分。当前六任务脚本把任务数及每项 6,250 条写入校验，不能直接拿来产生四任务数据。[现有六任务划分](../../experiments/map_encoder_sft/src/six_task_data.py) · [训练范围过滤](../../experiments/map_encoder_sft/src/training_scope.py)
-2. **造合成练习。** 根据允许的四项统计在 128 维空间造点，连出合法后继，固定目标后按距离生成单步帧和可达轨迹。保留近邻竞争、并列、候选数及路径长度分布。核对每批数据的来源名、物理图 ID 和生成参数。**宽泛先验敏感性**另设一组，自行规定坐标尺度、连通度和分支数，完全绕开真实 profile、帧库和真实选点，匹配样本与更新数，再测同题。[生成与选路](../../experiments/map_encoder_sft/src/exercise_generate.py) · [抽象环境](../../grounded_llm/tasks/exercise_graph.py) · 已保存的数据验收例（本地 `runs/exercise_20261125/acceptance.json`）
-3. **训练两条路线。** 文字组用相同四任务轨迹，匹配样本、有效 batch、环境交互及停止协议。地图组先用合成数据训练 Encoder 与读出头，再冻结 Encoder、LLM 只训 A/B 投影，最后冻结地图接口，仅训 LLM 格式 LoRA；推理换成每个真实任务自己的 Qmap。历史范围矩阵给出的三段采样曝光为 450,320、1,284,672、50,000，单位依次为阶段一训练索引、阶段二样本索引和阶段三轨迹。严格新版的预算、学习率、选点规则仍需登记。[历史条件矩阵](../../experiments/map_encoder_sft/configs/relation_parallel_20261112/matrix.json) · [按阶段派生配置](../../experiments/map_encoder_sft/src/training_scope.py) · [投影写入](../../grounded_llm/core/reader/map_tokens.py)
-4. **合成选点与敏感性。** 先清点已存各轮完整可推理权重。固定独立合成开发图与选点指标，例如同一 32 步协议下的正确完成数，同分取早；重选后冻结一次，在八任务终测。保留“原真实选点／纯合成选点”的 checkpoint、分母、逐任务差值。缺失轮次写清可比较的候选集合。严格 4+4 和宽先验两组各自保留生成来源与选择记录。[历史采用轮次及远端路径](../../experiments/map_encoder_sft/results/three_stage_report.md)
-5. **填表。** 每条件每任务填完成数／题数；另列四参考均值、四盲测均值、八项宏平均、总完成／总题数及相对 Base 的语言得分。若沿用 1,375 题，任务权重不同，均值写清算法。移车和算术分别保留与主实验一的同题对照；记录各组动作预算和回合终止规则。[环境执行](../../experiments/map_encoder_sft/src/execution_sft.py) · [语言保留对照](01-crossatt.md)
-
-**可复核的历史成绩。** 密集近邻 `exercise_density`（Exercise 2）在独立真实题完成 1,340/1,375，七任务训练组 1,335/1,375，净差五题。前者阶段三选第 2 轮，后者选第 3 轮。逐题差异、随机种子重复和配对区间决定这个差值可以支持多强的结论。4+4 全表、两代模型推广及“零遗忘”均需新条件的验收。[逐任务结果与轮次](../../experiments/map_encoder_sft/results/three_stage_report.md)
+**如何报分。** 选点后在固定 V3 八任务共 1,375 题上最多执行 32 步。报告到达、正确报停和最优代价。逐任务给分子与分母，四参考、四留出、八任务宏平均分别按任务等权，按题合计另列。只收到部分答卷的组保留缺口。通用语言能力另需同底座配对评测。
 
 <a id="budget"></a>
 
-## 3. 表 2b　前沿模型的五档推理预算
+## 3. 表 2b · 完整计划与推理预算
 
-**设计。** 固定两个可识别版本的前沿推理模型 A/B，各自跑 5k、10k、20k、40k、80k 五档；附件中的供应商／模型名是示例。另列 Qwen2.5-1.5B 与 Qwen3-1.7B 地图组的同题成绩和实际消耗。正式模型版本、题量、思考预算与最终文本如何共同计费、是否提供逐步环境反馈仍待确定。
+12 月 10 日的最终范围如下。原五档是规划，40k、80k 和 GPT 暂缓，Pro 10k 已取消。低谷派发和合计 150 美元上限属于该批历史约束。配置和命令行中更高的预算选项不构成新请求授权。[决定沿革](../archive/DECISIONS_20261204_13.md) · [正式结果](../../experiments/task_text_baselines/results/table2b_deepseek_pro_flash.md)
 
-1. 先冻结八任务题面、规则、动作合同、每题尝试次数及环境反馈方式。历史文字基线常一次提交完整计划，而地图系统每步接收新状态和合法动作表；保持可比条件或在表头写明信息差。[历史题集与规则](../../experiments/task_text_baselines/README.md) · [生成与评分协议](../../experiments/task_text_baselines/src/protocol.py)
-2. 在每一档真实发起独立生成，保存模型版本、请求上限、返回原因、实际 usage、原答卷和环境执行结果。有些服务合并思考与输出 token，若账单无法拆分则报告合计；按完整轨迹累加地图组各回合 token，同时记输入、生成与地图位置数。服务报错、截断、预算未报告分别计数。[历史运行器](../../experiments/task_text_baselines/src/run.py) · [预算记录与重评分](../../experiments/task_text_baselines/src/budget.py)
-3. 输出“模型 × 预算”逐任务完成数与分母、八任务均值、每题平均实际推理 token，画预算—完成率曲线。给长答卷事后加阈值只能复算同一答卷是否超限；要比较模型在较小预算下如何规划，需该预算实际生成的答卷。[历史同题与预算结果](../../experiments/task_text_baselines/results/report.md) · [飞书强基线汇报](https://zcnhpsd26tyi.feishu.cn/wiki/WPHhwj8IGiWkbJkKxQGcG6zKnWd)
+| 模型 | 实际档位 | 题单 |
+|---|---|---|
+| [DeepSeek Flash](../../experiments/task_text_baselines/configs/table2b_deepseek_flash.json) | 5k、10k、20k | 每档完整 1,375 题，另按同一千个题号重算 |
+| [DeepSeek Pro](../../experiments/task_text_baselines/configs/table2b_deepseek_pro.json) | 5k、20k | 每档 1,000 题。三类原 250 题的任务按子类比例与最短解步数抽到各 125，其他五类全保留 |
 
-**结果状态。** 已有文字模型在固定题集的完整计划、16k 计分和 64k 复测证据，题量与输出合同随批次变化。尚缺严格 4+4 的两套五档同题答卷及小模型同题 token 账单。规划中的“5k 到 80k 持续增长”应由实测曲线决定。
+每题每档独立生成一次完整计划，不提供地图、工具或中间反馈。思考与可见答案共用输出上限。原环境按最多 32 个实际动作回放，要求合法、到达准确目标并正确报停。超预算截断计入分母，仅服务错误重试。报告实际用量、截断率和完成率。比较 Pro 与 Flash 时只取共同 ID 和共同档位。旧 16k、64k 使用各自题单和合同。
+
+[题面、抽题与裁判](../../experiments/task_text_baselines/src/table2b.py) · [预算与答卷账本](../../experiments/task_text_baselines/src/table2b_run.py) · [历史完整计划结果](../../experiments/task_text_baselines/results/report.md)

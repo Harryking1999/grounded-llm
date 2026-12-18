@@ -212,7 +212,10 @@ class StateTask:
             q_map_batch(vectors),self.render(state))
 
 
-def prompt(task, env, step, executed, start, first, with_map=True):
+DISTANCE_RANK_HEADER = "Distance ranking to the goal, closest to farthest: "
+
+
+def prompt(task, env, step, executed, start, first, with_map=True, *, distance_ranking=False):
     record = env.record if hasattr(env,'record') else env
     candidates='\n'.join(f'{i}: {a}' for i,a in enumerate(step.candidate_actions,1))
     update = ('[Environment update]\nCurrent state:\n'+step.current_text+
@@ -220,16 +223,23 @@ def prompt(task, env, step, executed, start, first, with_map=True):
         candidates+
         '\nCandidate numbers may change between turns; use only the numbers above.\n[/Environment update]')
     if not first:return update
-    formatting = ('First output "Map-distance ranking to the goal, closest to farthest: RANKING." '
-        'Rank the nearest 10 candidates plus current using < and =. ' if with_map else 'Do not output candidate rankings. ')
+    if distance_ranking:
+        formatting = (f'First output "{DISTANCE_RANK_HEADER}RANKING." '
+                      'Rank up to 10 nearest candidates plus current using < and =. ')
+    elif with_map:
+        formatting = ('First output "Map-distance ranking to the goal, closest to farthest: RANKING." '
+                      'Rank the nearest 10 candidates plus current using < and =. ')
+    else:
+        formatting = 'Do not output candidate rankings. '
     formatting += 'Output a short factual Reason, then <action>ID</action>; at the exact goal output a short Reason and <done/>.'
     return record['initial_text']+'\n\n'+formatting+'\n\n'+update
 
 
-def answer(step, chosen, with_map):
+def answer(step, chosen, with_map, *, distance_ranking=False):
     if chosen is None:return 'Reason: The current state exactly matches the complete goal.\n<done/>'
     action, child = step.execute(chosen)
-    text = ('Map-distance ranking to the goal, closest to farthest: '+_ranking(step,10)+'.\n') if with_map else ''
+    header = DISTANCE_RANK_HEADER if distance_ranking else 'Map-distance ranking to the goal, closest to farthest: '
+    text = f'{header}{_ranking(step, 10)}.\n' if with_map or distance_ranking else ''
     text += 'Reason: '+action+' is legal and '+('reaches the complete goal.' if child==step.goal else 'preserves a minimum-cost completion.')
     return text+f'\n<action>{chosen}</action>'
 

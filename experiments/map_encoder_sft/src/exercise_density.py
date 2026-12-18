@@ -38,7 +38,39 @@ def geometry(points):
 
 
 class FramePool:
-    def __init__(self, directory, rng, per_band):
+    def __init__(self, directory, rng, per_band, frames=None):
+        self.frames = frames
+        if frames is None:
+            indices = self.open_bank(directory)
+        else:
+            self.records = frames.records
+            indices = frames.unique_ids
+        degree = self.records["candidates"][indices]
+        self.groups = {}
+        for band, (low, high) in enumerate(((8, 32), (33, 96), (97, 192), (193, 384), (385, 664))):
+            eligible = indices[(degree >= low) & (degree <= high)]
+            sample = rng.choice(eligible, min(per_band, len(eligible)), replace=False)
+            measurements = (frames.measure(sample) if frames is not None else
+                            (geometry(self.vectors(i)) for i in sample))
+            parts = {"train": [], "dev": [], "test": []}
+            for i, f in zip(sample, measurements, strict=True):
+                if f is None:
+                    continue
+                source = int(self.records[i]["source"])
+                subset = ("dev", "test")[source % 2] if source % 10 < 2 else "train"
+                parts[subset].append((int(i), *f))
+            for part, rows in parts.items():
+                if not rows:
+                    raise ValueError(f"No live reference frames for {part}, degree {low}–{high}")
+                x = np.asarray(rows)
+                ids = x[:, 0].astype(np.int64)
+                cutoff = np.quantile(x[:, 2], 0.75)
+                close = x[:, 1] <= 0.02
+                coherent = x[:, 2] >= cutoff
+                crowd = (x[:, 3] >= 3) & close & (x[:, 1] > 1e-5)
+                self.groups[part, band] = (ids, ids[close], ids[coherent & close], ids[crowd])
+
+    def open_bank(self, directory):
         meta = read(directory / "ready.json")
         bank = meta["base_bank"]
         self.points = np.memmap(directory / bank["path"], "<f4", "r").reshape(-1, bank["width"])
@@ -48,31 +80,11 @@ class FramePool:
         self.slots = np.memmap(directory / "slots.u32", "<u4", "r")
         indices = np.load(directory / "train.npy")
         indices = np.unique(indices[indices >= 0])
-        indices = indices[self.records["task"][indices] == meta.get("tasks", TASKS).index("blocks")]
-        degree = self.records["candidates"][indices]
-        self.groups = {}
-        for band, (low, high) in enumerate(((8, 32), (33, 96), (97, 192), (193, 384), (385, 664))):
-            eligible = indices[(degree >= low) & (degree <= high)]
-            sample = rng.choice(eligible, min(per_band, len(eligible)), replace=False)
-            parts = {"train": [], "dev": [], "test": []}
-            for i in sample:
-                f = geometry(self.vectors(i))
-                if f is None:
-                    continue
-                source = int(self.records[i]["source"])
-                subset = ("dev", "test")[source % 2] if source % 10 < 2 else "train"
-                parts[subset].append((int(i), *f))
-            for part, rows in parts.items():
-                x = np.asarray(rows)
-                ids = x[:, 0].astype(np.int64)
-                # Equal-weight coverage of near ties and the upper quartile of shared-axis competition.
-                cutoff = np.quantile(x[:, 2], 0.75)
-                close = x[:, 1] <= 0.02
-                coherent = x[:, 2] >= cutoff
-                crowd = (x[:, 3] >= 3) & close & (x[:, 1] > 1e-5)
-                self.groups[part, band] = (ids, ids[close], ids[coherent & close], ids[crowd])
+        return indices[self.records["task"][indices] == meta.get("tasks", TASKS).index("blocks")]
 
     def vectors(self, index):
+        if self.frames is not None:
+            return self.frames.vectors(index)
         record = self.records[index]
         n, off = int(record["candidates"]), int(record["offset"])
         return self.points[self.slots[off : off + n + 2]]
@@ -157,7 +169,7 @@ def fixed_graph(rng, primary, secondary, dense):
     )
 
 
-def prepare(source, previous, root, matrix, scope):
+def prepare(source, previous, root, matrix, scope, frames=None, *, frame_pool=None):
     settings = scope["generation"]
     seed = settings["seed"]
     root.mkdir(parents=True, exist_ok=True)
@@ -165,8 +177,8 @@ def prepare(source, previous, root, matrix, scope):
     graphdir.mkdir(exist_ok=True)
     first = root / "stage1"
     first.mkdir(exist_ok=True)
-    pool = FramePool(
-        source / "stage2/train", np.random.default_rng(seed), settings["profile_rows_per_band"]
+    pool = frame_pool if frame_pool is not None else FramePool(
+        source / "stage2/train", np.random.default_rng(seed), settings["profile_rows_per_band"], frames
     )
     # The other stages keep the preceding D's frozen ranking and execution sets.
     for name in ("graphs", "stage2", "stage3", "ranking.npy", "rollout_dev", "rollout_test"):

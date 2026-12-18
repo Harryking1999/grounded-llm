@@ -138,5 +138,14 @@
       "tree": "tasks/token_swapping/data/tree10.json",
       "sha256": "9b504c5554b72eee37c7df16f1218aee20e7a8e3d5ec490bd90048a6244e88be"
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "token_swapping",
+      "token_swapping_alternate"
+    ],
+    "frozen": true
   }
 }

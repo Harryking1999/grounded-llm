@@ -73,7 +73,11 @@ def load_unified_steps(path, row, manifest):
     from .map_relations import load_steps
     mid = row['physical_map_id']
     spec = manifest['maps'][mid]
-    identity = hashlib.sha256((mid+'\0'+row['prepared_file']).encode()).hexdigest()
+    identity = hashlib.sha256(json.dumps(
+        [mid, spec['sha256'], spec['metric'], spec.get('context', {}), spec.get('reuse_vectors'),
+         str(manifest['source']), row['prepared_file'], row.get('context', {})],
+        sort_keys=True,
+    ).encode()).hexdigest()
     cached = Path(manifest['cache'])/identity[:2]/(identity+'.pt')
     compressed = manifest.get('cache_format') == 'torch_zstd'
     if compressed:cached = cached.with_suffix('.pt.zst')
@@ -82,7 +86,9 @@ def load_unified_steps(path, row, manifest):
             import zstandard
             payload=io.BytesIO(zstandard.ZstdDecompressor().decompress(cached.read_bytes()))
         else:payload=cached
-        return torch.load(payload, map_location='cpu', weights_only=False)['map']['steps']
+        saved = torch.load(payload, map_location='cpu', weights_only=False)
+        if saved.get('map_sha256') == spec['sha256']:
+            return saved['map']['steps']
     original = load_steps(manifest['source'], row)
     context = dict(row.get('context', {}))
     context.update(spec.get('context', {}))

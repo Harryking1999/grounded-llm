@@ -166,5 +166,13 @@
       "evidence": "experiments/blocks_distance_map/results/blocks12_joint_summary.json",
       "raw_result": "runs/qmap_goal_generalization_20261028/blocks_xor_broad.json"
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "blocks_primary"
+    ],
+    "frozen": true
   }
 }

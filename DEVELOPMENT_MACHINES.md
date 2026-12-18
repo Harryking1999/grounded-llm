@@ -32,10 +32,10 @@ ssh wengyixuan@nv-h100-022
 |---|---|---|
 | 本地 | `D:\Grounded_llm` | `.venv\Scripts\python.exe`。选定地图的本地副本在各任务 `Qmap/checkpoints/`，来源见同目录 `selection.json` |
 | 平台 | `/zhanghanyue/experiment/flamingo_map_reader` | 项目 `.venv/bin/python`。`/zhanghanyue` 可跨平台开发环境复用 |
-| 028 | `/ssdwork/zhanghanyue/grounded_llm` | 项目 `.venv/bin/python`。节点本地 SSD 上的运行目录为 `runs/`，部分历史数据与产物在 `/home/zhanghanyue/grounded_llm/` |
+| 028 | `/ssdwork/zhanghanyue/grounded_llm` | 项目 `.venv/bin/python`。节点本地 SSD 上的运行目录为 `runs/`，同排序 60,000 条实验及部分历史产物在 `/home/zhanghanyue/grounded_llm/` |
 | 4090 | `/home/gongruochen/grounded_llm` | 项目 `.venv/bin/python`。账号有硬配额，迁移前查 `quota -s`。部分推理权重仅为缓存 |
 | login02 | `/home/zhangyue/transfer/grounded_llm` | 028、4090、平台间中转。这几台机器之间没有已确认的共享目录 |
-| 022、029 | `/storage/zhangyueLab/wengyixuan/fzz` | login01 可访问的共享项目根。022 的节点本地数据在 `/ssdwork/wengyixuan/fzz/data`。029 的 `/tmp` 属节点临时存储 |
+| 018、022、029 | `/storage/zhangyueLab/wengyixuan/fzz` | login01 可访问的共享项目根。022 的节点本地数据在 `/ssdwork/wengyixuan/fzz/data`。029 的 `/tmp` 属节点临时存储 |
 
 028 的公共基座在 `/ssdwork/fuzhizhang/model_base/`，其中有 `Qwen2.5-1.5B-Instruct` 和 `Qwen3-32B`。平台与 4090 的项目基座在项目根 `models/`。4090 另有 `/opt/models`。模型只读复用，依赖安装在项目独立环境中。
 
@@ -65,6 +65,7 @@ export PYTHONPATH="$project/overlay${PYTHONPATH:+:$PYTHONPATH}"
 | 旧 worktree 的独有材料与源码 | `D:\Grounded_llm_archive\worktrees\` 保留各工作树的运行产物。对应源码引用在 `refs/archive/2026-10-17/`。全部原引用另存于 `D:\Grounded_llm_archive\git\grounded-llm-before-cleanup-20261017.bundle` |
 | 11 月工作区历史 | `D:\Grounded_llm_archive\workspace_cleanup_20261112\cleanup_manifest.json` 给出原路径、工作区压缩包、差异、历史报告与退役配置的位置 |
 | 旧部署与 022 三阶段数据迁移 | 既有实验按当批 `SOURCE_MANIFEST.json` 与 `TRANSFER_VALIDATION.json` 定位。原手册可由 `78b1b34:DEVELOPMENT_MACHINES.md` 和交接归档中的工作区差异（本地 `runs/handoff_20261204/core_docs_before.patch`）还原 |
-| 各批模型、评测与断点 | [实验索引](experiments/README.md)和交接记录（本地 `runs/handoff_20261204/交接核查.md`）指向当时的机器、运行目录及恢复点 |
+| 12 月本地散件归档 | `runs/workspace_cleanup_20261218/manifest.json` 列出原相对路径。归档中按原目录保留 `tmp/` 与 `runs/` 顶层散件，恢复前核对原位置和脚本依赖 |
+| 各批模型、评测与断点 | [12 月 17 日路径表](docs/EXPERIMENT_HANDOFF_20261217.md#paths)列出共享盘、028 双根和 4090。历史批次查[实验索引](experiments/README.md)和本地 `runs/handoff_20261204/交接核查.md` |
 
 恢复时从归档引用导出相应版本，并将历史绝对路径映射到实际存储位置。

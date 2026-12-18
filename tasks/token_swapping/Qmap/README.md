@@ -1,5 +1,9 @@
 # 棋子交换 Qmap
 
+主实验 V3 两棵树各自按目标相对编号读取。版本见[本任务登记](selection.json)的 `main_experiments` 与[冻结清单](../../../experiments/map_encoder_sft/configs/stage0_release_v3.json)。
+
+## 分任务建图与历史验收
+
 **两棵树的目标相对 L∞ 均在各自三组固定题上全部以最短路完成。** 对每道题按目标位置给棋子编号，当前、目标和全部后继共享这一坐标系。使用 [selection](selection.json) 的 `conditions.goal_relative_inverse` 权重时，MapReader 自动按此方式读取。第二棵树的对应权重登记在同一文件的 `additional_maps.balanced_tree2_n10.conditions.goal_relative_inverse`。全图能力和固定题对照见[棋子交换报告](../../../experiments/new_tasks_qmap/results/token_swapping/report.md)。
 
 ## 输入和目标

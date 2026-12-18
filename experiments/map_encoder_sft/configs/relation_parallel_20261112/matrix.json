@@ -132,6 +132,24 @@
           "extends": "crossatt_direct_real_15b",
           "overrides": {"baselines": {"execution": {"real_map": false}}}
         },
+        "crossatt_direct_real_ranked_15b": {
+          "label": "V3 1.5B 全参＋直连真图＋统一距离排序",
+          "extends": "crossatt_direct_real_15b",
+          "overrides": {
+            "data": {
+              "stage0_release": "stage0_release_v3_unified_traj_cosine_all11",
+              "samples_per_epoch": 60000
+            },
+            "execution_format": {"distance_ranking": true},
+            "training": {"micro_batch": 2, "gradient_accumulation_steps": 1,
+                         "distributed_strategy": "ddp", "save_steps": 15000}
+          }
+        },
+        "crossatt_direct_fake_ranked_15b": {
+          "label": "V3 1.5B 全参＋直连假图＋统一距离排序",
+          "extends": "crossatt_direct_real_ranked_15b",
+          "overrides": {"baselines": {"execution": {"real_map": false}}}
+        },
         "crossatt_real_15b": {
           "label": "历史对照 · 1.5B 全参＋真实地图配对 B CrossAtt",
           "overrides": {

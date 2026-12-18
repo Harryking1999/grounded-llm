@@ -1,6 +1,8 @@
 # 二阶魔方任务工作区
 
-后继地图实验采用[selection](Qmap/selection.json)的 `goal_relative_inverse` 条件：目标相对坐标与编码器逆对称，全状态完成94.90%，Flan同题复原117/125、非复原目标119/125。已完成的Flan 4／5／6类实验仍使用旧 `repair_guard` 权重和绝对状态编码；新旧结果见[实验报告](../../experiments/cube2_qmap/results/report.md)。新条件已验收地图贪心，SFT入口的目标坐标槽位接入仍待实现，不能直接替换旧缓存。
+主实验使用[冻结 V3](Qmap/selection.json)的目标相对地图。当前、目标和六个合法后继在同一目标坐标系中读取。[六任务旧图对照](../../experiments/map_encoder_sft/results/six_task_sft.md#六任务旧魔方图对照)换回固定复原图并替换相应示范。
+
+历史 `goal_relative_inverse` 条件全状态完成 94.90%，Flan 同题复原 117/125、非复原目标 119/125。历史 Flan 4／5／6 类训练使用 `repair_guard` 和绝对状态编码。[原实验报告](../../experiments/cube2_qmap/results/report.md)
 
 - [文字、规则与各组提示](prompts/README.md)：任务内原文；根目录 `TASK_TEXTS.md` 是自动集中副本。
 - [数据准备与示例](data/README.md)：小例说明字段。

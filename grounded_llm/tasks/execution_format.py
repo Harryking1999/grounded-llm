@@ -177,7 +177,8 @@ def legal_action(text, candidates):
     return None, "format"
 
 
-def demo(record, steps, limit, seed, epoch, index, *, with_map=True, legal_first=False):
+def demo(record, steps, limit, seed, epoch, index, *, with_map=True, legal_first=False,
+         distance_ranking=False):
     rng = np.random.default_rng(np.random.SeedSequence([seed, epoch, index]))
     turns = []
     path = [steps[0].current]
@@ -205,11 +206,13 @@ def demo(record, steps, limit, seed, epoch, index, *, with_map=True, legal_first
             prompt = user_text(record, None, step, executed, limit, not turns, legal_first)
             parsed, error = strict_control(text, limit, len(step.candidate_actions), legal_first)
         else:
-            text = graph_answer(step, chosen, with_map=False)
+            text = graph_answer(step, chosen, with_map=False, distance_ranking=distance_ranking)
             prompt = graph_prompt(
-                record["task"], record, step, executed, record["start"], not turns, with_map=False
+                record["task"], record, step, executed, record["start"], not turns,
+                with_map=False, distance_ranking=distance_ranking,
             )
-            parsed, error = reason_control(text, len(step.candidate_actions))
+            control_text = text.split("\n", 1)[1] if distance_ranking and chosen is not None else text
+            parsed, error = reason_control(control_text, len(step.candidate_actions))
         assert error is None and parsed == chosen
         turns.append(SupervisedTurn(prompt, text, step, tuple(path), chosen))
         if chosen is not None:
@@ -284,6 +287,7 @@ class ExecutionRoutes(Dataset):
             with_map=self.config["baselines"]["execution"]["interface"]
             and not format_spec.get("task_only"),
             legal_first=format_spec.get("legal_action_first", False),
+            distance_ranking=format_spec.get("distance_ranking", False),
         )
         return encode_trajectory(d, self.tokenizer, self.config["maximum_sequence_tokens"]), [
             t.step for t in d.turns

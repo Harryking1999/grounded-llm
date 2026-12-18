@@ -32,5 +32,14 @@
       "acceptance": "experiments/new_tasks_qmap/configs/bridge/bridge6_cost_frozen_acceptance.json",
       "evidence": "experiments/new_tasks_qmap/results/bridge/bridge6_cost_comparison.json"
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "bridge5_primary",
+      "bridge6_primary"
+    ],
+    "frozen": true
   }
 }

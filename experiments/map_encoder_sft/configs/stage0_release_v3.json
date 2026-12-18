@@ -1,0 +1,88 @@
+{
+  "release": "stage0_release_v3_unified_traj_cosine_all11",
+  "adopted": "2026-12-06",
+  "frozen": true,
+  "maps": {
+    "token_swapping": {
+      "relative_checkpoint": "maps/token_swapping/best.pt",
+      "metric": "linf",
+      "sha256": "ccaf0a7fa5d71b1a941ff0935914f2736d1eb26f10e6320a2f2b9bd9fcbabd2b",
+      "context": {
+        "coordinate_frame": "goal_relative"
+      },
+      "task": "token_swapping"
+    },
+    "token_swapping_alternate": {
+      "relative_checkpoint": "maps/token_swapping_alternate/best.pt",
+      "metric": "linf",
+      "sha256": "46ed914495b86122a04d2af2424f15444bf5a25e3bfc9e8ebd9fcb24e0038db4",
+      "context": {
+        "coordinate_frame": "goal_relative"
+      },
+      "task": "token_swapping"
+    },
+    "cube2_relative_goal": {
+      "relative_checkpoint": "maps/cube2_relative_goal/best.pt",
+      "metric": "linf",
+      "sha256": "59dc3c78b3baaf54cbbcd08ea67da74a3252ea10fe0289f4912c37816f6e6b0e",
+      "context": {
+        "coordinate_frame": "goal_relative"
+      },
+      "task": "cube2"
+    },
+    "puzzle8_goal_normalized": {
+      "relative_checkpoint": "maps/puzzle8_goal_normalized/best.pt",
+      "metric": "linf",
+      "sha256": "d7fce20adf0b33a944a4f3b171c70cc4f240ff9f8e31eb3b745993b4cdf9b153",
+      "context": {
+        "coordinate_frame": "goal_normalized"
+      },
+      "task": "puzzle8"
+    },
+    "bridge5_primary": {
+      "relative_checkpoint": "maps/bridge5_primary/best.pt",
+      "metric": "linf",
+      "sha256": "9eeb77b96c496161c2863a0ecc7126009527c7a23d5779ef8bee6c8c61bc0cb3",
+      "task": "bridge"
+    },
+    "bridge6_primary": {
+      "relative_checkpoint": "maps/bridge6_primary/best.pt",
+      "metric": "linf",
+      "sha256": "9809cb82a0018b37dff4f8026ee8308877a57ae1318cee6a8eca4fdba3716809",
+      "task": "bridge"
+    },
+    "rush_hour": {
+      "relative_checkpoint": "maps/rush_hour/best.pt",
+      "metric": "linf",
+      "sha256": "37f438c1a03749855b7db9260758f3345f5e2e80af054f077b7206de5c8ec56d",
+      "task": "rush_hour"
+    },
+    "blocks_primary": {
+      "relative_checkpoint": "maps/blocks_primary/best.pt",
+      "metric": "linf",
+      "sha256": "1857393cb17e389924dd94e0206397cc0e03ff39fc31bcae9234306de0210cfb",
+      "context": {
+        "coordinate_frame": "goal_xor"
+      },
+      "task": "blocks"
+    },
+    "path_ed4f0d634faafb56": {
+      "relative_checkpoint": "maps/path_ed4f0d634faafb56/best.pt",
+      "metric": "linf",
+      "sha256": "77ab5e33dca5a17c5b0703e47954a363fc1ff1540d87fa641c62f230c65304c2",
+      "task": "path"
+    },
+    "path_ef4443ce51744de3": {
+      "relative_checkpoint": "maps/path_ef4443ce51744de3/best.pt",
+      "metric": "linf",
+      "sha256": "6092c155238f63cdc3d6fef767f82ff3f72cd8d5ebc5b871e36f027e8d3c1918",
+      "task": "path"
+    },
+    "game24": {
+      "relative_checkpoint": "maps/game24/best.pt",
+      "metric": "linf",
+      "sha256": "5a4a527c00c0d99a2841481fc55b5fd148efe9e7f439eabd5d11b47d9a87b74f",
+      "task": "game24"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # 寻路任务工作区
 
-使用 `experiments/path_qmap` 的纯 Q 入口。旧采用权重由 selection 记录；当前统一 L∞ 的四张物理图、身份和结果见[寻路报告](../../experiments/path_qmap/results/report.md)。
+使用 `experiments/path_qmap` 的纯 Q 入口。V3 主实验使用两张图，按拓扑绑定。旧批次四张物理图的统一 L∞ 验收见[寻路报告](../../experiments/path_qmap/results/report.md)。
 
 - [文字、规则与各组提示](prompts/README.md)：任务内原文；根目录 `TASK_TEXTS.md` 是自动集中副本。
 - [数据准备与示例](data/README.md)：小例说明字段。

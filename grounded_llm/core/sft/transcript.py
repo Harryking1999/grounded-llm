@@ -45,12 +45,31 @@ def encode_trajectory(demonstration: Demonstration, tokenizer,
     answer_tokens = 0
     focus_mask: list[bool] | None = [] if focus_decisions else None
     template_kwargs = chat_template_kwargs or {}
+    options = {**getattr(tokenizer, "grounded_chat_template", {}), **template_kwargs}
+    empty_thought = (
+        tokenizer.encode("<think>\n\n</think>\n\n", add_special_tokens=False)
+        if options.get("enable_thinking") is False else []
+    )
+    previous_prompt_end = 0
     for turn_index, turn in enumerate(demonstration.turns):
         messages.append({"role": "user", "content": turn.user_text})
         prefix = chat_ids(tokenizer, messages, add_generation_prompt=True,
                           **template_kwargs)
         if prefix[:len(previous)] != previous:
-            raise ValueError("chat template changed an earlier conversation prefix")
+            # Qwen3 closes the empty thinking block in the generation prompt.
+            # The native template removes that block once the answer is history.
+            marker_start = previous_prompt_end - len(empty_thought)
+            marker = slice(marker_start, previous_prompt_end)
+            if not empty_thought or marker_start < 0 or previous[marker] != empty_thought:
+                raise ValueError("chat template changed an earlier conversation prefix")
+            history = previous[:marker_start] + previous[previous_prompt_end:]
+            if prefix[:len(history)] != history or any(label != -100 for label in labels[marker]):
+                raise ValueError("chat template changed an earlier conversation prefix")
+            previous = history
+            del labels[marker]
+            del map_ids[marker]
+            if focus_mask is not None:
+                del focus_mask[marker]
         messages.append({"role": "assistant", "content": turn.answer_text})
         complete = chat_ids(tokenizer, messages, add_generation_prompt=False,
                             **template_kwargs)
@@ -76,6 +95,7 @@ def encode_trajectory(demonstration: Demonstration, tokenizer,
         map_ids.extend([turn_index] * (len(complete) - len(previous)))
         answer_tokens += new_answer if turn.supervise else 0
         previous = complete
+        previous_prompt_end = len(prefix)
         if len(previous) > max_tokens:
             raise ValueError(f"trajectory has {len(previous)} tokens, exceeding {max_tokens}")
     if (len(previous) != len(labels) or len(previous) != len(map_ids) or

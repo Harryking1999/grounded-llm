@@ -83,6 +83,8 @@ def read_config(args):
 
 def tokenizer_for(path, config=None):
     tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
+    if config and config.get('chat_template'):
+        tokenizer.grounded_chat_template = config['chat_template']
     if tokenizer.pad_token_id is None:tokenizer.pad_token = tokenizer.eos_token
     if config and config.get('map_tokens'):
         markers = ['<|object_ref_start|>', '<|object_ref_end|>']
@@ -111,7 +113,7 @@ def train_stage(args):
     config['training'].update(spec.get('training', {}))
     config['data']['split_sha256'] = hashlib.sha256(Path(args.split).read_bytes()).hexdigest()
     config['data']['relations'] = config['relations']
-    tokenizer = tokenizer_for(args.model_path)
+    tokenizer = tokenizer_for(args.model_path, config)
     if args.stage == 'execution':
         # Validate the manifest against the dataset through the same loader.
         source = RelationRoutes(args.data, manifest, 'train', 'abstraction', config)

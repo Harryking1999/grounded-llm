@@ -1,0 +1,19 @@
+{
+  "name": "Exercise-Random",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "training_scope": "experiments/map_encoder_sft/configs/relation_parallel_20261112/matrix.json#exercise_density",
+  "seed": 2026120701,
+  "generation": {
+    "base_graphs": 144,
+    "base_queries_per_graph": 1000,
+    "high_degree_graphs": 256,
+    "high_degree_queries_per_graph": 384,
+    "dense_graphs": 2160,
+    "dense_stage1_fraction": 0.52,
+    "candidate_bands": [[1, 8], [9, 32], [33, 96], [97, 192], [193, 384], [385, 664]],
+    "log2_scale_range": [-3, 5],
+    "execution_quotas": [500, 6000, 10000, 22000, 11500],
+    "rollout_cases": 1250
+  },
+  "test": {"suite": "exercise_1375", "map_release": "stage0_release_v3_unified_traj_cosine_all11", "control_rule": "strict", "action_budget": 32}
+}

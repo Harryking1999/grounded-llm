@@ -98,5 +98,13 @@
         }
       }
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "puzzle8_goal_normalized"
+    ],
+    "frozen": true
   }
 }

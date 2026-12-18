@@ -2,6 +2,8 @@
 
 import argparse
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 import json
 from pathlib import Path
 from string import ascii_lowercase, digits
@@ -221,7 +223,7 @@ def create_graph(rng, profile, degree_counts, ordinal, map_id, path_profile):
     )
 
 
-def evaluate_goals(rng, children, distances, frames, *, goals=None, starts=None):
+def evaluate_goals(rng, children, distances, frames=None, *, goals=None, starts=None, hard_gap=None):
     size = len(children)
     flat = np.concatenate(children)
     degrees = np.array([len(row) for row in children])
@@ -232,7 +234,9 @@ def evaluate_goals(rng, children, distances, frames, *, goals=None, starts=None)
     pairs = defaultdict(list)
     if goals is None:
         goals = rng.permutation(size)[: min(96, size)]
-    hard_gap = np.quantile(frames[frames[:, 0] > 1, 3], 0.15) if (frames[:, 0] > 1).any() else 0
+    if hard_gap is None:
+        multi = frames[frames[:, 0] > 1, 3]
+        hard_gap = np.quantile(multi, 0.15) if len(multi) else 0
     # Use the float32 values that the existing tensor loaders actually compare.
     distances = distances.astype(np.float32)
     original = Counter()
@@ -379,8 +383,9 @@ def save_graph(
             observations["goal_distance"], [0.05, 0.5, 0.95]
         ).tolist(),
         selected_goal_distance=np.quantile(selected_distances, [0.05, 0.5, 0.95]).tolist(),
-        real_goal_distance=np.quantile(reference_distances, [0.05, 0.5, 0.95]).tolist(),
     )
+    if reference_distances is not None:
+        summary["real_goal_distance"] = np.quantile(reference_distances, [0.05, 0.5, 0.95]).tolist()
     adjacency = csr_matrix(
         (np.ones(len(data["children"])), data["children"], data["offsets"]),
         (len(children), len(children)),
@@ -394,26 +399,7 @@ def save_graph(
     return summary
 
 
-def main():
-    parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument("--profile", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--config")
-    parser.add_argument("--graphs", type=int)
-    parser.add_argument("--routes-per-graph", type=int, default=1000)
-    parser.add_argument("--seed", type=int, default=20261125)
-    args = parser.parse_args()
-    root = args.out
-    (root / "graphs").mkdir(parents=True, exist_ok=True)
-    meta = json.loads((args.profile / "profiles.json").read_text())
-    names = sorted(meta["maps"])
-    generation = read_config(args.config).get("generation", {}) if args.config else {}
-    graphs = args.graphs or generation.get("graphs", 72)
-    scales = generation.get("distance_scales", {})
-    if any(
-        not np.isfinite(scale) or scale <= 0 for choices in scales.values() for scale in choices
-    ):
-        raise ValueError("Map scale must be finite and positive")
+def generate_one(index, args, meta, scales):
     source_tasks = {
         "blocks": "blocks",
         "bridge5": "bridge",
@@ -422,60 +408,79 @@ def main():
         "path": "path",
         "puzzle8": "puzzle8",
     }
-    summaries = []
-    for index in range(graphs):
-        ordinal, map_id = divmod(index, len(names))
-        name = names[map_id]
-        rng = np.random.default_rng([args.seed, index])
-        with np.load(args.profile / f"{name}.npz") as profile:
-            frames = profile["frames"]
-            data, children, distances = create_graph(
-                rng,
-                profile,
-                meta["maps"][name]["degree"],
-                ordinal,
-                map_id,
-                name.startswith("path_"),
-            )
-        choices = scales.get(name.split("_")[0], [1.0])
-        scale = choices[(ordinal + map_id) % len(choices)]
-        if scale != 1.0:
-            data["points"] *= scale
-            distances = cdist(data["points"], data["points"], "chebyshev")
-        pool, counts, observations = evaluate_goals(rng, children, distances, frames)
-        lengths = meta["trajectory_lengths"][source_tasks[name.split("_")[0]]]
-        selected = list(
-            select_routes(
-                rng, pool, lengths, frames, meta["maps"][name]["degree"], args.routes_per_graph
-            )
+    names = sorted(meta["maps"])
+    root = args.out
+    ordinal, map_id = divmod(index, len(names))
+    name = names[map_id]
+    rng = np.random.default_rng([args.seed, index])
+    with np.load(args.profile / f"{name}.npz") as profile:
+        frames = profile["frames"]
+        data, children, distances = create_graph(
+            rng,
+            profile,
+            meta["maps"][name]["degree"],
+            ordinal,
+            map_id,
+            name.startswith("path_"),
         )
-        if not selected or not any(key[0] for key, _ in selected):
-            raise RuntimeError(f"No nonterminal start/goal pairs in {name} graph {index}")
-        partition = "dev" if ordinal % 8 == 6 else "test" if ordinal % 8 == 7 else "train"
-        summary = save_graph(
-            root,
-            index,
-            name,
-            partition,
-            data,
-            children,
-            distances,
-            selected,
-            counts,
-            observations,
-            frames[:, 1],
-            scale,
+    choices = scales.get(name.split("_")[0], [1.0])
+    scale = choices[(ordinal + map_id) % len(choices)]
+    if scale != 1.0:
+        data["points"] *= scale
+        distances = cdist(data["points"], data["points"], "chebyshev")
+    pool, counts, observations = evaluate_goals(rng, children, distances, frames)
+    lengths = meta["trajectory_lengths"][source_tasks[name.split("_")[0]]]
+    selected = list(
+        select_routes(
+            rng, pool, lengths, frames, meta["maps"][name]["degree"], args.routes_per_graph
         )
-        summaries.append(summary)
-        print(
-            index,
-            name,
-            partition,
-            len(selected),
-            max(summary["lengths"]),
-            summary["gaps"],
-            flush=True,
-        )
+    )
+    if not selected or not any(key[0] for key, _ in selected):
+        raise RuntimeError(f"No nonterminal start/goal pairs in {name} graph {index}")
+    partition = "dev" if ordinal % 8 == 6 else "test" if ordinal % 8 == 7 else "train"
+    summary = save_graph(
+        root,
+        index,
+        name,
+        partition,
+        data,
+        children,
+        distances,
+        selected,
+        counts,
+        observations,
+        frames[:, 1],
+        scale,
+    )
+
+    print(index, name, partition, len(selected), max(summary["lengths"]), summary["gaps"], flush=True)
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(__doc__)
+    parser.add_argument("--profile", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--config")
+    parser.add_argument("--graphs", type=int)
+    parser.add_argument("--routes-per-graph", type=int, default=1000)
+    parser.add_argument("--seed", type=int, default=20261125)
+    parser.add_argument("--workers", type=int, default=1)
+    args = parser.parse_args()
+    root = args.out
+    (root / "graphs").mkdir(parents=True, exist_ok=True)
+    meta = json.loads((args.profile / "profiles.json").read_text())
+    generation = read_config(args.config).get("generation", {}) if args.config else {}
+    graphs = args.graphs or generation.get("graphs", 72)
+    scales = generation.get("distance_scales", {})
+    if any(not np.isfinite(scale) or scale <= 0 for choices in scales.values() for scale in choices):
+        raise ValueError("Map scale must be finite and positive")
+    generate = partial(generate_one, args=args, meta=meta, scales=scales)
+    if args.workers == 1:
+        summaries = list(map(generate, range(graphs)))
+    else:
+        with ProcessPoolExecutor(args.workers) as pool:
+            summaries = list(pool.map(generate, range(graphs)))
     atomic_json(root / "graph_audit.json", summaries)
 
 

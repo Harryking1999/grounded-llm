@@ -30,7 +30,7 @@ from grounded_llm.tasks.execution_format import (
     action_control,
     legal_action,
 )
-from grounded_llm.tasks.state_graph_sft import StateTask, prompt as graph_prompt
+from grounded_llm.tasks.state_graph_sft import DISTANCE_RANK_HEADER, StateTask, prompt as graph_prompt
 from grounded_llm.tasks.unified_relations import map_key, matched_step
 from .three_stage import tokenizer_for, map_disabled
 
@@ -127,6 +127,17 @@ def training(a):
         if a.resume
         else read_config(a.config)
     )
+    teacher_digest = c.get("data", {}).get("shared_teacher_sha256")
+    if teacher_digest is not None:
+        manifest = a.data / "dataset.json"
+        if hashlib.sha256(manifest.read_bytes()).hexdigest() != teacher_digest:
+            raise ValueError("Selected teacher dataset differs from the shared comparison corpus")
+    minimum_long = c.get("data", {}).get("minimum_long_exercises")
+    if minimum_long is not None:
+        rows = json.loads((a.data / "dataset.json").read_bytes())["rows"]
+        actual = sum(24 <= len(row["states"]) - 1 <= 32 for row in rows)
+        if actual < minimum_long:
+            raise ValueError(f"Stage 3 long-route coverage is {actual}, requires {minimum_long}")
     if not a.resume:
         spec = c["baselines"]["execution"]
         if spec["interface"] and spec.get("stage") == "execution":
@@ -144,9 +155,9 @@ def training(a):
     data = ExecutionRoutes(a.data, c, tok)
     if c.get("execution_format", {}).get("task_only"):
         tasks = set(c["data"].get("tasks", ()))
-        if len(tasks) != 6 or {row["task"] for row in data.rows} != tasks:
+        if len(tasks) != c["data"].get("task_count", 6) or {row["task"] for row in data.rows} != tasks:
             raise ValueError(
-                "The task-only comparison requires the same explicit six-task training split"
+                "The task-only comparison requires its registered training split"
             )
     if len(data) != c.get("data", {}).get("samples_per_epoch", 50000):
         raise ValueError("Trajectory count differs from configured samples per epoch")
@@ -179,10 +190,14 @@ def rollout(a):
         c, stage = state["config"], state["baseline"]
     else:
         c, stage = read_config(a.base_config), "execution"
+    if getattr(a, "strip_empty_thinking", False):
+        c = dict(c, chat_template=dict(c.get("chat_template", {}), strip_empty_thinking=True))
     tok = tokenizer_for(a.model_path, c)
     spec = c["baselines"][stage]
     interface = spec["interface"]
-    task_only = c.get("execution_format", {}).get("task_only", False)
+    format_spec = c.get("execution_format", {})
+    task_only = format_spec.get("task_only", False)
+    distance_ranking = format_spec.get("distance_ranking", False)
     report_map = interface and not task_only
     if a.base_config and (interface or not task_only or a.baseline):
         raise ValueError("Base-model execution uses the matching task-only text condition")
@@ -206,7 +221,10 @@ def rollout(a):
         if report_map:
             control = action_control if a.control_rule == "action" else strict_control
             return control(text, limit, candidates, legal_first)
-        choice, error = reason_control(text, candidates)
+        control_text = text
+        if distance_ranking and text.startswith(DISTANCE_RANK_HEADER):
+            control_text = text.partition("\n")[2]
+        choice, error = reason_control(control_text, candidates)
         if error and a.control_rule == "action":
             action, action_error = legal_action(text, candidates)
             if action_error is None:
@@ -257,6 +275,8 @@ def rollout(a):
         replay_strict=str(a.replay_strict) if a.replay_strict else None,
         constrain_legal_ids=a.constrain_legal_ids,
     )
+    if c.get("chat_template", {}).get("strip_empty_thinking"):
+        protocol["chat_template"] = c["chat_template"]
     atomic_json(a.out / "protocol.json", protocol)
 
     def record_result(row, stream):
@@ -364,6 +384,7 @@ def rollout(a):
                             record["start"],
                             not history,
                             with_map=False,
+                            distance_ranking=distance_ranking,
                         )
                     history.append(dict(role="user", content=content))
                     messages = history
@@ -378,7 +399,7 @@ def rollout(a):
                     else None
                 )
                 kwargs = dict(
-                    max_new_tokens=(24 if a.baseline else (256 if a.output_limit == 32 else 64)),
+                    max_new_tokens=(24 if a.baseline else (256 if distance_ranking or a.output_limit == 32 else 64)),
                     do_sample=False,
                     pad_token_id=tok.pad_token_id,
                 )
@@ -595,6 +616,11 @@ def main():
     q = sub.add_parser("rollout")
     q.add_argument("--control-rule", choices=["strict", "action"], default="action")
     q.add_argument("--constrain-legal-ids", action="store_true")
+    q.add_argument(
+        "--strip-empty-thinking",
+        action="store_true",
+        help="Use the stable assistant prefix with Qwen3 no-thinking checkpoints",
+    )
     q.add_argument(
         "--replay-strict",
         type=Path,

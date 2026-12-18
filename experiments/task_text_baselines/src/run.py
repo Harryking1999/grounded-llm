@@ -51,7 +51,7 @@ def extract_text(data):
     return "".join(part.get("text", "") for item in finals or messages for part in item.get("content", []) if part.get("type") == "output_text")
 
 
-def call(case, api, key, attempt):
+def call(case, api, key, attempt, *, judge_answer=judge, before_send=None):
     if attempt > 1:
         time.sleep(api.get('service_retry_delay_seconds',0))
     body = {"model": api["model"], "input": case["prompt"], "reasoning": {"effort": api["reasoning_effort"]},
@@ -63,6 +63,8 @@ def call(case, api, key, attempt):
     request = urllib.request.Request(api["base_url"].rstrip("/") + "/responses", data=json.dumps(body).encode(),
                                      headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
     try:
+        if before_send is not None:
+            before_send()
         with urllib.request.urlopen(request, timeout=api["timeout_seconds"]) as response:
             data = read_response(response)
         raw = extract_text(data)
@@ -71,7 +73,7 @@ def call(case, api, key, attempt):
         record.update(response=data, raw_output=raw, usage=usage, response_status=data.get("status"),
                       returned_model=data.get("model"), returned_reasoning=data.get("reasoning"),
                       exceeds_requested_budget=tokens > api["max_output_tokens"] if isinstance(tokens, int) else None,
-                      verdict=judge(case, raw))
+                      verdict=judge_answer(case, raw))
         if data.get("status") != "completed":
             reason = (data.get("incomplete_details") or {}).get("reason")
             if data.get("status") == "incomplete" and reason == "max_output_tokens":

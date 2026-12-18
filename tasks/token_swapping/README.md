@@ -15,7 +15,7 @@
 
 Qmap分别读取当前排列和目标排列，学习它们之间的最少交换次数。底图目前固定；换一棵树会改变合法动作和距离。
 
-**两棵十顶点树均已有独立的目标相对 L∞ 地图。** 每棵树的三组固定题均全部最短完成，全图到达率均为 100%。权重见[采用记录](Qmap/selection.json)，与旧 L1 的比较见[棋子交换报告](../../experiments/new_tasks_qmap/results/token_swapping/report.md)。
+**旧图验收覆盖两棵十顶点树各自的目标相对 L∞ 地图。** 每棵树的三组固定题均全部最短完成，全图到达率均为 100%。权重见[采用记录](Qmap/selection.json)，与旧 L1 的比较见[棋子交换报告](../../experiments/new_tasks_qmap/results/token_swapping/report.md)。
 
 ## 来源与阅读入口
 

@@ -1,0 +1,23 @@
+{
+  "study": "table2b_main2_fixed_v3",
+  "authorized_date_beijing": "2026-12-10",
+  "api": {
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "reported_release": "DeepSeek-V4.1-Flash-1017",
+    "reasoning_effort": "high",
+    "timeout_seconds": 2400,
+    "concurrency": 96
+  },
+  "action_limit": 32,
+  "output_budgets": [5000, 10000, 20000, 40000, 80000],
+  "usd_limit": 150,
+  "off_peak_usd_per_million": {"uncached_input": 0.15, "cached_input": 0.003, "output": 0.60},
+  "off_peak_cny_per_million": {"uncached_input": 1.0, "cached_input": 0.02, "output": 4.0},
+  "peak_beijing_weekday_hours": [[9, 12], [14, 18]],
+  "peak_guard_seconds": 2700,
+  "max_attempts_per_case": 4,
+  "seed": 20261210,
+  "contract": "One independent complete plan per case and cap. No tools, maps or intermediate feedback. Strict JSON, legal replay and exact final state with solved status within 32 physical actions. The requested and scored output budget covers reasoning and visible answer. Only service failures retry.",
+  "pricing_reference": "https://api-docs.deepseek.com/quick_start/pricing/"
+}

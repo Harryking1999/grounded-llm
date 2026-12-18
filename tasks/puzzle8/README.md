@@ -1,6 +1,6 @@
 # 8-Puzzle（数字华容道）任务工作区
 
-独立任务：3×3 棋盘、八个数字块和一个空格。规则、文字基线与Qmap已实现；采用的复原权重及适用范围见[selection](Qmap/selection.json)，中间目标能力仍有限。纯文字基线的[环境与BFS](../../grounded_llm/tasks/puzzle8/rules.py)、[题集准备和评测](../../experiments/task_text_baselines/README.md)与地图条件分别解释。
+独立任务：3×3 棋盘、八个数字块和一个空格。规则、文字基线与Qmap已实现；旧版复原权重及适用范围见[selection](Qmap/selection.json)，中间目标能力仍有限。纯文字基线的[环境与BFS](../../grounded_llm/tasks/puzzle8/rules.py)、[题集准备和评测](../../experiments/task_text_baselines/README.md)与地图条件分别解释。
 
 - [任务规则、每轮更新与输出草案](prompts/README.md)
 - [数据说明](data/README.md)与[结构示例](data/example.json)

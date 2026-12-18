@@ -24,5 +24,14 @@
       "scope": "Independent256-node topology with matched degree and density. This graph is LLM-held-out in the FLAN study; the Qmap itself was trained on this graph. Full legal neighbors, greedy distance, no search.",
       "evidence": "experiments/path_qmap/results/flan_new_graph.json"
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "path_ed4f0d634faafb56",
+      "path_ef4443ce51744de3"
+    ],
+    "frozen": true
   }
 }

@@ -15,5 +15,13 @@
   },
   "evidence": "experiments/new_tasks_qmap/results/rush_hour/rush_hour_transition_fitting.json",
   "evidence_section": "occupancy_mlp_convergence",
-  "limitations": "User-selected limited reuse, not a full acceptance pass. Familiar relation1024/1024 (distance1-7), familiar unseen complete goal1024/1024 (distance1-3). Stratified training roots3709/4096; all original-to-selected-training-goal queries60688/96502 with35814 cycles. New-layout random591/1024, original60/1024. No convergence claim."
+  "limitations": "User-selected limited reuse, not a full acceptance pass. Familiar relation1024/1024 (distance1-7), familiar unseen complete goal1024/1024 (distance1-3). Stratified training roots3709/4096; all original-to-selected-training-goal queries60688/96502 with35814 cycles. New-layout random591/1024, original60/1024. No convergence claim.",
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "rush_hour"
+    ],
+    "frozen": true
+  }
 }

@@ -24,5 +24,13 @@
       "scope": "Six-action QTM,128D inverse-invariant Q and original Linf readout; all legal physical successors",
       "evidence": "experiments/cube2_qmap/results/goal_coverage_summary.json#forced_inverse_vector_projection"
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "cube2_relative_goal"
+    ],
+    "frozen": true
   }
 }

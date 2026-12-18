@@ -16,7 +16,12 @@ from .exercise_generate import evaluate_goals, save_graph
 class TrainingFrames:
     """Read only the training partition. Blend several frames to synthesize each cloud."""
 
-    def __init__(self, path):
+    def __init__(self, path, frames=None):
+        self.frames = frames
+        if frames is not None:
+            self.ids = frames.ids
+            self.degree = frames.records["candidates"]
+            return
         meta = json.loads((path / "ready.json").read_text())
         bank = meta["base_bank"]
         self.points = np.memmap(path / bank["path"], "<f4", "r").reshape(-1, 128)
@@ -35,14 +40,7 @@ class TrainingFrames:
     def draw(self, rng, lo, hi):
         eligible = self.ids[(self.degree >= lo) & (self.degree <= hi)]
         for index in rng.choice(eligible, size=min(256, len(eligible)), replace=False):
-            row = self.records[index]
-            offset, n = int(row["offset"]), int(row["candidates"])
-            slot = self.slots[offset : offset + n + 2]
-            orig = slot < len(self.points)
-            v = np.empty((len(slot), 128), dtype=np.float32)
-            v[orig] = self.points[slot[orig]]
-            if not orig.all():
-                v[~orig] = self.delta[slot[~orig] - len(self.points)]
+            v = self.vectors(index)
             v -= v[0].copy()
             distance = np.abs(v[1]).max()
             d = np.abs(v[2:] - v[1]).max(axis=1)
@@ -52,6 +50,19 @@ class TrainingFrames:
             # distribution across ranks. Node IDs and edges are generated afresh.
             return v[1] / distance, v[2:][np.argsort(d)] / distance, float(distance)
         raise ValueError(f"No live non-adjacent training frame in degree range {lo}..{hi}")
+
+    def vectors(self, index):
+        if self.frames is not None:
+            return self.frames.vectors(index).copy()
+        row = self.records[index]
+        offset, n = int(row["offset"]), int(row["candidates"])
+        slot = self.slots[offset : offset + n + 2]
+        orig = slot < len(self.points)
+        v = np.empty((len(slot), 128), dtype=np.float32)
+        v[orig] = self.points[slot[orig]]
+        if not orig.all():
+            v[~orig] = self.delta[slot[~orig] - len(self.points)]
+        return v
 
 
 def cloud(rng, samples, hard):
@@ -172,8 +183,8 @@ def decision_graph(rng, samples, hard):
     return data, children, distances, hub, goals
 
 
-def augment(source, previous, root, profile, settings):
-    frames = TrainingFrames(source / "stage2/train")
+def augment(source, previous, root, profile, settings, reference_frames=None):
+    frames = TrainingFrames(source / "stage2/train", reference_frames)
     old = json.loads((previous / "graph_audit.json").read_text())
     (root / "graphs").mkdir(parents=True, exist_ok=True)
     for row in old:

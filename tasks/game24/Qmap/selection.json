@@ -39,5 +39,13 @@
         "evidence": "experiments/new_tasks_qmap/results/game24/game21_24_finite10_bits_convergence.json"
       }
     }
+  },
+  "main_experiments": {
+    "effective": "2026-12-06",
+    "registry": "experiments/map_encoder_sft/configs/stage0_release_v3.json",
+    "maps": [
+      "game24"
+    ],
+    "frozen": true
   }
 }

@@ -8,6 +8,6 @@
 | 对齐语言 | A/B 到语言模型的投影 | 在两个地图标记位置写入向量，固定 Encoder 和底座，用 LLM 实际生成的编号、判断和排序检验对齐。 |
 | 执行动作 | 语言模型 LoRA | 固定前两阶段，按完整轨迹学习行动与报停。固定全部参数后替换任务 Qmap，在环境里复核到达、正确停止和成本。 |
 
-历史 Exercise 的合成图参考过真实地图，阶段验收和选点也用过真实题。严格迁移所需的划分和选点方案待确认。[训练范围与逐任务成绩](results/three_stage_report.md) · [迁移协议草案](../../docs/experiment_guide/02-transfer.md)
+**主实验二采用 4+4。** 四参考 Exercise2 用参考任务的几何与积木局部向量合成练习，Exercise-Random 独立生成。每条路线内部共享阶段一，两种底座分别训练投影和执行 LoRA。阶段三按各自 1,250 道合成开发题选点，固定全部权重后在 1,375 道真实题上检验迁移。旧版 Exercise 的真实验收与选点仅属于历史比较。[信息范围](../../docs/experiment_guide/02-transfer.md#blind) · [阶段结果](results/three_stage_report.md)
 
 五任务配对／共同 Encoder 及旧 CrossAtt 读出方案保存在[11 月设计归档](archive/five_task_reader_design.md)。[最初的三阶段方案](archive/THREE_STAGE_INITIAL.md)保留当时的监督与提示。

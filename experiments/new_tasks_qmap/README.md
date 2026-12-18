@@ -2,13 +2,15 @@
 
 本目录维护推箱子、移车出库、棋子交换、过桥和21／24点的独立地图实验。移车的长程与新布局、推箱子的连续完成和目标迁移仍有缺口。 各任务、小类及可用能力从[任务总览](../../tasks/README.md)阅读；本页只提供实验和实现入口。
 
-## 当前结果入口
+## 分任务建图与原始验收
 
-| 任务 | 当前采用情况 | 结果与限制 | 权重和正式配置 |
+下表记录独立建图实验。12 月 6 日后的主实验用图查[V3 登记](../map_encoder_sft/configs/stage0_release_v3.json)及[任务总表](../../tasks/README.md)，推箱子未纳入。
+
+| 任务 | 该批采用情况 | 结果与限制 | 权重和正式配置 |
 |---|---|---|---|
 | 推箱子 | 固定墙体仍未通过，无采用地图 | [报告](results/sokoban/report.md) | [selection](../../tasks/sokoban/Qmap/selection.json)／[接续配置](configs/sokoban/sokoban_fixed_wall_902_width_wide4.json) |
 | 移车出库 | 原占格MLP限定选用；不覆盖可靠长程和新布局 | [报告](results/rush_hour/report.md) | [selection](../../tasks/rush_hour/Qmap/selection.json)／[配置](configs/rush_hour) |
-| 棋子交换 | 两棵10顶点树各自采用；最优效率未通过 | [报告](results/token_swapping/report.md) | [selection](../../tasks/token_swapping/Qmap/selection.json)／[配置](configs/token_swapping) |
+| 棋子交换 | 两棵十顶点树分别验收。目标相对 L∞ 在固定题全部最短完成，全图仍有非最短路径 | [报告](results/token_swapping/report.md) | [selection](../../tasks/token_swapping/Qmap/selection.json)／[配置](configs/token_swapping) |
 | 过桥 | 五人与六人分别采用，限定耗时分布 | [报告](results/bridge/report.md) | [selection](../../tasks/bridge/Qmap/selection.json)／[配置](configs/bridge) |
 | 21／24点 | 1–10任取四数的有限域、后缀和配置内中间目标采用 | [报告](results/game24/report.md) | [selection](../../tasks/game24/Qmap/selection.json)／[配置](configs/game24) |
 
@@ -32,7 +34,7 @@
 
 ## 运行与加载入口
 
-移车使用现有训练入口接续。复现既有条件时，从仓库根目录使用对应提交、配置及明确输出目录；先核对已有进程与产物，恢复使用包含优化器、采样及随机状态的完整`last.pt`。
+移车历史接续保留原训练入口。复现既有条件时，从仓库根目录使用对应提交、配置及明确输出目录；先核对已有进程与产物，恢复使用包含优化器、采样及随机状态的完整`last.pt`。
 
 ```bash
 python -m experiments.new_tasks_qmap.src.run --config CONFIG --out RUN_DIR --source-commit COMMIT --prepare-only

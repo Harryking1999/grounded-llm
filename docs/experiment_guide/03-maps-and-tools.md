@@ -6,6 +6,8 @@
 
 ## 1.1 地图几何、真值与单独求解能力
 
+**V3 同题结果。** [冻结清单](../../experiments/map_encoder_sft/configs/stage0_release_v3.json)的 11 张图在 1,375 道真实题上贪心到达 1,367 题。固定旧 Exercise2 换入 V3 后自主完成 1,312 题。[分任务与停止协议](../../experiments/map_encoder_sft/results/exercise_random.md#固定-v3-八任务终测)。下表分任务验收、104 题与 1,306/1,375 的旧图工具对照均按各自历史条件解读。
+
 **怎样做。** 每个任务先固定物理图／布局、Qmap 权重、目标坐标变换、距离函数、题集和步数上限。环境给出状态、合法动作和后继，精确求解器给出状态到目标的真实最短步数或成本；Qmap 给出向量距离。保存同一对起终点的两种值。按任务、ID／换目标／换图／换规模分组算 Spearman ρ 和 Pearson r；报告有效对数、不可达数及并列，绘制原始距离散点。若要主张成正比，还要看拟合斜率、截距和按真距离的残差。UMAP 或 t-SNE 从冻结的 Qmap 状态向量取点，标出目标、真实距离或路径；相关性始终在原始高维空间计算。[任务合同](../../tasks/QMAP_METHOD.md) · [StateEncoder 与 distance](../../grounded_llm/core/qmap/model.py) · [环境状态、转移与精确距离](../../grounded_llm/tasks/state_graph_sft.py)
 
 **地图怎样解题。** 从同一起点出发，每步选到目标估计距离最小的合法后继，带权策略按合同加即时成本；固定并列规则和动作预算，记录环境首次到达、成本最优、循环与耗尽。贪心是可复现的参考策略，分支并列、近似距离误差和循环会改变到达数。模型若用不同选路，成绩可以高于贪心。已归档同题贪心实现（本地 `runs/main1_1130/audit_greedy_text_tool.py`） · 1,375 题的成败与重复状态（本地 `runs/main1_1130/audit_1203/mechanism/exercise_final_greedy.json`）
@@ -21,9 +23,9 @@
 | 移车 `rush_hour` | 固定车辆布局、完整终局。熟悉布局留新起终点与新布局需分别报 | 熟悉布局的留关系、留目标各 1,024/1,024 | [环境](../../grounded_llm/tasks/rush_hour/environment.py) · [结果](../../experiments/new_tasks_qmap/results/rush_hour/report.md) |
 | 21／24 点 `game24` | 有理数多重集、目标、是否仍可达；第一步保解与全程完成分判 | 5,500 步对称候选四数到 21 为 185/185，到 24 为 197/197；两步中间目标测试 348/420 | [精确求解](../../grounded_llm/tasks/game24/solve.py) · [地图版本与结果](../../experiments/new_tasks_qmap/results/game24/report.md) |
 
-**可填范围。** 各任务默认采用信息在各自 `Qmap/selection.json`；主实验数据实际用图以该批 registry 为准，例如六任务批次的算术条目为 `rank_repeat.pt`。八任务各自的验收佐证地图能力；表 1.1 的正式横排仍需用同一批终测查询算真实距离、相关性和贪心结果。推箱子、汉诺塔另有项目资料，论文规划的八项固定如上。[任务与 selection 入口](../../tasks/README.md) · [候选地图验收](../../tasks/QMAP_INVENTORY.md) · 实际冻结地图注册表（本地 `runs/main1_1130/audit_1203/map_registry.json`）
+**可填范围。** 各任务默认采用信息在各自 `Qmap/selection.json`；主实验数据实际用图以该批 registry 为准，例如旧六任务批次的算术条目为 `rank_repeat.pt`。八任务各自的验收佐证地图能力；表 1.1 的正式横排仍需用同一批终测查询算真实距离与相关性，并与同题贪心结果对齐。推箱子、汉诺塔另有项目资料，论文规划的八项固定如上。[任务与 selection 入口](../../tasks/README.md) · [候选地图验收](../../tasks/QMAP_INVENTORY.md) · 实际冻结地图注册表（本地 `runs/main1_1130/audit_1203/map_registry.json`）
 
-**查阶段 0 的训练代码。** 积木的联合图采样、训练和固定题验收由 [积木实验入口](../../experiments/blocks_distance_map/README.md) 串起。魔方的相对目标训练从 [fixed_goal.py](../../experiments/cube2_qmap/src/fixed_goal.py) 进入，寻路和八数码分别从 [寻路 run.py](../../experiments/path_qmap/src/run.py)、[八数码 run.py](../../experiments/puzzle8_qmap/src/run.py) 进入。过桥、移车、棋子交换和算术共用 [run.py 命令分流](../../experiments/new_tasks_qmap/src/run.py)，完整状态对训练在 [relations.py](../../experiments/new_tasks_qmap/src/relations.py)，对应任务的采样、编码和目标处理在 [任务实现目录](../../grounded_llm/tasks)。
+**查旧图的训练代码。** 积木的联合图采样、训练和固定题验收由 [积木实验入口](../../experiments/blocks_distance_map/README.md) 串起。魔方的相对目标训练从 [fixed_goal.py](../../experiments/cube2_qmap/src/fixed_goal.py) 进入，寻路和八数码分别从 [寻路 run.py](../../experiments/path_qmap/src/run.py)、[八数码 run.py](../../experiments/puzzle8_qmap/src/run.py) 进入。过桥、移车、棋子交换和算术共用 [run.py 命令分流](../../experiments/new_tasks_qmap/src/run.py)，完整状态对训练在 [relations.py](../../experiments/new_tasks_qmap/src/relations.py)，对应任务的采样、编码和目标处理在 [任务实现目录](../../grounded_llm/tasks)。
 
 <a id="cml"></a>
 
@@ -45,7 +47,7 @@
 
 | 给决策者的信息 | 怎样做 | 当前可用证据 |
 |---|---|---|
-| 贪心，无 LLM | 程序直接选地图首项，环境判到达 | 回放在 104 题到达 102，在 1,375 题到达 1,306。同题验证（本地 `runs/main1_1130/audit_1203/mechanism/exercise_final_greedy.json`） |
+| 贪心，无 LLM | 程序直接选地图首项，环境判到达 | 旧图回放在 104 题到达 102，在 1,375 题到达 1,306。同题验证（本地 `runs/main1_1130/audit_1203/mechanism/exercise_final_greedy.json`） |
 | Raw Map-to-Text | 把当前、目标及所有后继 128 维坐标写成文字；提示说明 L∞，让 LLM 自行比较 | 未训 Qwen2.5-1.5B 到达 2/104；18 题首轮超过上下文。该分母包含这些题。协议（本地 `runs/text_map_probe_1201/protocol_both.json`） · 原始汇总（本地 `runs/text_map_probe_1201/summary.json`） |
 | 未训文字 Top-1 | 程序只给一个最近合法 ID，LLM 生成执行编号；并列规则固定 | 规划点名 4B、7B、32B。现成 104 题 Strict 提供的是**已排好的编号序列**；实际底座含 Qwen2.5-7B、Qwen3-32B。仅首项版和 4B 的同题证据待补；模型名以权重标识为准。[文字生成入口](../../experiments/map_encoder_sft/src/text_tool_protocol.py) · Strict 原始对照（本地 `runs/text_map_probe_1201/strict_follow/comparison104.json`） |
 | 已训文字排序（已有额外参照） | `exercise2_text_rank_lora` 用 50,000 条阶段三合成轨迹；每轮 12,500 步，在 1,250 道合成开发题按到达选第 1 轮，回答单个 ID | 104 题到达 102，独立八任务到达 1,306/1,375，13,078/13,078 步命中排序首项。此组与相同工具直接贪心的逐题到达标签全同。[训练与 rollout](../../experiments/map_encoder_sft/src/text_tool_sft.py) · 104 题（本地 `runs/main1_1130/audit_1203/part3_probe104.json`） · 1,375 题（本地 `runs/main1_1130/audit_1203/part3_exercise_final.json`） |
